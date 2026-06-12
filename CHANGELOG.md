@@ -5,6 +5,14 @@ All notable changes are documented here. Format loosely follows [Keep a Changelo
 ## [Unreleased]
 
 ### Added
+- **Group dragging.** Boundary frames render as `g[data-boundary]` and the editor drags a whole group (frame + every member + their edges) by grabbing the dashed frame or its label; dragging a single member stretches its boundary live to keep wrapping it.
+- **Live overlap guard.** While editing, components closer than the validator's 8px minimum are outlined red and "Save .arch" refuses with the offending pair list — an editor session can no longer produce a file the renderer would reject.
+- **Print-aspect rule.** ELK layouts now wrap layers (`elk.layered.wrapping.strategy: MULTI_EDGE`) toward a target width:height ratio — default 1.6, tunable per diagram via `meta.aspect` — so big systems stop spreading into unprintable landscape strips (the VDS reference diagram went from 2.68:1 to 1.46:1, near A4 landscape).
+
+### Fixed
+- Post-drag edge re-routing picks facing sides from the dominant axis gap, keeping live-edited arrows orthogonal and axis-aligned instead of clinging to the sides chosen by the original layout.
+
+### Added
 - **ELK layout backend.** `renderers/architecture/elk-adapter.mjs`: when `elkjs` is installed, auto layout runs through the Eclipse Layout Kernel (layered algorithm, `INCLUDE_CHILDREN` compound hierarchy, orthogonal edge routing, ELK-placed edge labels) — global crossing minimization and short readable arrows that the heuristic engine cannot match. Edge-section coordinates are resolved against their ELK `container` frame; edge-less boundary groups are shaped into grids via invisible ordering chains (ELK would otherwise stack them into one tall layer). The heuristic engine remains the zero-dependency fallback.
 - **`.arch` text DSL.** `renderers/architecture/arch-dsl.mjs` + `.arch` input support in the shared CLI: a mermaid-weight syntax for architecture diagrams with something mermaid/C4 lack — first-class permission annotations (`[perm: ...]` on edges, `{perm: ...}` on components, rendered as lock-tagged labels). Arrows: `-->` default, `==>` emphasis, `-.->` dashed, `~~>` security. `parse()`/`serialize()` are lossless inverses (by id); a fully `@ x,y`-pinned file parses as `layout: "manual"`.
 - **In-browser drag editor with exact save-back.** Generated architecture HTML embeds the post-layout IR and an editor: an Edit toolbar button enables dragging components (8px snap) with live orthogonal edge re-routing; "Save .arch" downloads the diagram as DSL source with every position pinned. Re-rendering that file is byte-deterministic — the edited layout reproduces exactly.

@@ -12,6 +12,9 @@ import { asArray } from '../shared/geometry.mjs';
 import { textUnits } from '../shared/utils.mjs';
 import { autoSize } from './auto-layout.mjs';
 
+// Print target: A4 landscape is sqrt(2) ~ 1.41 wide; allow a little slack.
+// ELK's layer wrapping cuts overly long layouts into rows to meet the ratio.
+const DEFAULT_ASPECT = 1.6;
 const ROOT_OPTIONS = {
   'elk.algorithm': 'layered',
   'elk.direction': 'RIGHT',
@@ -121,9 +124,15 @@ export async function elkLayout(arch) {
     return edge;
   });
 
+  const aspect = Number(arch.meta?.aspect) > 0 ? Number(arch.meta.aspect) : DEFAULT_ASPECT;
   const res = await elk.layout({
     id: 'root',
-    layoutOptions: ROOT_OPTIONS,
+    layoutOptions: {
+      ...ROOT_OPTIONS,
+      'elk.aspectRatio': String(aspect),
+      'elk.layered.wrapping.strategy': 'MULTI_EDGE',
+      'elk.layered.wrapping.correctionFactor': '1.0',
+    },
     children,
     edges: [...edges, ...dummyEdges],
   });

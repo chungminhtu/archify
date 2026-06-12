@@ -232,12 +232,14 @@ function pathFor(conn) {
 }
 
 // ---- Rendering ---------------------------------------------------------------
-function renderBoundary(b) {
+function renderBoundary(b, index) {
   const cls = b.kind === 'security-group' ? 'c-security-group' : 'c-region';
   const labelCls = b.kind === 'security-group' ? 't-security' : 't-cloud';
   const rx = b.kind === 'security-group' ? 8 : 12;
-  return `        <rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" rx="${rx}" class="${cls}" stroke-width="1"/>
-        <text x="${b.x + 8}" y="${b.y + 18}" class="${labelCls}" font-size="9" font-weight="600">${esc(b.label)}</text>`;
+  return `        <g data-boundary="${index}">
+        <rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" rx="${rx}" class="${cls}" stroke-width="1"/>
+        <text x="${b.x + 8}" y="${b.y + 18}" class="${labelCls}" font-size="9" font-weight="600">${esc(b.label)}</text>
+        </g>`;
 }
 
 function renderConnectionPath(conn, index) {
@@ -338,7 +340,7 @@ ${renderDefinitions()}
         <rect width="100%" height="100%" fill="url(#grid)" />
 
         <!-- Boundaries (behind everything) -->
-${boundaries.map(renderBoundary).join('\n\n')}
+${boundaries.map((b, i) => renderBoundary(b, i)).join('\n\n')}
 
         <!-- Connection paths (before components for correct z-order) -->
 ${asArray(arch.connections).map((c, i) => renderConnectionPath(c, i)).join('\n')}

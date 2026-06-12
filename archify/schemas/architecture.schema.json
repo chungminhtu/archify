@@ -55,6 +55,10 @@
             "auto",
             "manual"
           ]
+        },
+        "aspect": {
+          "type": "number",
+          "exclusiveMinimum": 0
         }
       }
     },
