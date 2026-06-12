@@ -111,14 +111,21 @@ export function parse(text, { output } = {}) {
       const [sym, variant] = arrow;
       m = line.match(new RegExp(
         `^([A-Za-z0-9_-]+)\\s+${sym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+([A-Za-z0-9_-]+)` +
-        '(?:\\s*:\\s*([^\\[]+?))?' +
-        '(?:\\s*\\[perm:\\s*([^\\]]*)\\])?$',
+        '(?:\\s*:\\s*([^\\[@]+?))?' +
+        '(?:\\s*\\[perm:\\s*([^\\]]*)\\])?' +
+        '(?:\\s*@\\s*((?:-?\\d+,-?\\d+\\s*)+))?$',
       ));
       if (!m) { fail('bad connection syntax'); continue; }
       const conn = { from: m[1], to: m[2] };
       if (variant !== 'default') conn.variant = variant;
       if (m[3]) conn.label = m[3].trim();
       if (m[4]) conn.perm = m[4].trim();
+      if (m[5]) {
+        // Pinned route: full polyline including both endpoints, written back
+        // by the drag editor so edge shapes survive a re-render exactly.
+        conn.points = m[5].trim().split(/\s+/).map((pair) => pair.split(',').map(Number));
+        if (conn.points.length < 2) { fail('route pin needs at least 2 points'); continue; }
+      }
       arch.connections.push(conn);
       continue;
     }
@@ -189,6 +196,9 @@ export function serialize(arch) {
     let s = `${conn.from} ${VARIANT_ARROW[conn.variant || 'default']} ${conn.to}`;
     if (conn.label) s += ` : ${conn.label}`;
     if (conn.perm) s += ` [perm: ${conn.perm}]`;
+    if (Array.isArray(conn.points)) {
+      s += ` @ ${conn.points.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' ')}`;
+    }
     out.push(s);
   }
   if ((arch.cards || []).length) out.push('');

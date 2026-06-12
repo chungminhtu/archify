@@ -4,6 +4,11 @@ All notable changes are documented here. Format loosely follows [Keep a Changelo
 
 ## [Unreleased]
 
+### Added
+- **Draggable arrows.** In edit mode every connection gets a wide invisible hit path; grab any interior segment and slide it perpendicular to its direction (a straight arrow grows a bend pair first). Endpoints re-anchor along their box border so stubs stay orthogonal and attached. ELK's collinear duplicate bend points are normalized before segment ops.
+- **Edge route pins in `.arch`.** Connections accept a full polyline pin — `a ==> b : label [perm: x] @ x1,y1 x2,y2 ...` — and "Save .arch" writes every edge's current geometry, so a re-render reproduces dragged arrow shapes exactly (byte-deterministic). Delete the pin to hand the edge back to the router.
+- **Collision-aware live re-routing.** The editor's post-drag router now runs the same shortest-collision-free candidate ladder as the CLI (arrows are repelled by all component boxes with a 6px margin) instead of naive center mid-routing; pinned-route labels still get a sampled clear spot on re-render.
+
 ### Changed
 - **Aspect tuning no longer wraps layers.** ELK layer wrapping (MULTI_EDGE) met the print ratio but made edges snake around wrapped rows — violating the shortest-arrow rule. Replaced with an iterative scheme: plain layered layouts (edges stay shortest) are run with progressively narrower boundary-group grids (group aspect 2.4 → 0.7) and the result whose width:height ratio lands closest to the target wins. VDS reference: 1.73:1 with no snaking edges.
 - **Edge-length compaction.** Adopted from the ELK layered reference after doc verification: `elk.layered.compaction.postCompaction.strategy: EDGE_LENGTH` and `compaction.connectedComponents: true` — post-compaction explicitly minimizes total edge length (16.0k px total, 57 bends across 26 edges on the VDS reference).

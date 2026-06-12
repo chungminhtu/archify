@@ -205,8 +205,13 @@ export function routeConnections(arch) {
   const byId = new Map(rects.map((r) => [r.id, r]));
 
   for (const conn of asArray(arch.connections)) {
-    // Explicit routing/label hints are the author's choice — leave untouched.
-    if (Array.isArray(conn.points) || Array.isArray(conn.via)) continue;
+    // Pinned routes keep their shape; their labels still need a clear spot.
+    if (Array.isArray(conn.points) || Array.isArray(conn.via)) {
+      if (conn.label && !conn.labelAt && Array.isArray(conn.points)) {
+        placeLabel(conn, conn.points, rects);
+      }
+      continue;
+    }
     if (conn.route || conn.fromSide || conn.toSide || conn.labelAt
       || conn.labelDx !== undefined || conn.labelDy !== undefined || conn.labelSegment !== undefined) continue;
     const a = byId.get(conn.from);

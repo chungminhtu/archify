@@ -79,3 +79,12 @@ test('dsl: round-trip preserves everything by id, pins force manual mode', () =>
     a1.boundaries.map((b) => [b.kind, b.label, [...b.wraps].sort()]),
   );
 });
+
+test('dsl: edge route pins parse and round-trip', () => {
+  const src = 'arch "x"\nbackend a "A" @ 0,0\nbackend b "B" @ 300,0\na ==> b : hot [perm: jwt] @ 130,30 200,30 200,80 300,80\n';
+  const arch = parse(src);
+  assert.deepEqual(arch.connections[0].points, [[130, 30], [200, 30], [200, 80], [300, 80]]);
+  assert.equal(arch.connections[0].perm, 'jwt');
+  const again = parse(serialize(arch));
+  assert.deepEqual(again.connections[0].points, arch.connections[0].points);
+});

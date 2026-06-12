@@ -1,11 +1,16 @@
 // In-browser edit mode for architecture diagrams.
 //
-// The generated HTML embeds the post-layout IR and a small editor:
-// - dragging a component moves it (8px snap), its boundary box resizes to
-//   keep wrapping it, and every attached edge re-routes orthogonally;
-// - dragging a boundary's dashed frame (or its label) moves the WHOLE group;
-// - "Save .arch" downloads DSL source with every position pinned (`@ x,y`),
-//   so re-rendering reproduces the edited layout exactly (byte-deterministic).
+// - Drag a component: 8px snap, its boundary frame stretches to keep wrapping
+//   it, attached edges re-route through a collision-aware candidate ladder
+//   (arrows are repelled by every component box, never just center-routed).
+// - Drag a boundary frame/label: moves the whole group + members + edges.
+// - Drag an arrow: grab any interior segment and slide it perpendicular to
+//   its direction (a straight arrow grows a bend first). The shape is pinned.
+// - Live overlap guard: boxes closer than the validator's 8px minimum go red
+//   and Save refuses while any remain.
+// - Save .arch: DSL source with every component position pinned (`@ x,y`)
+//   AND every edge polyline pinned (`@ x1,y1 x2,y2 ...`), so a re-render
+//   reproduces the edited diagram exactly.
 
 export function editorBlock(arch) {
   const ir = JSON.stringify(arch).replace(/</g, '\\u003c');
@@ -34,12 +39,13 @@ export function editorBlock(arch) {
 
         var editing = false;
         var drag = null;
+        var hitLayer = null;
 
         var toolbar = document.querySelector('.toolbar');
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.textContent = 'Edit';
-        btn.title = 'Drag components or group frames, then Save .arch';
+        btn.title = 'Drag components, group frames, or arrow segments; then Save .arch';
         toolbar.insertBefore(btn, toolbar.firstChild);
         var saveBtn = document.createElement('button');
         saveBtn.type = 'button';
@@ -47,11 +53,37 @@ export function editorBlock(arch) {
         saveBtn.style.display = 'none';
         toolbar.insertBefore(saveBtn, btn);
 
+        function rebuildHitLayer() {
+          if (hitLayer) hitLayer.remove();
+          hitLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          ir.connections.forEach(function (conn, i) {
+            var src = svg.querySelector('path[data-conn="' + i + '"]');
+            if (!src) return;
+            var hit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            hit.setAttribute('d', src.getAttribute('d'));
+            hit.setAttribute('fill', 'none');
+            hit.setAttribute('stroke', 'transparent');
+            hit.setAttribute('stroke-width', '14');
+            hit.setAttribute('data-connhit', i);
+            hit.style.cursor = 'move';
+            hitLayer.appendChild(hit);
+          });
+          svg.appendChild(hitLayer);
+        }
+        function syncHit(i) {
+          if (!hitLayer) return;
+          var hit = hitLayer.querySelector('path[data-connhit="' + i + '"]');
+          var src = svg.querySelector('path[data-conn="' + i + '"]');
+          if (hit && src) hit.setAttribute('d', src.getAttribute('d'));
+        }
+
         btn.addEventListener('click', function () {
           editing = !editing;
           btn.textContent = editing ? 'Done' : 'Edit';
           saveBtn.style.display = editing ? '' : 'none';
           svg.style.cursor = editing ? 'grab' : '';
+          if (editing) rebuildHitLayer();
+          else if (hitLayer) { hitLayer.remove(); hitLayer = null; }
         });
 
         function svgPoint(evt) {
@@ -93,95 +125,125 @@ export function editorBlock(arch) {
           text.setAttribute('y', y + 18);
         }
 
-        // Orthogonal re-route between two rects: pick the facing sides, go
-        // through the midpoint of the gap so arrows stay axis-aligned.
-        function route(a, b) {
-          var dx = b.cx - a.cx, dy = b.cy - a.cy;
-          var gapX = Math.abs(dx) - (a.w + b.w) / 2;
-          var gapY = Math.abs(dy) - (a.h + b.h) / 2;
-          if (gapX >= gapY) {
-            var sx = dx >= 0 ? a.x + a.w : a.x;
-            var ex = dx >= 0 ? b.x : b.x + b.w;
-            var mx = (sx + ex) / 2;
-            if (Math.abs(dy) < 6) return [[sx, a.cy], [ex, a.cy]];
-            return [[sx, a.cy], [mx, a.cy], [mx, b.cy], [ex, b.cy]];
+        // ---- Collision-aware orthogonal routing (the magnet-repel rule) -------
+        function segHits(p1, p2, r, padding) {
+          var x1 = r.x - padding, y1 = r.y - padding;
+          var x2 = r.x + r.w + padding, y2 = r.y + r.h + padding;
+          if (p1[0] === p2[0]) {
+            if (p1[0] <= x1 || p1[0] >= x2) return false;
+            var lo = Math.min(p1[1], p2[1]), hi = Math.max(p1[1], p2[1]);
+            return lo < y2 && hi > y1;
           }
-          var sy = dy >= 0 ? a.y + a.h : a.y;
-          var ey = dy >= 0 ? b.y : b.y + b.h;
-          var my = (sy + ey) / 2;
-          if (Math.abs(dx) < 6) return [[a.cx, sy], [a.cx, ey]];
-          return [[a.cx, sy], [a.cx, my], [b.cx, my], [b.cx, ey]];
+          if (p1[1] === p2[1]) {
+            if (p1[1] <= y1 || p1[1] >= y2) return false;
+            var lx = Math.min(p1[0], p2[0]), hx = Math.max(p1[0], p2[0]);
+            return lx < x2 && hx > x1;
+          }
+          return false;
+        }
+        function collides(pts, skipA, skipB) {
+          for (var i = 0; i < pts.length - 1; i += 1) {
+            for (var j = 0; j < ir.components.length; j += 1) {
+              var c = ir.components[j];
+              if (c.id === skipA || c.id === skipB) continue;
+              if (segHits(pts[i], pts[i + 1], rectOf(c), 6)) return true;
+            }
+          }
+          return false;
+        }
+        function anchorOf(r, side) {
+          if (side === 'left') return [r.x, r.cy];
+          if (side === 'right') return [r.x + r.w, r.cy];
+          if (side === 'top') return [r.cx, r.y];
+          return [r.cx, r.y + r.h];
+        }
+        function route(a, b, fromId, toId) {
+          var cands = [];
+          var vxs = [(a.x + a.w + b.x) / 2, (b.x + b.w + a.x) / 2,
+                     a.x - 28, a.x + a.w + 28, b.x - 28, b.x + b.w + 28];
+          var hys = [(a.y + a.h + b.y) / 2, (b.y + b.h + a.y) / 2,
+                     a.y - 24, a.y + a.h + 24, b.y - 24, b.y + b.h + 24];
+          if (Math.abs(a.cy - b.cy) < 1) {
+            cands.push([anchorOf(a, b.cx > a.cx ? 'right' : 'left'), anchorOf(b, b.cx > a.cx ? 'left' : 'right')]);
+          }
+          if (Math.abs(a.cx - b.cx) < 1) {
+            cands.push([anchorOf(a, b.cy > a.cy ? 'bottom' : 'top'), anchorOf(b, b.cy > a.cy ? 'top' : 'bottom')]);
+          }
+          vxs.forEach(function (vx) {
+            var s = anchorOf(a, vx > a.cx ? 'right' : 'left');
+            var e = anchorOf(b, vx > b.cx ? 'right' : 'left');
+            cands.push([s, [vx, s[1]], [vx, e[1]], e]);
+          });
+          hys.forEach(function (hy) {
+            var s = anchorOf(a, hy > a.cy ? 'bottom' : 'top');
+            var e = anchorOf(b, hy > b.cy ? 'bottom' : 'top');
+            cands.push([s, [s[0], hy], [e[0], hy], e]);
+          });
+          vxs.slice(0, 4).forEach(function (vx) {
+            hys.slice(0, 4).forEach(function (hy) {
+              var s1 = anchorOf(a, hy > a.cy ? 'bottom' : 'top');
+              var e1 = anchorOf(b, vx > b.cx ? 'right' : 'left');
+              cands.push([s1, [s1[0], hy], [vx, hy], [vx, e1[1]], e1]);
+              var s2 = anchorOf(a, vx > a.cx ? 'right' : 'left');
+              var e2 = anchorOf(b, hy > b.cy ? 'bottom' : 'top');
+              cands.push([s2, [vx, s2[1]], [vx, hy], [e2[0], hy], e2]);
+            });
+          });
+          var measured = cands.map(function (pts) {
+            var clean = [pts[0]];
+            for (var i = 1; i < pts.length; i += 1) {
+              var last = clean[clean.length - 1];
+              if (pts[i][0] !== last[0] || pts[i][1] !== last[1]) clean.push(pts[i]);
+            }
+            var len = 0;
+            for (var k = 0; k < clean.length - 1; k += 1) {
+              len += Math.abs(clean[k + 1][0] - clean[k][0]) + Math.abs(clean[k + 1][1] - clean[k][1]);
+            }
+            return { pts: clean, len: len + (clean.length - 2) * 24 };
+          }).sort(function (x, y) { return x.len - y.len; });
+          for (var i = 0; i < measured.length; i += 1) {
+            if (!collides(measured[i].pts, fromId, toId)) return measured[i].pts;
+          }
+          return measured[0].pts; // everything blocked — shortest anyway
+        }
+
+        function drawConn(i, pts) {
+          var conn = ir.connections[i];
+          var el = svg.querySelector('path[data-conn="' + i + '"]');
+          if (!el) return;
+          el.setAttribute('d', pts.map(function (p, j) {
+            return (j ? 'L ' : 'M ') + p[0] + ' ' + p[1];
+          }).join(' '));
+          conn.points = pts;
+          conn.via = undefined;
+          syncHit(i);
+          var lab = svg.querySelector('g[data-connlabel="' + i + '"]');
+          if (lab) {
+            var best = 0, len = -1;
+            for (var k = 0; k < pts.length - 1; k += 1) {
+              var l = Math.abs(pts[k + 1][0] - pts[k][0]) + Math.abs(pts[k + 1][1] - pts[k][1]);
+              if (l > len) { len = l; best = k; }
+            }
+            var lx = (pts[best][0] + pts[best + 1][0]) / 2;
+            var ly = (pts[best][1] + pts[best + 1][1]) / 2 - 8;
+            if (!lab.dataset.ox) {
+              var bb = lab.getBBox();
+              lab.dataset.ox = bb.x + bb.width / 2;
+              lab.dataset.oy = bb.y + bb.height / 2;
+            }
+            lab.setAttribute('transform', 'translate(' + (lx - lab.dataset.ox) + ',' + (ly - lab.dataset.oy) + ')');
+            conn.labelAt = [Math.round(lx), Math.round(ly)];
+          }
         }
 
         function redrawEdges(ids) {
           ir.connections.forEach(function (conn, i) {
             if (ids.indexOf(conn.from) === -1 && ids.indexOf(conn.to) === -1) return;
-            var el = svg.querySelector('path[data-conn="' + i + '"]');
-            if (!el) return;
-            var pts = route(rectOf(comps[conn.from]), rectOf(comps[conn.to]));
-            el.setAttribute('d', pts.map(function (p, j) {
-              return (j ? 'L ' : 'M ') + p[0] + ' ' + p[1];
-            }).join(' '));
-            conn.points = pts;
-            conn.via = undefined;
-            var lab = svg.querySelector('g[data-connlabel="' + i + '"]');
-            if (lab) {
-              // Longest segment midpoint, label floats just above it.
-              var best = 0, len = -1;
-              for (var k = 0; k < pts.length - 1; k += 1) {
-                var l = Math.abs(pts[k + 1][0] - pts[k][0]) + Math.abs(pts[k + 1][1] - pts[k][1]);
-                if (l > len) { len = l; best = k; }
-              }
-              var lx = (pts[best][0] + pts[best + 1][0]) / 2;
-              var ly = (pts[best][1] + pts[best + 1][1]) / 2 - 8;
-              if (!lab.dataset.ox) {
-                var bb = lab.getBBox();
-                lab.dataset.ox = bb.x + bb.width / 2;
-                lab.dataset.oy = bb.y + bb.height / 2;
-              }
-              lab.setAttribute('transform', 'translate(' + (lx - lab.dataset.ox) + ',' + (ly - lab.dataset.oy) + ')');
-              conn.labelAt = [Math.round(lx), Math.round(ly)];
-            }
+            drawConn(i, route(rectOf(comps[conn.from]), rectOf(comps[conn.to]), conn.from, conn.to));
           });
         }
 
-        svg.addEventListener('pointerdown', function (evt) {
-          if (!editing) return;
-          var p = svgPoint(evt);
-          var g = evt.target.closest('g[data-comp]');
-          if (g) {
-            var id = g.getAttribute('data-comp');
-            drag = { ids: [id], sx: p.x, sy: p.y,
-                     starts: { }, boundary: ownerOf[id] };
-            drag.starts[id] = [comps[id].pos[0], comps[id].pos[1]];
-          } else {
-            var bg = evt.target.closest('g[data-boundary]');
-            if (!bg) return;
-            var bi = Number(bg.getAttribute('data-boundary'));
-            var ids = (ir.boundaries[bi].wraps || []).filter(function (x) { return comps[x]; });
-            drag = { ids: ids, sx: p.x, sy: p.y, starts: {}, boundary: bi };
-            ids.forEach(function (x) { drag.starts[x] = [comps[x].pos[0], comps[x].pos[1]]; });
-          }
-          svg.setPointerCapture(evt.pointerId);
-          svg.style.cursor = 'grabbing';
-          evt.preventDefault();
-        });
-
-        svg.addEventListener('pointermove', function (evt) {
-          if (!drag) return;
-          var p = svgPoint(evt);
-          var dx = Math.round((p.x - drag.sx) / SNAP) * SNAP;
-          var dy = Math.round((p.y - drag.sy) / SNAP) * SNAP;
-          drag.ids.forEach(function (id) {
-            var c = comps[id];
-            c.pos = [drag.starts[id][0] + dx, drag.starts[id][1] + dy];
-            place(c);
-          });
-          if (drag.boundary !== undefined) updateBoundary(drag.boundary);
-          redrawEdges(drag.ids);
-        });
-        // Live overlap guard: the renderer hard-rejects boxes closer than 8px,
-        // so flag them red while dragging and refuse to save while any remain.
+        // ---- Overlap guard ----------------------------------------------------
         function overlapping() {
           var bad = [];
           var list = ir.components;
@@ -209,13 +271,122 @@ export function editorBlock(arch) {
           return bad;
         }
 
+        // ---- Pointer handling ---------------------------------------------------
+        function normalize(pts) {
+          // ELK emits collinear duplicate bend points; merge them so segment
+          // orientation alternates and segment dragging stays orthogonal.
+          var out = [pts[0]];
+          for (var i = 1; i < pts.length; i += 1) {
+            var last = out[out.length - 1];
+            if (pts[i][0] === last[0] && pts[i][1] === last[1]) continue;
+            if (out.length >= 2) {
+              var prev = out[out.length - 2];
+              var collinear = (prev[0] === last[0] && last[0] === pts[i][0]) ||
+                              (prev[1] === last[1] && last[1] === pts[i][1]);
+              if (collinear) { out[out.length - 1] = pts[i]; continue; }
+            }
+            out.push(pts[i]);
+          }
+          return out;
+        }
+        function clampN(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+        function attach(r, q) {
+          // Re-anchor an endpoint on the box border facing its neighbor point,
+          // keeping the stub orthogonal whenever the neighbor is in range.
+          if (q[0] <= r.x) return [r.x, clampN(q[1], r.y + 8, r.y + r.h - 8)];
+          if (q[0] >= r.x + r.w) return [r.x + r.w, clampN(q[1], r.y + 8, r.y + r.h - 8)];
+          if (q[1] <= r.y) return [clampN(q[0], r.x + 8, r.x + r.w - 8), r.y];
+          return [clampN(q[0], r.x + 8, r.x + r.w - 8), r.y + r.h];
+        }
+        function distToSeg(p, a, b) {
+          var dx = b[0] - a[0], dy = b[1] - a[1];
+          var t = dx || dy ? Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / (dx * dx + dy * dy))) : 0;
+          return Math.hypot(p.x - (a[0] + t * dx), p.y - (a[1] + t * dy));
+        }
+
+        svg.addEventListener('pointerdown', function (evt) {
+          if (!editing) return;
+          var p = svgPoint(evt);
+
+          var hit = evt.target.closest('path[data-connhit]');
+          if (hit) {
+            var ci = Number(hit.getAttribute('data-connhit'));
+            var conn = ir.connections[ci];
+            var pts = normalize((conn.points || []).map(function (q) { return [q[0], q[1]]; }));
+            if (pts.length < 2) return;
+            if (pts.length === 2) {
+              // Straight arrow: grow a bend pair so the middle can slide.
+              var mx = (pts[0][0] + pts[1][0]) / 2, my = (pts[0][1] + pts[1][1]) / 2;
+              pts = pts[0][1] === pts[1][1]
+                ? [pts[0], [mx, pts[0][1]], [mx, pts[1][1]], pts[1]]
+                : [pts[0], [pts[0][0], my], [pts[1][0], my], pts[1]];
+            }
+            // Nearest interior segment (never the two stubs touching the boxes).
+            var seg = 1, dist = Infinity;
+            for (var k = 1; k < pts.length - 2; k += 1) {
+              var d = distToSeg(p, pts[k], pts[k + 1]);
+              if (d < dist) { dist = d; seg = k; }
+            }
+            var vertical = pts[seg][0] === pts[seg + 1][0];
+            drag = { kind: 'edge', ci: ci, pts: pts, seg: seg, vertical: vertical,
+                     s0: vertical ? pts[seg][0] : pts[seg][1], sx: p.x, sy: p.y };
+            svg.setPointerCapture(evt.pointerId);
+            evt.preventDefault();
+            return;
+          }
+
+          var g = evt.target.closest('g[data-comp]');
+          if (g) {
+            var id = g.getAttribute('data-comp');
+            drag = { kind: 'comp', ids: [id], sx: p.x, sy: p.y, starts: {}, boundary: ownerOf[id] };
+            drag.starts[id] = [comps[id].pos[0], comps[id].pos[1]];
+          } else {
+            var bg = evt.target.closest('g[data-boundary]');
+            if (!bg) return;
+            var bi = Number(bg.getAttribute('data-boundary'));
+            var ids = (ir.boundaries[bi].wraps || []).filter(function (x) { return comps[x]; });
+            drag = { kind: 'comp', ids: ids, sx: p.x, sy: p.y, starts: {}, boundary: bi };
+            ids.forEach(function (x) { drag.starts[x] = [comps[x].pos[0], comps[x].pos[1]]; });
+          }
+          svg.setPointerCapture(evt.pointerId);
+          svg.style.cursor = 'grabbing';
+          evt.preventDefault();
+        });
+
+        svg.addEventListener('pointermove', function (evt) {
+          if (!drag) return;
+          var p = svgPoint(evt);
+          if (drag.kind === 'edge') {
+            var delta = drag.vertical ? p.x - drag.sx : p.y - drag.sy;
+            var v = Math.round((drag.s0 + delta) / SNAP) * SNAP;
+            var pts = drag.pts;
+            if (drag.vertical) { pts[drag.seg][0] = v; pts[drag.seg + 1][0] = v; }
+            else { pts[drag.seg][1] = v; pts[drag.seg + 1][1] = v; }
+            // Endpoints follow along their box border so the stubs stay
+            // orthogonal and attached.
+            var conn = ir.connections[drag.ci];
+            pts[0] = attach(rectOf(comps[conn.from]), pts[1]);
+            pts[pts.length - 1] = attach(rectOf(comps[conn.to]), pts[pts.length - 2]);
+            drawConn(drag.ci, pts.map(function (q) { return [q[0], q[1]]; }));
+            return;
+          }
+          var dx = Math.round((p.x - drag.sx) / SNAP) * SNAP;
+          var dy = Math.round((p.y - drag.sy) / SNAP) * SNAP;
+          drag.ids.forEach(function (id) {
+            var c = comps[id];
+            c.pos = [drag.starts[id][0] + dx, drag.starts[id][1] + dy];
+            place(c);
+          });
+          if (drag.boundary !== undefined) updateBoundary(drag.boundary);
+          redrawEdges(drag.ids);
+        });
         svg.addEventListener('pointerup', function () {
-          if (drag) paintOverlaps();
+          if (drag && drag.kind === 'comp') paintOverlaps();
           drag = null;
           if (editing) svg.style.cursor = 'grab';
         });
 
-        // ---- Save: serialize IR back to .arch DSL with position pins -----------
+        // ---- Save: serialize IR back to .arch DSL with pins ---------------------
         var ARROW = { emphasis: '==>', dashed: '-.->', security: '~~>' };
         function compLine(c, indent) {
           var s = indent + c.type + ' ' + c.id + ' "' + c.label + '"';
@@ -248,6 +419,11 @@ export function editorBlock(arch) {
             var s = conn.from + ' ' + (ARROW[conn.variant] || '-->') + ' ' + conn.to;
             if (conn.label) s += ' : ' + conn.label;
             if (conn.perm) s += ' [perm: ' + conn.perm + ']';
+            if (conn.points && conn.points.length >= 2) {
+              s += ' @ ' + conn.points.map(function (q) {
+                return Math.round(q[0]) + ',' + Math.round(q[1]);
+              }).join(' ');
+            }
             out.push(s);
           });
           if ((ir.cards || []).length) out.push('');
