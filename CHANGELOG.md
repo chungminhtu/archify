@@ -4,6 +4,14 @@ All notable changes are documented here. Format loosely follows [Keep a Changelo
 
 ## [Unreleased]
 
+### Added
+- **Architecture auto-layout.** `renderers/architecture/auto-layout.mjs`: when `meta.layout` is `"auto"` or any component omits `pos`, the renderer assigns every coordinate itself. Pipeline: size from content -> group by boundary membership -> classify bands (flow / data / external rails, with source-only externals on the left) -> longest-path layering of the flow groups -> grid packing per group -> orthogonal edge routing through component-free gutters, picking the shortest collision-free candidate from a route-family ladder with lane spreading, and sampling a clear spot for each connection label. Output is plain IR (`pos`/`size`/`via`/`fromSide`/`toSide`/`labelAt`), so the existing validator still gates the result.
+- **Component feature bullets.** Components accept `bullets: [string]` (max 6) and render as capability cards: title, accent sublabel, left-aligned bullet list. Boxes self-size from their content (also in hand-placed diagrams when `size` is omitted).
+- **Auto-layout example + tests.** `archify/examples/microservices-auto.architecture.json` (rendered to `examples/microservices-auto-rendered.html`, wired into `render-examples.mjs`) and `archify/test/auto-layout.test.mjs` (5 tests: validator-clean render, no-overlap guarantee, routed vias, bullet sizing, manual-pos untouched).
+
+### Changed
+- `schemas/architecture.schema.json`: `pos` is now optional (auto-layout fills it), `meta.layout` enum (`auto`/`manual`) and component `bullets` added.
+
 ## [2.6.0] — 2026-06-12
 
 ### Added

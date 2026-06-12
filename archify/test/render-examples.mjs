@@ -16,6 +16,7 @@ const TARGETS = [
   ['dataflow', 'product-analytics.dataflow.json', 'dataflow-product-analytics.html'],
   ['lifecycle', 'agent-run.lifecycle.json', 'lifecycle-agent-run.html'],
   ['architecture', 'web-app.architecture.json', 'web-app-rendered.html'],
+  ['architecture', 'microservices-auto.architecture.json', 'microservices-auto-rendered.html'],
 ];
 
 for (const [mode, input, output] of TARGETS) {

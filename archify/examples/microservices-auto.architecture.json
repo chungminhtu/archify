@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Order Platform",
+    "subtitle": "auto-layout demo — no pos on any component",
+    "layout": "auto",
+    "output": "microservices-auto.html"
+  },
+  "components": [
+    { "id": "users", "type": "external", "label": "Users", "sublabel": "Browser / Mobile" },
+    { "id": "gateway", "type": "security", "label": "API Gateway", "sublabel": "Kong :8000",
+      "bullets": ["JWT validation", "Rate limiting", "Request routing"] },
+    { "id": "webapp", "type": "frontend", "label": "Web App", "sublabel": "Next.js :3000",
+      "bullets": ["SSR storefront", "Checkout flow", "Session handling"] },
+    { "id": "orders", "type": "backend", "label": "order-svc", "sublabel": ":8081",
+      "bullets": ["Order lifecycle", "Saga orchestration", "Outbox events"] },
+    { "id": "payments", "type": "backend", "label": "payment-svc", "sublabel": ":8082",
+      "bullets": ["PSP integration", "Idempotent charges", "Refund workflow"] },
+    { "id": "inventory", "type": "backend", "label": "inventory-svc", "sublabel": ":8083",
+      "bullets": ["Stock reservation", "Warehouse sync"] },
+    { "id": "notify", "type": "backend", "label": "notification-svc", "sublabel": ":8084",
+      "bullets": ["Email + push fan-out", "Template rendering"] },
+    { "id": "postgres", "type": "database", "label": "PostgreSQL", "sublabel": "primary + replica",
+      "bullets": ["Schema per service", "Outbox tables"] },
+    { "id": "kafka", "type": "messagebus", "label": "Kafka", "sublabel": "3 brokers",
+      "bullets": ["CDC via Debezium", "Avro schemas"] },
+    { "id": "redis", "type": "database", "label": "Redis", "sublabel": "cache cluster",
+      "bullets": ["Session store", "Idempotency keys"] },
+    { "id": "psp", "type": "external", "label": "Stripe", "sublabel": "payment provider" },
+    { "id": "smtp", "type": "external", "label": "SES", "sublabel": "email delivery" }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "EDGE", "wraps": ["gateway", "webapp"] },
+    { "kind": "region", "label": "SERVICES", "wraps": ["orders", "payments", "inventory", "notify"] },
+    { "kind": "region", "label": "DATA PLANE", "wraps": ["postgres", "kafka", "redis"] }
+  ],
+  "connections": [
+    { "from": "users", "to": "gateway", "label": "HTTPS", "variant": "emphasis" },
+    { "from": "gateway", "to": "webapp", "variant": "emphasis" },
+    { "from": "webapp", "to": "orders", "label": "place order", "variant": "emphasis" },
+    { "from": "orders", "to": "payments", "label": "charge" },
+    { "from": "orders", "to": "inventory", "label": "reserve" },
+    { "from": "orders", "to": "postgres" },
+    { "from": "payments", "to": "psp", "label": "PSP API", "variant": "security" },
+    { "from": "payments", "to": "postgres" },
+    { "from": "postgres", "to": "kafka", "label": "CDC", "variant": "dashed" },
+    { "from": "kafka", "to": "notify", "label": "order events", "variant": "dashed" },
+    { "from": "notify", "to": "smtp", "label": "send", "variant": "security" },
+    { "from": "webapp", "to": "redis", "label": "sessions" }
+  ],
+  "cards": [
+    {
+      "title": "Auto layout",
+      "dot": "emerald",
+      "items": [
+        "No component declares pos — the layout engine assigned every coordinate",
+        "Groups: boundary membership; bands: flow / data / external rail",
+        "Edges routed through component-free gutters with lane spreading"
+      ]
+    }
+  ]
+}

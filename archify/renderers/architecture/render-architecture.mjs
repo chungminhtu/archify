@@ -19,12 +19,20 @@ import {
   variantAccent,
 } from '../shared/geometry.mjs';
 
+import { autoLayout, autoSize } from './auto-layout.mjs';
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const { diagram: arch, template, outPath } = loadDiagram({
+const { diagram: loaded, template, outPath } = loadDiagram({
   rendererDir: __dirname,
   diagramType: 'architecture',
   defaultExample: 'web-app.architecture.json',
 });
+
+// Auto layout kicks in when asked for explicitly, or when any component has
+// no pos — hand-placed and generated diagrams share everything downstream.
+const wantsAuto = loaded.meta?.layout === 'auto'
+  || asArray(loaded.components).some((c) => !Array.isArray(c.pos));
+const arch = wantsAuto ? autoLayout(loaded) : loaded;
 
 const layout = {
   defaultW: 120,
@@ -40,7 +48,10 @@ const layout = {
 // ---- Measure components from free coordinates --------------------------------
 function measureComponent(c) {
   const [x, y] = Array.isArray(c.pos) ? c.pos : [NaN, NaN];
-  const [w, h] = Array.isArray(c.size) ? c.size : [layout.defaultW, layout.defaultH];
+  // Components with bullets self-size so the feature list always fits, even
+  // when the diagram is otherwise hand-placed.
+  const fallback = asArray(c.bullets).length ? autoSize(c) : [layout.defaultW, layout.defaultH];
+  const [w, h] = Array.isArray(c.size) ? c.size : fallback;
   return { ...c, x, y, width: w, height: h, cx: x + w / 2, cy: y + h / 2 };
 }
 
@@ -237,6 +248,8 @@ function renderComponent(c) {
   const fill = componentFill[c.type] || 'c-external';
   const accent = componentText[c.type] || 't-muted';
   const cx = c.cx;
+  const bullets = asArray(c.bullets);
+  if (bullets.length) return renderFeatureComponent(c, fill, accent, bullets);
   const hasSub = c.sublabel != null && c.sublabel !== '';
   const labelY = hasSub ? c.y + c.height / 2 - 2 : c.y + c.height / 2 + 4;
   const sub = hasSub
@@ -248,6 +261,30 @@ function renderComponent(c) {
   return `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="6" class="c-mask"/>
         <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="6" class="${fill}" stroke-width="1.5"/>
         <text x="${cx}" y="${labelY}" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">${esc(c.label)}</text>${sub}${tag}`;
+}
+
+// Feature-card variant: title + accent sublabel + left-aligned bullet list.
+// Used whenever a component declares `bullets` — turns the box from a plain
+// node into a capability showcase.
+function renderFeatureComponent(c, fill, accent, bullets) {
+  const cx = c.cx;
+  const parts = [
+    `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="8" class="c-mask"/>`,
+    `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="8" class="${fill}" stroke-width="1.5"/>`,
+    `        <text x="${cx}" y="${c.y + 19}" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">${esc(c.label)}</text>`,
+  ];
+  if (c.sublabel) {
+    parts.push(`        <text x="${cx}" y="${c.y + 33}" class="${accent}" font-size="8.5" text-anchor="middle">${esc(c.sublabel)}</text>`);
+  }
+  let by = c.y + 50;
+  for (const b of bullets) {
+    parts.push(`        <text x="${c.x + 12}" y="${by}" class="t-muted" font-size="8">&#8226; ${esc(b)}</text>`);
+    by += 14;
+  }
+  if (c.tag) {
+    parts.push(`        <text x="${cx}" y="${c.y + c.height - 7}" class="${accent}" font-size="7" text-anchor="middle">${esc(c.tag)}</text>`);
+  }
+  return parts.join('\n');
 }
 
 // Auto legend: one swatch per component type actually used, left to right.

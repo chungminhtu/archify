@@ -193,6 +193,12 @@ Render: `node renderers/architecture/render-architecture.mjs <input>.json <outpu
 - **Connections** route like edges (`variant`, `fromSide`/`toSide`, `route: straight|orthogonal-h|orthogonal-v|auto`, `via`, `labelDx/labelDy/labelAt`). For a vertical labeled connection, push the label into the gap with `labelDy` (the validator will tell you if it lands on a box).
 - The renderer auto-emits the two-rect `c-mask` pattern, draws arrows before boxes (z-order), builds the legend from the component types you used, and **fails fast on component overlap, off-canvas components/boundaries, unknown wraps/connection ids, label-vs-component collisions, and non-finite coordinates** — the same reliability the other four modes already had.
 
+### Auto layout + feature bullets
+
+Set `meta.layout: "auto"` (or simply omit `pos` on every component) and the renderer assigns all coordinates itself: components are grouped by boundary membership, groups are classified into bands (left rail for source-only externals like users, flow layers left→right by longest path over the connection graph, a data band at the bottom for database/messagebus-heavy groups, an external rail on the right), each group is grid-packed, and every connection is routed orthogonally through the component-free gutters between groups — shortest collision-free route wins, parallel edges spread across lanes, labels land on a sampled clear spot. The result passes the same validator as hand-placed diagrams.
+
+Components also accept `bullets: ["..."]` (max 6) to render as capability cards — title, accent sublabel, and a left-aligned feature list; the box self-sizes from its content, so omit `size`. This is the fastest way to a "system diagram + feature showcase" hybrid: describe components, boundaries, and connections; let the engine place everything. Worked example: `examples/microservices-auto.architecture.json`. Hand-set `pos` on every component still wins when you want full control, and a mixed file (some pinned, some auto) resolves through auto layout.
+
 ### Hand-placed fallback (no renderer available)
 
 When Node/ajv can't run, copy `assets/template.html` and place SVG by hand. Study the worked diagram inside the template and `examples/web-app.html` for coordinate idioms, follow the Design System below, and run the self-review checklist before delivering.
