@@ -19,20 +19,25 @@ import {
   variantAccent,
 } from '../shared/geometry.mjs';
 
-import { autoLayout, autoSize } from './auto-layout.mjs';
+import { autoLayout, autoSize, routeConnections } from './auto-layout.mjs';
+import { editorBlock } from './editor-script.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const { diagram: loaded, template, outPath } = loadDiagram({
+const { diagram: loaded, template, outPath } = await loadDiagram({
   rendererDir: __dirname,
   diagramType: 'architecture',
   defaultExample: 'web-app.architecture.json',
 });
 
+import { elkLayout } from './elk-adapter.mjs';
+
 // Auto layout kicks in when asked for explicitly, or when any component has
 // no pos — hand-placed and generated diagrams share everything downstream.
+// ELK (layered + orthogonal routing, crossing minimization) is preferred;
+// the home-grown heuristic engine is the no-dependency fallback.
 const wantsAuto = loaded.meta?.layout === 'auto'
   || asArray(loaded.components).some((c) => !Array.isArray(c.pos));
-const arch = wantsAuto ? autoLayout(loaded) : loaded;
+const arch = wantsAuto ? ((await elkLayout(loaded)) || autoLayout(loaded)) : routeConnections(loaded);
 
 const layout = {
   defaultW: 120,
@@ -210,6 +215,12 @@ function routeVia(conn, from, to, start, end) {
 const pathCache = new Map();
 function pathFor(conn) {
   if (pathCache.has(conn)) return pathCache.get(conn);
+  // Pre-routed polyline (ELK emits exact port positions) — draw verbatim.
+  if (Array.isArray(conn.points) && conn.points.length >= 2) {
+    const routed = { d: roundedPath(conn.points, 6), points: conn.points };
+    pathCache.set(conn, routed);
+    return routed;
+  }
   const from = components.get(conn.from);
   const to = components.get(conn.to);
   const start = anchor(from, chosenSide(conn.fromSide, defaultFromSide(from, to)));
@@ -229,19 +240,29 @@ function renderBoundary(b) {
         <text x="${b.x + 8}" y="${b.y + 18}" class="${labelCls}" font-size="9" font-weight="600">${esc(b.label)}</text>`;
 }
 
-function renderConnectionPath(conn) {
+function renderConnectionPath(conn, index) {
   const [cls, marker] = arrowClassMap[conn.variant || 'default'] || arrowClassMap.default;
   const routed = pathFor(conn);
   const strokeWidth = conn.width || (conn.variant === 'emphasis' ? 1.8 : 1.5);
-  return `        <path d="${routed.d}" class="${cls}" stroke-width="${strokeWidth}" marker-end="url(#${marker})"/>`;
+  return `        <path d="${routed.d}" class="${cls}" stroke-width="${strokeWidth}" marker-end="url(#${marker})" data-conn="${index}"/>`;
 }
 
-function renderConnectionLabel(conn) {
-  if (!conn.label) return '';
+function renderConnectionLabel(conn, index) {
+  if (!conn.label && !conn.perm) return '';
   const [lx, ly] = labelPoint(conn, pathFor(conn).points);
-  const w = Math.max(30, textUnits(conn.label) * 4.8 + 10);
-  return `        <rect x="${lx - w / 2}" y="${ly - 10}" width="${w}" height="14" rx="3" class="c-mask"/>
-        <text x="${lx}" y="${ly}" class="${variantAccent(conn.variant)}" font-size="8" text-anchor="middle">${esc(conn.label)}</text>`;
+  const w = Math.max(30, textUnits(conn.label || conn.perm) * 4.8 + 10);
+  const permH = conn.perm ? 12 : 0;
+  const parts = [`        <g data-connlabel="${index}">`,
+    `        <rect x="${lx - w / 2}" y="${ly - 10}" width="${w}" height="${14 + permH}" rx="3" class="c-mask"/>`];
+  if (conn.label) {
+    parts.push(`        <text x="${lx}" y="${ly}" class="${variantAccent(conn.variant)}" font-size="8" text-anchor="middle">${esc(conn.label)}</text>`);
+  }
+  if (conn.perm) {
+    // Permission annotation — the thing mermaid/C4 have no slot for.
+    parts.push(`        <text x="${lx}" y="${ly + (conn.label ? 11 : 0)}" class="t-security" font-size="7" text-anchor="middle">&#128274; ${esc(conn.perm)}</text>`);
+  }
+  parts.push('        </g>');
+  return parts.join('\n');
 }
 
 function renderComponent(c) {
@@ -320,13 +341,13 @@ ${renderDefinitions()}
 ${boundaries.map(renderBoundary).join('\n\n')}
 
         <!-- Connection paths (before components for correct z-order) -->
-${asArray(arch.connections).map(renderConnectionPath).join('\n')}
+${asArray(arch.connections).map((c, i) => renderConnectionPath(c, i)).join('\n')}
 
         <!-- Components -->
-${[...components.values()].map(renderComponent).join('\n\n')}
+${[...components.values()].map((c) => `        <g data-comp="${esc(c.id)}">\n${renderComponent(c)}\n        </g>`).join('\n\n')}
 
         <!-- Connection labels -->
-${asArray(arch.connections).map(renderConnectionLabel).join('\n')}
+${asArray(arch.connections).map((c, i) => renderConnectionLabel(c, i)).join('\n')}
 
         <!-- Legend -->
 ${renderLegend()}
@@ -334,11 +355,14 @@ ${renderLegend()}
 }
 
 validateArchitecture();
+// Strip DOM references and write geometry back so the embedded IR matches
+// what was drawn (pos/size/points all resolved).
+const irForEditor = { ...arch, components: asArray(arch.components).map((c) => ({ ...c })) };
 writeDiagram({
   outPath,
   template,
   meta: arch.meta,
   footerLabel: 'Architecture diagram',
-  svg: renderSvg(),
+  svg: renderSvg() + editorBlock(irForEditor),
   cards: arch.cards,
 });

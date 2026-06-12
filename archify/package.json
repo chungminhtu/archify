@@ -13,6 +13,7 @@
     "render:examples": "node test/render-examples.mjs"
   },
   "dependencies": {
-    "ajv": "^8.17.1"
+    "ajv": "^8.17.1",
+    "elkjs": "^0.11.1"
   }
 }

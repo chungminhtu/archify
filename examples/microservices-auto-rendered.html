@@ -501,7 +501,7 @@
 
     <!-- Main Diagram -->
     <div class="diagram-container">
-      <svg viewBox="0 0 1294 610" role="img" aria-label="Order Platform — auto-layout demo — no pos on any component (architecture diagram)">
+      <svg viewBox="0 0 2183 640" role="img" aria-label="Order Platform — auto-layout demo — no pos on any component (architecture diagram)">
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -525,150 +525,375 @@
         <rect width="100%" height="100%" fill="url(#grid)" />
 
         <!-- Boundaries (behind everything) -->
-        <rect x="260" y="62" width="370" height="148" rx="12" class="c-region" stroke-width="1"/>
-        <text x="268" y="80" class="t-cloud" font-size="9" font-weight="600">EDGE</text>
+        <rect x="371" y="233" width="380" height="148" rx="12" class="c-region" stroke-width="1"/>
+        <text x="379" y="251" class="t-cloud" font-size="9" font-weight="600">EDGE</text>
 
-        <rect x="670" y="62" width="374" height="276" rx="12" class="c-region" stroke-width="1"/>
-        <text x="678" y="80" class="t-cloud" font-size="9" font-weight="600">SERVICES</text>
+        <rect x="970" y="231" width="486" height="305" rx="12" class="c-region" stroke-width="1"/>
+        <text x="978" y="249" class="t-cloud" font-size="9" font-weight="600">SERVICES</text>
 
-        <rect x="30" y="408" width="550" height="134" rx="12" class="c-region" stroke-width="1"/>
-        <text x="38" y="426" class="t-cloud" font-size="9" font-weight="600">DATA PLANE</text>
+        <rect x="1680" y="86" width="463" height="264" rx="12" class="c-region" stroke-width="1"/>
+        <text x="1688" y="104" class="t-cloud" font-size="9" font-weight="600">DATA PLANE</text>
 
         <!-- Connection paths (before components for correct z-order) -->
-        <path d="M 190 122 L 232 122 Q 240 122 240 130 L 240 133 Q 240 141 248 141 L 290 141" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path d="M 420 141 L 470 141" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path d="M 600 141 L 700 141" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path d="M 830 141 L 882 141" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path d="M 765 190 L 765 234" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path d="M 700 141 L 658 141 Q 650 141 650 149 L 650 370 Q 650 378 642 378 L 133 378 Q 125 378 125 386 L 125 438" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path d="M 1012 141 L 1056 141 Q 1064 141 1064 133 L 1064 130 Q 1064 122 1072 122 L 1124 122" class="a-security" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
-        <path d="M 1012 141 L 1044 141 Q 1052 141 1052 149 L 1052 358 Q 1052 366 1044 366 L 133 366 Q 125 366 125 374 L 125 438" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path d="M 190 480 L 240 480" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
-        <path d="M 305 438 L 305 398 Q 305 390 313 390 L 939 390 Q 947 390 947 382 L 947 318" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
-        <path d="M 1014 276 L 1073 276 Q 1076 276 1076 279 L 1076 279 Q 1076 282 1079 282 L 1124 282" class="a-security" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
-        <path d="M 535 190 L 535 346 Q 535 354 527 354 L 493 354 Q 485 354 485 362 L 485 438" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path d="M 190 312 L 401 312" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)" data-conn="0"/>
+        <path d="M 531 312 L 591 312" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)" data-conn="1"/>
+        <path d="M 721 328 L 754 328 Q 760 328 766 328 L 955 328 Q 961 328 967 328 L 1003 328" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)" data-conn="2"/>
+        <path d="M 1133 352 L 1138.5 352 Q 1144 352 1144 357.5 L 1144 409 Q 1144 415 1150 415 L 1296 415" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="3"/>
+        <path d="M 1133 303 L 1296 303" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="4"/>
+        <path d="M 1133 328 L 1148 328 Q 1154 328 1154 334 L 1154 349 Q 1154 355 1160 355 L 1483 355 Q 1489 355 1489 349 L 1489 280 Q 1489 274 1495 274 L 1710 274" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="5"/>
+        <path d="M 1426 431 L 1459 431 Q 1465 431 1471 431 L 1622.5 431 Q 1625 431 1625 433.5 L 1625 433.5 Q 1625 436 1627.5 436 L 1676 436" class="a-security" stroke-width="1.5" marker-end="url(#arrowhead-security)" data-conn="6"/>
+        <path d="M 1426 399 L 1459 399 Q 1465 399 1471 399 L 1497 399 Q 1503 399 1503 393 L 1503 308 Q 1503 302 1509 302 L 1710 302" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="7"/>
+        <path d="M 1840 288 L 1983 288" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)" data-conn="8"/>
+        <path d="M 2113 288 L 2170 288 Q 2176 288 2176 294 L 2176 590 Q 2176 596 2170 596 L 921 596 Q 915 596 915 590 L 915 480 Q 915 474 921 474 L 1000 474" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)" data-conn="9"/>
+        <path d="M 1134 474 L 1619 474 Q 1625 474 1625 480 L 1625 536 Q 1625 542 1631 542 L 1676 542" class="a-security" stroke-width="1.5" marker-end="url(#arrowhead-security)" data-conn="10"/>
+        <path d="M 721 296 L 754 296 Q 760 296 766 296 L 778 296 Q 784 296 784 290 L 784 164 Q 784 158 790 158 L 1710 158" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="11"/>
 
         <!-- Components -->
-        <rect x="60" y="92" width="130" height="60" rx="6" class="c-mask"/>
-        <rect x="60" y="92" width="130" height="60" rx="6" class="c-external" stroke-width="1.5"/>
-        <text x="125" y="120" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Users</text>
-        <text x="125" y="136" class="t-muted" font-size="9" text-anchor="middle">Browser / Mobile</text>
+        <g data-comp="users">
+        <rect x="60" y="282" width="130" height="60" rx="6" class="c-mask"/>
+        <rect x="60" y="282" width="130" height="60" rx="6" class="c-external" stroke-width="1.5"/>
+        <text x="125" y="310" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Users</text>
+        <text x="125" y="326" class="t-muted" font-size="9" text-anchor="middle">Browser / Mobile</text>
+        </g>
 
-        <rect x="290" y="92" width="130" height="98" rx="8" class="c-mask"/>
-        <rect x="290" y="92" width="130" height="98" rx="8" class="c-security" stroke-width="1.5"/>
-        <text x="355" y="111" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">API Gateway</text>
-        <text x="355" y="125" class="t-security" font-size="8.5" text-anchor="middle">Kong :8000</text>
-        <text x="302" y="142" class="t-muted" font-size="8">&#8226; JWT validation</text>
-        <text x="302" y="156" class="t-muted" font-size="8">&#8226; Rate limiting</text>
-        <text x="302" y="170" class="t-muted" font-size="8">&#8226; Request routing</text>
+        <g data-comp="gateway">
+        <rect x="401" y="263" width="130" height="98" rx="8" class="c-mask"/>
+        <rect x="401" y="263" width="130" height="98" rx="8" class="c-security" stroke-width="1.5"/>
+        <text x="466" y="282" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">API Gateway</text>
+        <text x="466" y="296" class="t-security" font-size="8.5" text-anchor="middle">Kong :8000</text>
+        <text x="413" y="313" class="t-muted" font-size="8">&#8226; JWT validation</text>
+        <text x="413" y="327" class="t-muted" font-size="8">&#8226; Rate limiting</text>
+        <text x="413" y="341" class="t-muted" font-size="8">&#8226; Request routing</text>
+        </g>
 
-        <rect x="470" y="92" width="130" height="98" rx="8" class="c-mask"/>
-        <rect x="470" y="92" width="130" height="98" rx="8" class="c-frontend" stroke-width="1.5"/>
-        <text x="535" y="111" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">Web App</text>
-        <text x="535" y="125" class="t-frontend" font-size="8.5" text-anchor="middle">Next.js :3000</text>
-        <text x="482" y="142" class="t-muted" font-size="8">&#8226; SSR storefront</text>
-        <text x="482" y="156" class="t-muted" font-size="8">&#8226; Checkout flow</text>
-        <text x="482" y="170" class="t-muted" font-size="8">&#8226; Session handling</text>
+        <g data-comp="webapp">
+        <rect x="591" y="263" width="130" height="98" rx="8" class="c-mask"/>
+        <rect x="591" y="263" width="130" height="98" rx="8" class="c-frontend" stroke-width="1.5"/>
+        <text x="656" y="282" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">Web App</text>
+        <text x="656" y="296" class="t-frontend" font-size="8.5" text-anchor="middle">Next.js :3000</text>
+        <text x="603" y="313" class="t-muted" font-size="8">&#8226; SSR storefront</text>
+        <text x="603" y="327" class="t-muted" font-size="8">&#8226; Checkout flow</text>
+        <text x="603" y="341" class="t-muted" font-size="8">&#8226; Session handling</text>
+        </g>
 
-        <rect x="700" y="92" width="130" height="98" rx="8" class="c-mask"/>
-        <rect x="700" y="92" width="130" height="98" rx="8" class="c-backend" stroke-width="1.5"/>
-        <text x="765" y="111" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">order-svc</text>
-        <text x="765" y="125" class="t-backend" font-size="8.5" text-anchor="middle">:8081</text>
-        <text x="712" y="142" class="t-muted" font-size="8">&#8226; Order lifecycle</text>
-        <text x="712" y="156" class="t-muted" font-size="8">&#8226; Saga orchestration</text>
-        <text x="712" y="170" class="t-muted" font-size="8">&#8226; Outbox events</text>
+        <g data-comp="orders">
+        <rect x="1003" y="279" width="130" height="98" rx="8" class="c-mask"/>
+        <rect x="1003" y="279" width="130" height="98" rx="8" class="c-backend" stroke-width="1.5"/>
+        <text x="1068" y="298" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">order-svc</text>
+        <text x="1068" y="312" class="t-backend" font-size="8.5" text-anchor="middle">:8081</text>
+        <text x="1015" y="329" class="t-muted" font-size="8">&#8226; Order lifecycle</text>
+        <text x="1015" y="343" class="t-muted" font-size="8">&#8226; Saga orchestration</text>
+        <text x="1015" y="357" class="t-muted" font-size="8">&#8226; Outbox events</text>
+        </g>
 
-        <rect x="882" y="92" width="130" height="98" rx="8" class="c-mask"/>
-        <rect x="882" y="92" width="130" height="98" rx="8" class="c-backend" stroke-width="1.5"/>
-        <text x="947" y="111" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">payment-svc</text>
-        <text x="947" y="125" class="t-backend" font-size="8.5" text-anchor="middle">:8082</text>
-        <text x="894" y="142" class="t-muted" font-size="8">&#8226; PSP integration</text>
-        <text x="894" y="156" class="t-muted" font-size="8">&#8226; Idempotent charges</text>
-        <text x="894" y="170" class="t-muted" font-size="8">&#8226; Refund workflow</text>
+        <g data-comp="payments">
+        <rect x="1296" y="366" width="130" height="98" rx="8" class="c-mask"/>
+        <rect x="1296" y="366" width="130" height="98" rx="8" class="c-backend" stroke-width="1.5"/>
+        <text x="1361" y="385" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">payment-svc</text>
+        <text x="1361" y="399" class="t-backend" font-size="8.5" text-anchor="middle">:8082</text>
+        <text x="1308" y="416" class="t-muted" font-size="8">&#8226; PSP integration</text>
+        <text x="1308" y="430" class="t-muted" font-size="8">&#8226; Idempotent charges</text>
+        <text x="1308" y="444" class="t-muted" font-size="8">&#8226; Refund workflow</text>
+        </g>
 
-        <rect x="700" y="234" width="130" height="84" rx="8" class="c-mask"/>
-        <rect x="700" y="234" width="130" height="84" rx="8" class="c-backend" stroke-width="1.5"/>
-        <text x="765" y="253" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">inventory-svc</text>
-        <text x="765" y="267" class="t-backend" font-size="8.5" text-anchor="middle">:8083</text>
-        <text x="712" y="284" class="t-muted" font-size="8">&#8226; Stock reservation</text>
-        <text x="712" y="298" class="t-muted" font-size="8">&#8226; Warehouse sync</text>
+        <g data-comp="inventory">
+        <rect x="1296" y="261" width="130" height="84" rx="8" class="c-mask"/>
+        <rect x="1296" y="261" width="130" height="84" rx="8" class="c-backend" stroke-width="1.5"/>
+        <text x="1361" y="280" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">inventory-svc</text>
+        <text x="1361" y="294" class="t-backend" font-size="8.5" text-anchor="middle">:8083</text>
+        <text x="1308" y="311" class="t-muted" font-size="8">&#8226; Stock reservation</text>
+        <text x="1308" y="325" class="t-muted" font-size="8">&#8226; Warehouse sync</text>
+        </g>
 
-        <rect x="880" y="234" width="134" height="84" rx="8" class="c-mask"/>
-        <rect x="880" y="234" width="134" height="84" rx="8" class="c-backend" stroke-width="1.5"/>
-        <text x="947" y="253" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">notification-svc</text>
-        <text x="947" y="267" class="t-backend" font-size="8.5" text-anchor="middle">:8084</text>
-        <text x="892" y="284" class="t-muted" font-size="8">&#8226; Email + push fan-out</text>
-        <text x="892" y="298" class="t-muted" font-size="8">&#8226; Template rendering</text>
+        <g data-comp="notify">
+        <rect x="1000" y="432" width="134" height="84" rx="8" class="c-mask"/>
+        <rect x="1000" y="432" width="134" height="84" rx="8" class="c-backend" stroke-width="1.5"/>
+        <text x="1067" y="451" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">notification-svc</text>
+        <text x="1067" y="465" class="t-backend" font-size="8.5" text-anchor="middle">:8084</text>
+        <text x="1012" y="482" class="t-muted" font-size="8">&#8226; Email + push fan-out</text>
+        <text x="1012" y="496" class="t-muted" font-size="8">&#8226; Template rendering</text>
+        </g>
 
-        <rect x="60" y="438" width="130" height="84" rx="8" class="c-mask"/>
-        <rect x="60" y="438" width="130" height="84" rx="8" class="c-database" stroke-width="1.5"/>
-        <text x="125" y="457" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">PostgreSQL</text>
-        <text x="125" y="471" class="t-database" font-size="8.5" text-anchor="middle">primary + replica</text>
-        <text x="72" y="488" class="t-muted" font-size="8">&#8226; Schema per service</text>
-        <text x="72" y="502" class="t-muted" font-size="8">&#8226; Outbox tables</text>
+        <g data-comp="postgres">
+        <rect x="1710" y="246" width="130" height="84" rx="8" class="c-mask"/>
+        <rect x="1710" y="246" width="130" height="84" rx="8" class="c-database" stroke-width="1.5"/>
+        <text x="1775" y="265" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">PostgreSQL</text>
+        <text x="1775" y="279" class="t-database" font-size="8.5" text-anchor="middle">primary + replica</text>
+        <text x="1722" y="296" class="t-muted" font-size="8">&#8226; Schema per service</text>
+        <text x="1722" y="310" class="t-muted" font-size="8">&#8226; Outbox tables</text>
+        </g>
 
-        <rect x="240" y="438" width="130" height="84" rx="8" class="c-mask"/>
-        <rect x="240" y="438" width="130" height="84" rx="8" class="c-messagebus" stroke-width="1.5"/>
-        <text x="305" y="457" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">Kafka</text>
-        <text x="305" y="471" class="t-messagebus" font-size="8.5" text-anchor="middle">3 brokers</text>
-        <text x="252" y="488" class="t-muted" font-size="8">&#8226; CDC via Debezium</text>
-        <text x="252" y="502" class="t-muted" font-size="8">&#8226; Avro schemas</text>
+        <g data-comp="kafka">
+        <rect x="1983" y="246" width="130" height="84" rx="8" class="c-mask"/>
+        <rect x="1983" y="246" width="130" height="84" rx="8" class="c-messagebus" stroke-width="1.5"/>
+        <text x="2048" y="265" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">Kafka</text>
+        <text x="2048" y="279" class="t-messagebus" font-size="8.5" text-anchor="middle">3 brokers</text>
+        <text x="1995" y="296" class="t-muted" font-size="8">&#8226; CDC via Debezium</text>
+        <text x="1995" y="310" class="t-muted" font-size="8">&#8226; Avro schemas</text>
+        </g>
 
-        <rect x="420" y="438" width="130" height="84" rx="8" class="c-mask"/>
-        <rect x="420" y="438" width="130" height="84" rx="8" class="c-database" stroke-width="1.5"/>
-        <text x="485" y="457" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">Redis</text>
-        <text x="485" y="471" class="t-database" font-size="8.5" text-anchor="middle">cache cluster</text>
-        <text x="432" y="488" class="t-muted" font-size="8">&#8226; Session store</text>
-        <text x="432" y="502" class="t-muted" font-size="8">&#8226; Idempotency keys</text>
+        <g data-comp="redis">
+        <rect x="1710" y="116" width="130" height="84" rx="8" class="c-mask"/>
+        <rect x="1710" y="116" width="130" height="84" rx="8" class="c-database" stroke-width="1.5"/>
+        <text x="1775" y="135" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">Redis</text>
+        <text x="1775" y="149" class="t-database" font-size="8.5" text-anchor="middle">cache cluster</text>
+        <text x="1722" y="166" class="t-muted" font-size="8">&#8226; Session store</text>
+        <text x="1722" y="180" class="t-muted" font-size="8">&#8226; Idempotency keys</text>
+        </g>
 
-        <rect x="1124" y="92" width="130" height="60" rx="6" class="c-mask"/>
-        <rect x="1124" y="92" width="130" height="60" rx="6" class="c-external" stroke-width="1.5"/>
-        <text x="1189" y="120" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Stripe</text>
-        <text x="1189" y="136" class="t-muted" font-size="9" text-anchor="middle">payment provider</text>
+        <g data-comp="psp">
+        <rect x="1676" y="406" width="130" height="60" rx="6" class="c-mask"/>
+        <rect x="1676" y="406" width="130" height="60" rx="6" class="c-external" stroke-width="1.5"/>
+        <text x="1741" y="434" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Stripe</text>
+        <text x="1741" y="450" class="t-muted" font-size="9" text-anchor="middle">payment provider</text>
+        </g>
 
-        <rect x="1124" y="252" width="130" height="60" rx="6" class="c-mask"/>
-        <rect x="1124" y="252" width="130" height="60" rx="6" class="c-external" stroke-width="1.5"/>
-        <text x="1189" y="280" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">SES</text>
-        <text x="1189" y="296" class="t-muted" font-size="9" text-anchor="middle">email delivery</text>
+        <g data-comp="smtp">
+        <rect x="1676" y="512" width="130" height="60" rx="6" class="c-mask"/>
+        <rect x="1676" y="512" width="130" height="60" rx="6" class="c-external" stroke-width="1.5"/>
+        <text x="1741" y="540" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">SES</text>
+        <text x="1741" y="556" class="t-muted" font-size="9" text-anchor="middle">email delivery</text>
+        </g>
 
         <!-- Connection labels -->
-        <rect x="198" y="104" width="34" height="14" rx="3" class="c-mask"/>
-        <text x="215" y="114" class="t-backend" font-size="8" text-anchor="middle">HTTPS</text>
+        <g data-connlabel="0">
+        <rect x="259" y="317" width="34" height="14" rx="3" class="c-mask"/>
+        <text x="276" y="327" class="t-backend" font-size="8" text-anchor="middle">HTTPS</text>
+        </g>
 
-        <rect x="618.6" y="123" width="62.8" height="14" rx="3" class="c-mask"/>
-        <text x="650" y="133" class="t-backend" font-size="8" text-anchor="middle">place order</text>
-        <rect x="836.6" y="123" width="38.8" height="14" rx="3" class="c-mask"/>
-        <text x="856" y="133" class="t-muted" font-size="8" text-anchor="middle">charge</text>
-        <rect x="743.2" y="194" width="43.6" height="14" rx="3" class="c-mask"/>
-        <text x="765" y="204" class="t-muted" font-size="8" text-anchor="middle">reserve</text>
+        <g data-connlabel="2">
+        <rect x="829.6" y="333" width="62.8" height="14" rx="3" class="c-mask"/>
+        <text x="861" y="343" class="t-backend" font-size="8" text-anchor="middle">place order</text>
+        </g>
+        <g data-connlabel="3">
+        <rect x="1195.6" y="416" width="38.8" height="14" rx="3" class="c-mask"/>
+        <text x="1215" y="426" class="t-muted" font-size="8" text-anchor="middle">charge</text>
+        </g>
+        <g data-connlabel="4">
+        <rect x="1193.2" y="304" width="43.6" height="14" rx="3" class="c-mask"/>
+        <text x="1215" y="314" class="t-muted" font-size="8" text-anchor="middle">reserve</text>
+        </g>
 
-        <rect x="1072.2" y="104" width="43.6" height="14" rx="3" class="c-mask"/>
-        <text x="1094" y="114" class="t-security" font-size="8" text-anchor="middle">PSP API</text>
+        <g data-connlabel="6">
+        <rect x="1546.2" y="436" width="43.6" height="14" rx="3" class="c-mask"/>
+        <text x="1568" y="446" class="t-security" font-size="8" text-anchor="middle">PSP API</text>
+        </g>
 
-        <rect x="200" y="462" width="30" height="14" rx="3" class="c-mask"/>
-        <text x="215" y="472" class="t-messagebus" font-size="8" text-anchor="middle">CDC</text>
-        <rect x="592.2" y="372" width="67.6" height="14" rx="3" class="c-mask"/>
-        <text x="626" y="382" class="t-messagebus" font-size="8" text-anchor="middle">order events</text>
-        <rect x="1030" y="258" width="30" height="14" rx="3" class="c-mask"/>
-        <text x="1045" y="268" class="t-security" font-size="8" text-anchor="middle">send</text>
-        <rect x="510.8" y="254" width="48.4" height="14" rx="3" class="c-mask"/>
-        <text x="535" y="264" class="t-muted" font-size="8" text-anchor="middle">sessions</text>
+        <g data-connlabel="8">
+        <rect x="1897" y="289" width="30" height="14" rx="3" class="c-mask"/>
+        <text x="1912" y="299" class="t-messagebus" font-size="8" text-anchor="middle">CDC</text>
+        </g>
+        <g data-connlabel="9">
+        <rect x="1534.2" y="601" width="67.6" height="14" rx="3" class="c-mask"/>
+        <text x="1568" y="611" class="t-messagebus" font-size="8" text-anchor="middle">order events</text>
+        </g>
+        <g data-connlabel="10">
+        <rect x="1553" y="479" width="30" height="14" rx="3" class="c-mask"/>
+        <text x="1568" y="489" class="t-security" font-size="8" text-anchor="middle">send</text>
+        </g>
+        <g data-connlabel="11">
+        <rect x="1188.8" y="137" width="48.4" height="14" rx="3" class="c-mask"/>
+        <text x="1213" y="147" class="t-muted" font-size="8" text-anchor="middle">sessions</text>
+        </g>
 
         <!-- Legend -->
-        <text x="40" y="581" class="t-primary" font-size="9" font-weight="600">Legend</text>
-        <rect x="40" y="586" width="14" height="9" rx="2" class="c-external" stroke-width="1"/>
-        <text x="60" y="594" class="t-muted" font-size="8">External</text>
-        <rect x="138" y="586" width="14" height="9" rx="2" class="c-security" stroke-width="1"/>
-        <text x="158" y="594" class="t-muted" font-size="8">Security</text>
-        <rect x="236" y="586" width="14" height="9" rx="2" class="c-frontend" stroke-width="1"/>
-        <text x="256" y="594" class="t-muted" font-size="8">Frontend</text>
-        <rect x="334" y="586" width="14" height="9" rx="2" class="c-backend" stroke-width="1"/>
-        <text x="354" y="594" class="t-muted" font-size="8">Backend</text>
-        <rect x="427" y="586" width="14" height="9" rx="2" class="c-database" stroke-width="1"/>
-        <text x="447" y="594" class="t-muted" font-size="8">Database</text>
-        <rect x="525" y="586" width="14" height="9" rx="2" class="c-messagebus" stroke-width="1"/>
-        <text x="545" y="594" class="t-muted" font-size="8">Message bus</text>
+        <text x="40" y="611" class="t-primary" font-size="9" font-weight="600">Legend</text>
+        <rect x="40" y="616" width="14" height="9" rx="2" class="c-external" stroke-width="1"/>
+        <text x="60" y="624" class="t-muted" font-size="8">External</text>
+        <rect x="138" y="616" width="14" height="9" rx="2" class="c-security" stroke-width="1"/>
+        <text x="158" y="624" class="t-muted" font-size="8">Security</text>
+        <rect x="236" y="616" width="14" height="9" rx="2" class="c-frontend" stroke-width="1"/>
+        <text x="256" y="624" class="t-muted" font-size="8">Frontend</text>
+        <rect x="334" y="616" width="14" height="9" rx="2" class="c-backend" stroke-width="1"/>
+        <text x="354" y="624" class="t-muted" font-size="8">Backend</text>
+        <rect x="427" y="616" width="14" height="9" rx="2" class="c-database" stroke-width="1"/>
+        <text x="447" y="624" class="t-muted" font-size="8">Database</text>
+        <rect x="525" y="616" width="14" height="9" rx="2" class="c-messagebus" stroke-width="1"/>
+        <text x="545" y="624" class="t-muted" font-size="8">Message bus</text>
       </svg>
+      <script type="application/json" id="archify-ir">{"schema_version":1,"diagram_type":"architecture","meta":{"title":"Order Platform","subtitle":"auto-layout demo — no pos on any component","layout":"auto","output":"microservices-auto.html"},"components":[{"id":"users","type":"external","label":"Users","sublabel":"Browser / Mobile","pos":[60,282],"size":[130,60]},{"id":"gateway","type":"security","label":"API Gateway","sublabel":"Kong :8000","bullets":["JWT validation","Rate limiting","Request routing"],"pos":[401,263],"size":[130,98]},{"id":"webapp","type":"frontend","label":"Web App","sublabel":"Next.js :3000","bullets":["SSR storefront","Checkout flow","Session handling"],"pos":[591,263],"size":[130,98]},{"id":"orders","type":"backend","label":"order-svc","sublabel":":8081","bullets":["Order lifecycle","Saga orchestration","Outbox events"],"pos":[1003,279],"size":[130,98]},{"id":"payments","type":"backend","label":"payment-svc","sublabel":":8082","bullets":["PSP integration","Idempotent charges","Refund workflow"],"pos":[1296,366],"size":[130,98]},{"id":"inventory","type":"backend","label":"inventory-svc","sublabel":":8083","bullets":["Stock reservation","Warehouse sync"],"pos":[1296,261],"size":[130,84]},{"id":"notify","type":"backend","label":"notification-svc","sublabel":":8084","bullets":["Email + push fan-out","Template rendering"],"pos":[1000,432],"size":[134,84]},{"id":"postgres","type":"database","label":"PostgreSQL","sublabel":"primary + replica","bullets":["Schema per service","Outbox tables"],"pos":[1710,246],"size":[130,84]},{"id":"kafka","type":"messagebus","label":"Kafka","sublabel":"3 brokers","bullets":["CDC via Debezium","Avro schemas"],"pos":[1983,246],"size":[130,84]},{"id":"redis","type":"database","label":"Redis","sublabel":"cache cluster","bullets":["Session store","Idempotency keys"],"pos":[1710,116],"size":[130,84]},{"id":"psp","type":"external","label":"Stripe","sublabel":"payment provider","pos":[1676,406],"size":[130,60]},{"id":"smtp","type":"external","label":"SES","sublabel":"email delivery","pos":[1676,512],"size":[130,60]}],"boundaries":[{"kind":"region","label":"EDGE","wraps":["gateway","webapp"]},{"kind":"region","label":"SERVICES","wraps":["orders","payments","inventory","notify"]},{"kind":"region","label":"DATA PLANE","wraps":["postgres","kafka","redis"]}],"connections":[{"from":"users","to":"gateway","label":"HTTPS","variant":"emphasis","points":[[190,312],[401,312]],"fromSide":"right","toSide":"left","labelAt":[276,327]},{"from":"gateway","to":"webapp","variant":"emphasis","points":[[531,312],[591,312]],"fromSide":"right","toSide":"left"},{"from":"webapp","to":"orders","label":"place order","variant":"emphasis","points":[[721,328],[760,328],[961,328],[1003,328]],"fromSide":"right","toSide":"left","labelAt":[861,343]},{"from":"orders","to":"payments","label":"charge","points":[[1133,352],[1144,352],[1144,415],[1296,415]],"fromSide":"right","toSide":"left","labelAt":[1215,426]},{"from":"orders","to":"inventory","label":"reserve","points":[[1133,303],[1296,303]],"fromSide":"right","toSide":"left","labelAt":[1215,314]},{"from":"orders","to":"postgres","points":[[1133,328],[1154,328],[1154,355],[1489,355],[1489,274],[1710,274]],"fromSide":"right","toSide":"left"},{"from":"payments","to":"psp","label":"PSP API","variant":"security","points":[[1426,431],[1465,431],[1625,431],[1625,436],[1676,436]],"fromSide":"right","toSide":"left","labelAt":[1568,446]},{"from":"payments","to":"postgres","points":[[1426,399],[1465,399],[1503,399],[1503,302],[1710,302]],"fromSide":"right","toSide":"left"},{"from":"postgres","to":"kafka","label":"CDC","variant":"dashed","points":[[1840,288],[1983,288]],"fromSide":"right","toSide":"left","labelAt":[1912,299]},{"from":"kafka","to":"notify","label":"order events","variant":"dashed","points":[[2113,288],[2176,288],[2176,596],[915,596],[915,474],[1000,474]],"fromSide":"right","toSide":"left","labelAt":[1568,611]},{"from":"notify","to":"smtp","label":"send","variant":"security","points":[[1134,474],[1625,474],[1625,542],[1676,542]],"fromSide":"right","toSide":"left","labelAt":[1568,489]},{"from":"webapp","to":"redis","label":"sessions","points":[[721,296],[760,296],[784,296],[784,158],[1710,158]],"fromSide":"right","toSide":"left","labelAt":[1213,147]}],"cards":[{"title":"Auto layout","dot":"emerald","items":["No component declares pos — the layout engine assigned every coordinate","Groups: boundary membership; bands: flow / data / external rail","Edges routed through component-free gutters with lane spreading"]}]}</script>
+      <script>
+      (function () {
+        var ir = JSON.parse(document.getElementById('archify-ir').textContent);
+        var svg = document.querySelector('.diagram-container svg');
+        if (!svg) return;
+        var comps = {};
+        ir.components.forEach(function (c) {
+          comps[c.id] = c;
+          c._el = svg.querySelector('g[data-comp="' + c.id + '"]');
+        });
+        var editing = false;
+        var drag = null;
+
+        // Toolbar button
+        var toolbar = document.querySelector('.toolbar');
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'Edit';
+        btn.title = 'Drag components, then Save .arch';
+        toolbar.insertBefore(btn, toolbar.firstChild);
+        var saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.textContent = 'Save .arch';
+        saveBtn.style.display = 'none';
+        toolbar.insertBefore(saveBtn, btn);
+
+        btn.addEventListener('click', function () {
+          editing = !editing;
+          btn.textContent = editing ? 'Done' : 'Edit';
+          saveBtn.style.display = editing ? '' : 'none';
+          svg.style.cursor = editing ? 'grab' : '';
+        });
+
+        function svgPoint(evt) {
+          var pt = svg.createSVGPoint();
+          pt.x = evt.clientX;
+          pt.y = evt.clientY;
+          var m = svg.getScreenCTM();
+          return m ? pt.matrixTransform(m.inverse()) : pt;
+        }
+
+        function rectOf(c) {
+          return { x: c.pos[0], y: c.pos[1], w: c.size[0], h: c.size[1],
+                   cx: c.pos[0] + c.size[0] / 2, cy: c.pos[1] + c.size[1] / 2 };
+        }
+
+        // Simple orthogonal re-route between two rects (drag preview quality;
+        // a re-render runs the full ELK routing again).
+        function route(a, b) {
+          var pts;
+          if (Math.abs(a.cy - b.cy) < 12) {
+            var y = (a.cy + b.cy) / 2;
+            pts = a.cx < b.cx ? [[a.x + a.w, y], [b.x, y]] : [[a.x, y], [b.x + b.w, y]];
+          } else if (Math.abs(a.cx - b.cx) < 12) {
+            var x = (a.cx + b.cx) / 2;
+            pts = a.cy < b.cy ? [[x, a.y + a.h], [x, b.y]] : [[x, a.y], [x, b.y + b.h]];
+          } else if (Math.abs(a.cx - b.cx) > (a.w + b.w) / 2 + 20) {
+            var sx = a.cx < b.cx ? a.x + a.w : a.x;
+            var ex = a.cx < b.cx ? b.x : b.x + b.w;
+            var mx = (sx + ex) / 2;
+            pts = [[sx, a.cy], [mx, a.cy], [mx, b.cy], [ex, b.cy]];
+          } else {
+            var sy = a.cy < b.cy ? a.y + a.h : a.y;
+            var ey = a.cy < b.cy ? b.y : b.y + b.h;
+            var my = (sy + ey) / 2;
+            pts = [[a.cx, sy], [a.cx, my], [b.cx, my], [b.cx, ey]];
+          }
+          return pts;
+        }
+
+        function redrawEdges(id) {
+          ir.connections.forEach(function (conn, i) {
+            if (conn.from !== id && conn.to !== id) return;
+            var el = svg.querySelector('path[data-conn="' + i + '"]');
+            if (!el) return;
+            var pts = route(rectOf(comps[conn.from]), rectOf(comps[conn.to]));
+            el.setAttribute('d', pts.map(function (p, j) {
+              return (j ? 'L ' : 'M ') + p[0] + ' ' + p[1];
+            }).join(' '));
+            conn.points = pts;
+            conn.via = undefined;
+            var lab = svg.querySelector('g[data-connlabel="' + i + '"]');
+            if (lab) {
+              var mid = pts[Math.floor((pts.length - 1) / 2)];
+              var mid2 = pts[Math.floor((pts.length - 1) / 2) + (pts.length > 2 ? 1 : 0)] || mid;
+              var lx = (mid[0] + mid2[0]) / 2;
+              var ly = (mid[1] + mid2[1]) / 2 - 6;
+              if (!lab.dataset.ox) {
+                var bb = lab.getBBox();
+                lab.dataset.ox = bb.x + bb.width / 2;
+                lab.dataset.oy = bb.y + bb.height / 2;
+              }
+              lab.setAttribute('transform', 'translate(' + (lx - lab.dataset.ox) + ',' + (ly - lab.dataset.oy) + ')');
+              conn.labelAt = [Math.round(lx), Math.round(ly)];
+            }
+          });
+        }
+
+        svg.addEventListener('pointerdown', function (evt) {
+          if (!editing) return;
+          var g = evt.target.closest('g[data-comp]');
+          if (!g) return;
+          var id = g.getAttribute('data-comp');
+          var p = svgPoint(evt);
+          drag = { id: id, sx: p.x, sy: p.y, ox: comps[id].pos[0], oy: comps[id].pos[1] };
+          svg.setPointerCapture(evt.pointerId);
+          evt.preventDefault();
+        });
+        // Each component's render-time origin: transforms are deltas from it.
+        var origins = {};
+        ir.components.forEach(function (c) { origins[c.id] = [c.pos[0], c.pos[1]]; });
+
+        svg.addEventListener('pointermove', function (evt) {
+          if (!drag) return;
+          var p = svgPoint(evt);
+          var c = comps[drag.id];
+          var nx = Math.round((drag.ox + p.x - drag.sx) / 8) * 8;
+          var ny = Math.round((drag.oy + p.y - drag.sy) / 8) * 8;
+          c.pos = [nx, ny];
+          var o = origins[c.id];
+          c._el.setAttribute('transform', 'translate(' + (nx - o[0]) + ',' + (ny - o[1]) + ')');
+          redrawEdges(c.id);
+        });
+        svg.addEventListener('pointerup', function () { drag = null; });
+
+        // ---- Save: serialize IR back to .arch DSL with position pins -----------
+        var ARROW = { emphasis: '==>', dashed: '-.->', security: '~~>' };
+        function compLine(c, indent) {
+          var s = indent + c.type + ' ' + c.id + ' "' + c.label + '"';
+          if (c.sublabel) s += ' ("' + c.sublabel + '")';
+          if (c.bullets && c.bullets.length) s += ' [' + c.bullets.join(' | ') + ']';
+          if (c.tag && c.tag.indexOf('perm: ') === 0) s += ' {perm: ' + c.tag.slice(6) + '}';
+          s += ' @ ' + Math.round(c.pos[0]) + ',' + Math.round(c.pos[1]);
+          return s;
+        }
+        function toArch() {
+          var out = [];
+          out.push(ir.meta.subtitle
+            ? 'arch "' + ir.meta.title + '" "' + ir.meta.subtitle + '"'
+            : 'arch "' + ir.meta.title + '"');
+          out.push('');
+          var grouped = {};
+          (ir.boundaries || []).forEach(function (b) {
+            out.push((b.kind === 'security-group' ? 'secgroup' : 'group') + ' "' + b.label + '" {');
+            b.wraps.forEach(function (id) {
+              if (!comps[id]) return;
+              grouped[id] = true;
+              out.push(compLine(comps[id], '  '));
+            });
+            out.push('}');
+            out.push('');
+          });
+          ir.components.forEach(function (c) { if (!grouped[c.id]) out.push(compLine(c, '')); });
+          out.push('');
+          (ir.connections || []).forEach(function (conn) {
+            var s = conn.from + ' ' + (ARROW[conn.variant] || '-->') + ' ' + conn.to;
+            if (conn.label) s += ' : ' + conn.label;
+            if (conn.perm) s += ' [perm: ' + conn.perm + ']';
+            out.push(s);
+          });
+          if ((ir.cards || []).length) out.push('');
+          (ir.cards || []).forEach(function (card) {
+            out.push('card ' + (card.dot || 'emerald') + ' "' + card.title + '" [' + (card.items || []).join(' | ') + ']');
+          });
+          return out.join('\n') + '\n';
+        }
+
+        saveBtn.addEventListener('click', function () {
+          var text = toArch();
+          var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = (ir.meta.title || 'diagram').replace(/[^a-z0-9_-]+/gi, '-').toLowerCase() + '.arch';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(function () {});
+          }
+        });
+      })();
+      </script>
     </div>
 
     <!-- Info Cards -->

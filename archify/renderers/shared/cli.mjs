@@ -4,10 +4,20 @@ import { applyTemplate, renderCards, esc } from './utils.mjs';
 import { validateSchema } from './validator.mjs';
 
 // Common CLI head: node render-<type>.mjs [input.json] [output.html]
-export function loadDiagram({ rendererDir, diagramType, defaultExample }) {
+export async function loadDiagram({ rendererDir, diagramType, defaultExample }) {
   const skillRoot = path.resolve(rendererDir, '../..');
   const inputPath = path.resolve(process.argv[2] || path.join(skillRoot, 'examples', defaultExample));
-  const diagram = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
+  const raw = fs.readFileSync(inputPath, 'utf8');
+  let diagram;
+  if (inputPath.endsWith('.arch')) {
+    if (diagramType !== 'architecture') {
+      throw new Error('.arch source files are only supported by the architecture renderer.');
+    }
+    const { parse } = await import('../architecture/arch-dsl.mjs');
+    diagram = parse(raw);
+  } else {
+    diagram = JSON.parse(raw);
+  }
   validateSchema(diagramType, diagram);
   const template = fs.readFileSync(path.join(skillRoot, 'assets/template.html'), 'utf8');
   // Optional chaining: in degraded mode (no ajv) malformed input must still

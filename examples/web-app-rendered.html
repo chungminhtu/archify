@@ -532,84 +532,116 @@
         <text x="438" y="288" class="t-security" font-size="9" font-weight="600">sg-api :443/:8000</text>
 
         <!-- Connection paths (before components for correct z-order) -->
-        <path d="M 160 330 L 250 330" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path d="M 160 142 L 439.5 142 Q 447.5 142 447.5 150 L 447.5 292 Q 447.5 300 455.5 300 L 735 300" class="a-security" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
-        <path d="M 380 330 L 460 330" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path d="M 315 360 L 315 440" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
-        <path d="M 590 330 L 670 330" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path d="M 735 300 L 735 210" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path d="M 800 330 L 880 330" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path d="M 735 360 L 735 440" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
-        <path d="M 800 470 L 880 470" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path d="M 160 330 L 250 330" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)" data-conn="0"/>
+        <path d="M 160 142 L 439.5 142 Q 447.5 142 447.5 150 L 447.5 292 Q 447.5 300 455.5 300 L 735 300" class="a-security" stroke-width="1.5" marker-end="url(#arrowhead-security)" data-conn="1"/>
+        <path d="M 380 330 L 460 330" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="2"/>
+        <path d="M 315 360 L 315 440" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)" data-conn="3"/>
+        <path d="M 590 330 L 670 330" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="4"/>
+        <path d="M 735 300 L 735 210" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="5"/>
+        <path d="M 800 330 L 880 330" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="6"/>
+        <path d="M 735 360 L 735 440" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)" data-conn="7"/>
+        <path d="M 800 470 L 880 470" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="8"/>
 
         <!-- Components -->
+        <g data-comp="users">
         <rect x="40" y="300" width="120" height="60" rx="6" class="c-mask"/>
         <rect x="40" y="300" width="120" height="60" rx="6" class="c-external" stroke-width="1.5"/>
         <text x="100" y="328" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Users</text>
         <text x="100" y="344" class="t-muted" font-size="9" text-anchor="middle">Browser / Mobile</text>
+        </g>
 
+        <g data-comp="auth">
         <rect x="40" y="110" width="120" height="64" rx="6" class="c-mask"/>
         <rect x="40" y="110" width="120" height="64" rx="6" class="c-security" stroke-width="1.5"/>
         <text x="100" y="140" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Auth Provider</text>
         <text x="100" y="156" class="t-muted" font-size="9" text-anchor="middle">OAuth 2.0</text>
         <text x="100" y="166" class="t-security" font-size="7" text-anchor="middle">JWT + PKCE</text>
+        </g>
 
+        <g data-comp="cdn">
         <rect x="250" y="300" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="250" y="300" width="130" height="60" rx="6" class="c-cloud" stroke-width="1.5"/>
         <text x="315" y="328" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">CloudFront</text>
         <text x="315" y="344" class="t-muted" font-size="9" text-anchor="middle">CDN</text>
+        </g>
 
+        <g data-comp="lb">
         <rect x="460" y="300" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="460" y="300" width="130" height="60" rx="6" class="c-cloud" stroke-width="1.5"/>
         <text x="525" y="328" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Load Balancer</text>
         <text x="525" y="344" class="t-muted" font-size="9" text-anchor="middle">HTTPS :443</text>
+        </g>
 
+        <g data-comp="api">
         <rect x="670" y="300" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="670" y="300" width="130" height="60" rx="6" class="c-backend" stroke-width="1.5"/>
         <text x="735" y="328" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">API Server</text>
         <text x="735" y="344" class="t-muted" font-size="9" text-anchor="middle">FastAPI :8000</text>
+        </g>
 
+        <g data-comp="cache">
         <rect x="670" y="150" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="670" y="150" width="130" height="60" rx="6" class="c-database" stroke-width="1.5"/>
         <text x="735" y="178" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Redis</text>
         <text x="735" y="194" class="t-muted" font-size="9" text-anchor="middle">cache :6379</text>
+        </g>
 
+        <g data-comp="db">
         <rect x="880" y="300" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="880" y="300" width="130" height="60" rx="6" class="c-database" stroke-width="1.5"/>
         <text x="945" y="328" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">PostgreSQL</text>
         <text x="945" y="344" class="t-muted" font-size="9" text-anchor="middle">primary :5432</text>
+        </g>
 
+        <g data-comp="s3">
         <rect x="250" y="440" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="250" y="440" width="130" height="60" rx="6" class="c-cloud" stroke-width="1.5"/>
         <text x="315" y="468" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">S3</text>
         <text x="315" y="484" class="t-muted" font-size="9" text-anchor="middle">static assets</text>
         <text x="315" y="492" class="t-cloud" font-size="7" text-anchor="middle">OAI protected</text>
+        </g>
 
+        <g data-comp="queue">
         <rect x="670" y="440" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="670" y="440" width="130" height="60" rx="6" class="c-messagebus" stroke-width="1.5"/>
         <text x="735" y="468" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">SQS</text>
         <text x="735" y="484" class="t-muted" font-size="9" text-anchor="middle">job queue</text>
+        </g>
 
+        <g data-comp="worker">
         <rect x="880" y="440" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="880" y="440" width="130" height="60" rx="6" class="c-backend" stroke-width="1.5"/>
         <text x="945" y="468" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Worker</text>
         <text x="945" y="484" class="t-muted" font-size="9" text-anchor="middle">async jobs</text>
+        </g>
 
         <!-- Connection labels -->
-        <rect x="188" y="310" width="34" height="14" rx="3" class="c-mask"/>
-        <text x="205" y="320" class="t-backend" font-size="8" text-anchor="middle">HTTPS</text>
+        <g data-connlabel="0">
+        <rect x="188" y="312" width="34" height="14" rx="3" class="c-mask"/>
+        <text x="205" y="322" class="t-backend" font-size="8" text-anchor="middle">HTTPS</text>
+        </g>
+        <g data-connlabel="1">
         <rect x="418.5" y="201" width="58" height="14" rx="3" class="c-mask"/>
         <text x="447.5" y="211" class="t-security" font-size="8" text-anchor="middle">verify JWT</text>
+        </g>
 
+        <g data-connlabel="3">
         <rect x="295.6" y="398" width="38.8" height="14" rx="3" class="c-mask"/>
         <text x="315" y="408" class="t-messagebus" font-size="8" text-anchor="middle">static</text>
+        </g>
 
+        <g data-connlabel="5">
         <rect x="701.2" y="212" width="67.6" height="14" rx="3" class="c-mask"/>
         <text x="735" y="222" class="t-muted" font-size="8" text-anchor="middle">read-through</text>
-        <rect x="825" y="310" width="30" height="14" rx="3" class="c-mask"/>
-        <text x="840" y="320" class="t-muted" font-size="8" text-anchor="middle">SQL</text>
+        </g>
+        <g data-connlabel="6">
+        <rect x="825" y="312" width="30" height="14" rx="3" class="c-mask"/>
+        <text x="840" y="322" class="t-muted" font-size="8" text-anchor="middle">SQL</text>
+        </g>
+        <g data-connlabel="7">
         <rect x="713.2" y="398" width="43.6" height="14" rx="3" class="c-mask"/>
         <text x="735" y="408" class="t-messagebus" font-size="8" text-anchor="middle">enqueue</text>
+        </g>
 
 
         <!-- Legend -->
@@ -627,6 +659,189 @@
         <rect x="510" y="564" width="14" height="9" rx="2" class="c-messagebus" stroke-width="1"/>
         <text x="530" y="572" class="t-muted" font-size="8">Message bus</text>
       </svg>
+      <script type="application/json" id="archify-ir">{"schema_version":1,"diagram_type":"architecture","meta":{"title":"Sample Web App","subtitle":"Classic 3-tier SaaS on AWS — rendered by Archify","output":"web-app-rendered.html"},"components":[{"id":"users","type":"external","label":"Users","sublabel":"Browser / Mobile","pos":[40,300],"size":[120,60]},{"id":"auth","type":"security","label":"Auth Provider","sublabel":"OAuth 2.0","pos":[40,110],"size":[120,64],"tag":"JWT + PKCE"},{"id":"cdn","type":"cloud","label":"CloudFront","sublabel":"CDN","pos":[250,300],"size":[130,60]},{"id":"lb","type":"cloud","label":"Load Balancer","sublabel":"HTTPS :443","pos":[460,300],"size":[130,60]},{"id":"api","type":"backend","label":"API Server","sublabel":"FastAPI :8000","pos":[670,300],"size":[130,60]},{"id":"cache","type":"database","label":"Redis","sublabel":"cache :6379","pos":[670,150],"size":[130,60]},{"id":"db","type":"database","label":"PostgreSQL","sublabel":"primary :5432","pos":[880,300],"size":[130,60]},{"id":"s3","type":"cloud","label":"S3","sublabel":"static assets","pos":[250,440],"size":[130,60],"tag":"OAI protected"},{"id":"queue","type":"messagebus","label":"SQS","sublabel":"job queue","pos":[670,440],"size":[130,60]},{"id":"worker","type":"backend","label":"Worker","sublabel":"async jobs","pos":[880,440],"size":[130,60]}],"boundaries":[{"kind":"region","label":"AWS Region: us-west-2","wraps":["cdn","lb","api","cache","db","s3","queue","worker"]},{"kind":"security-group","label":"sg-api :443/:8000","wraps":["lb","api"]}],"connections":[{"from":"users","to":"cdn","label":"HTTPS","variant":"emphasis","fromSide":"right","toSide":"left","via":[],"points":[[160,330],[250,330]],"labelAt":[205,322]},{"from":"auth","to":"api","label":"verify JWT","variant":"security","fromSide":"right","toSide":"top"},{"from":"cdn","to":"lb","fromSide":"right","toSide":"left","via":[],"points":[[380,330],[460,330]]},{"from":"cdn","to":"s3","label":"static","variant":"dashed","fromSide":"bottom","toSide":"top","labelDy":58},{"from":"lb","to":"api","fromSide":"right","toSide":"left","via":[],"points":[[590,330],[670,330]]},{"from":"api","to":"cache","label":"read-through","fromSide":"top","toSide":"bottom","labelDy":-68},{"from":"api","to":"db","label":"SQL","fromSide":"right","toSide":"left","via":[],"points":[[800,330],[880,330]],"labelAt":[840,322]},{"from":"api","to":"queue","label":"enqueue","variant":"dashed","fromSide":"bottom","toSide":"top","labelDy":58},{"from":"queue","to":"worker","fromSide":"right","toSide":"left","via":[],"points":[[800,470],[880,470]]}],"cards":[{"dot":"cyan","title":"Edge","items":["CloudFront CDN fronts all traffic","S3 serves static assets via OAI"]},{"dot":"emerald","title":"Application","items":["FastAPI behind an HTTPS load balancer","Redis read-through cache","Async work drained from SQS by a worker"]},{"dot":"rose","title":"Security","items":["OAuth 2.0 with JWT + PKCE","API + LB isolated in a security group"]}]}</script>
+      <script>
+      (function () {
+        var ir = JSON.parse(document.getElementById('archify-ir').textContent);
+        var svg = document.querySelector('.diagram-container svg');
+        if (!svg) return;
+        var comps = {};
+        ir.components.forEach(function (c) {
+          comps[c.id] = c;
+          c._el = svg.querySelector('g[data-comp="' + c.id + '"]');
+        });
+        var editing = false;
+        var drag = null;
+
+        // Toolbar button
+        var toolbar = document.querySelector('.toolbar');
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'Edit';
+        btn.title = 'Drag components, then Save .arch';
+        toolbar.insertBefore(btn, toolbar.firstChild);
+        var saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.textContent = 'Save .arch';
+        saveBtn.style.display = 'none';
+        toolbar.insertBefore(saveBtn, btn);
+
+        btn.addEventListener('click', function () {
+          editing = !editing;
+          btn.textContent = editing ? 'Done' : 'Edit';
+          saveBtn.style.display = editing ? '' : 'none';
+          svg.style.cursor = editing ? 'grab' : '';
+        });
+
+        function svgPoint(evt) {
+          var pt = svg.createSVGPoint();
+          pt.x = evt.clientX;
+          pt.y = evt.clientY;
+          var m = svg.getScreenCTM();
+          return m ? pt.matrixTransform(m.inverse()) : pt;
+        }
+
+        function rectOf(c) {
+          return { x: c.pos[0], y: c.pos[1], w: c.size[0], h: c.size[1],
+                   cx: c.pos[0] + c.size[0] / 2, cy: c.pos[1] + c.size[1] / 2 };
+        }
+
+        // Simple orthogonal re-route between two rects (drag preview quality;
+        // a re-render runs the full ELK routing again).
+        function route(a, b) {
+          var pts;
+          if (Math.abs(a.cy - b.cy) < 12) {
+            var y = (a.cy + b.cy) / 2;
+            pts = a.cx < b.cx ? [[a.x + a.w, y], [b.x, y]] : [[a.x, y], [b.x + b.w, y]];
+          } else if (Math.abs(a.cx - b.cx) < 12) {
+            var x = (a.cx + b.cx) / 2;
+            pts = a.cy < b.cy ? [[x, a.y + a.h], [x, b.y]] : [[x, a.y], [x, b.y + b.h]];
+          } else if (Math.abs(a.cx - b.cx) > (a.w + b.w) / 2 + 20) {
+            var sx = a.cx < b.cx ? a.x + a.w : a.x;
+            var ex = a.cx < b.cx ? b.x : b.x + b.w;
+            var mx = (sx + ex) / 2;
+            pts = [[sx, a.cy], [mx, a.cy], [mx, b.cy], [ex, b.cy]];
+          } else {
+            var sy = a.cy < b.cy ? a.y + a.h : a.y;
+            var ey = a.cy < b.cy ? b.y : b.y + b.h;
+            var my = (sy + ey) / 2;
+            pts = [[a.cx, sy], [a.cx, my], [b.cx, my], [b.cx, ey]];
+          }
+          return pts;
+        }
+
+        function redrawEdges(id) {
+          ir.connections.forEach(function (conn, i) {
+            if (conn.from !== id && conn.to !== id) return;
+            var el = svg.querySelector('path[data-conn="' + i + '"]');
+            if (!el) return;
+            var pts = route(rectOf(comps[conn.from]), rectOf(comps[conn.to]));
+            el.setAttribute('d', pts.map(function (p, j) {
+              return (j ? 'L ' : 'M ') + p[0] + ' ' + p[1];
+            }).join(' '));
+            conn.points = pts;
+            conn.via = undefined;
+            var lab = svg.querySelector('g[data-connlabel="' + i + '"]');
+            if (lab) {
+              var mid = pts[Math.floor((pts.length - 1) / 2)];
+              var mid2 = pts[Math.floor((pts.length - 1) / 2) + (pts.length > 2 ? 1 : 0)] || mid;
+              var lx = (mid[0] + mid2[0]) / 2;
+              var ly = (mid[1] + mid2[1]) / 2 - 6;
+              if (!lab.dataset.ox) {
+                var bb = lab.getBBox();
+                lab.dataset.ox = bb.x + bb.width / 2;
+                lab.dataset.oy = bb.y + bb.height / 2;
+              }
+              lab.setAttribute('transform', 'translate(' + (lx - lab.dataset.ox) + ',' + (ly - lab.dataset.oy) + ')');
+              conn.labelAt = [Math.round(lx), Math.round(ly)];
+            }
+          });
+        }
+
+        svg.addEventListener('pointerdown', function (evt) {
+          if (!editing) return;
+          var g = evt.target.closest('g[data-comp]');
+          if (!g) return;
+          var id = g.getAttribute('data-comp');
+          var p = svgPoint(evt);
+          drag = { id: id, sx: p.x, sy: p.y, ox: comps[id].pos[0], oy: comps[id].pos[1] };
+          svg.setPointerCapture(evt.pointerId);
+          evt.preventDefault();
+        });
+        // Each component's render-time origin: transforms are deltas from it.
+        var origins = {};
+        ir.components.forEach(function (c) { origins[c.id] = [c.pos[0], c.pos[1]]; });
+
+        svg.addEventListener('pointermove', function (evt) {
+          if (!drag) return;
+          var p = svgPoint(evt);
+          var c = comps[drag.id];
+          var nx = Math.round((drag.ox + p.x - drag.sx) / 8) * 8;
+          var ny = Math.round((drag.oy + p.y - drag.sy) / 8) * 8;
+          c.pos = [nx, ny];
+          var o = origins[c.id];
+          c._el.setAttribute('transform', 'translate(' + (nx - o[0]) + ',' + (ny - o[1]) + ')');
+          redrawEdges(c.id);
+        });
+        svg.addEventListener('pointerup', function () { drag = null; });
+
+        // ---- Save: serialize IR back to .arch DSL with position pins -----------
+        var ARROW = { emphasis: '==>', dashed: '-.->', security: '~~>' };
+        function compLine(c, indent) {
+          var s = indent + c.type + ' ' + c.id + ' "' + c.label + '"';
+          if (c.sublabel) s += ' ("' + c.sublabel + '")';
+          if (c.bullets && c.bullets.length) s += ' [' + c.bullets.join(' | ') + ']';
+          if (c.tag && c.tag.indexOf('perm: ') === 0) s += ' {perm: ' + c.tag.slice(6) + '}';
+          s += ' @ ' + Math.round(c.pos[0]) + ',' + Math.round(c.pos[1]);
+          return s;
+        }
+        function toArch() {
+          var out = [];
+          out.push(ir.meta.subtitle
+            ? 'arch "' + ir.meta.title + '" "' + ir.meta.subtitle + '"'
+            : 'arch "' + ir.meta.title + '"');
+          out.push('');
+          var grouped = {};
+          (ir.boundaries || []).forEach(function (b) {
+            out.push((b.kind === 'security-group' ? 'secgroup' : 'group') + ' "' + b.label + '" {');
+            b.wraps.forEach(function (id) {
+              if (!comps[id]) return;
+              grouped[id] = true;
+              out.push(compLine(comps[id], '  '));
+            });
+            out.push('}');
+            out.push('');
+          });
+          ir.components.forEach(function (c) { if (!grouped[c.id]) out.push(compLine(c, '')); });
+          out.push('');
+          (ir.connections || []).forEach(function (conn) {
+            var s = conn.from + ' ' + (ARROW[conn.variant] || '-->') + ' ' + conn.to;
+            if (conn.label) s += ' : ' + conn.label;
+            if (conn.perm) s += ' [perm: ' + conn.perm + ']';
+            out.push(s);
+          });
+          if ((ir.cards || []).length) out.push('');
+          (ir.cards || []).forEach(function (card) {
+            out.push('card ' + (card.dot || 'emerald') + ' "' + card.title + '" [' + (card.items || []).join(' | ') + ']');
+          });
+          return out.join('\n') + '\n';
+        }
+
+        saveBtn.addEventListener('click', function () {
+          var text = toArch();
+          var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = (ir.meta.title || 'diagram').replace(/[^a-z0-9_-]+/gi, '-').toLowerCase() + '.arch';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(function () {});
+          }
+        });
+      })();
+      </script>
     </div>
 
     <!-- Info Cards -->

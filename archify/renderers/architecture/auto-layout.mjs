@@ -191,6 +191,112 @@ function packGroup(g, sized, shape) {
   g.rows = rows;
 }
 
+// ---- Routing for pinned/manual diagrams -------------------------------------------
+// Positions are given (hand-placed or saved back from the drag editor); only
+// the edges and labels need computing. Channel candidates are derived per
+// connection from the facing gaps between the two boxes, then the same
+// shortest-collision-free ladder and label sampler apply.
+export function routeConnections(arch) {
+  const rects = asArray(arch.components).map((c) => {
+    const [w, h] = Array.isArray(c.size) ? c.size : autoSize(c);
+    return { id: c.id, x: c.pos[0], y: c.pos[1], width: w, height: h,
+      cx: c.pos[0] + w / 2, cy: c.pos[1] + h / 2 };
+  });
+  const byId = new Map(rects.map((r) => [r.id, r]));
+
+  for (const conn of asArray(arch.connections)) {
+    // Explicit routing/label hints are the author's choice — leave untouched.
+    if (Array.isArray(conn.points) || Array.isArray(conn.via)) continue;
+    if (conn.route || conn.fromSide || conn.toSide || conn.labelAt
+      || conn.labelDx !== undefined || conn.labelDy !== undefined || conn.labelSegment !== undefined) continue;
+    const a = byId.get(conn.from);
+    const b = byId.get(conn.to);
+    if (!a || !b) continue;
+    const skip = new Set([a.id, b.id]);
+    const vxs = [
+      (a.x + a.width + b.x) / 2, (b.x + b.width + a.x) / 2,
+      a.x - 28, a.x + a.width + 28, b.x - 28, b.x + b.width + 28,
+    ];
+    const hys = [
+      (a.y + a.height + b.y) / 2, (b.y + b.height + a.y) / 2,
+      a.y - 24, a.y + a.height + 24, b.y - 24, b.y + b.height + 24,
+    ];
+    const sides = { left: 'left', right: 'right', top: 'top', bottom: 'bottom' };
+    const candidates = [];
+    if (Math.abs(a.cy - b.cy) < 1) candidates.push({ fs: b.cx > a.cx ? 'right' : 'left', ts: b.cx > a.cx ? 'left' : 'right', mids: () => [] });
+    if (Math.abs(a.cx - b.cx) < 1) candidates.push({ fs: b.cy > a.cy ? 'bottom' : 'top', ts: b.cy > a.cy ? 'top' : 'bottom', mids: () => [] });
+    for (const vx of vxs) {
+      candidates.push({ fs: vx > a.cx ? 'right' : 'left', ts: vx > b.cx ? 'right' : 'left',
+        mids: (s, e) => [[vx, s[1]], [vx, e[1]]] });
+    }
+    for (const hy of hys) {
+      candidates.push({ fs: hy > a.cy ? 'bottom' : 'top', ts: hy > b.cy ? 'bottom' : 'top',
+        mids: (s, e) => [[s[0], hy], [e[0], hy]] });
+    }
+    for (const vx of vxs.slice(0, 4)) {
+      for (const hy of hys.slice(0, 4)) {
+        candidates.push({ fs: hy > a.cy ? 'bottom' : 'top', ts: vx > b.cx ? 'right' : 'left',
+          mids: (s, e) => [[s[0], hy], [vx, hy], [vx, e[1]]] });
+        candidates.push({ fs: vx > a.cx ? 'right' : 'left', ts: hy > b.cy ? 'bottom' : 'top',
+          mids: (s, e) => [[vx, s[1]], [vx, hy], [e[0], hy]] });
+      }
+    }
+    const measured = [];
+    for (const cand of candidates) {
+      const s = anchor(a, sides[cand.fs]);
+      const e = anchor(b, sides[cand.ts]);
+      const points = dedupe([s, ...cand.mids(s, e), e]);
+      if (points.length === 2 && Math.hypot(e[0] - s[0], e[1] - s[1]) < 24) continue;
+      let len = 0;
+      for (let i = 0; i < points.length - 1; i += 1) {
+        len += Math.abs(points[i + 1][0] - points[i][0]) + Math.abs(points[i + 1][1] - points[i][1]);
+      }
+      measured.push({ cand, points, len: len + (points.length - 2) * 24 });
+    }
+    measured.sort((x, y) => x.len - y.len);
+    for (const m of measured) {
+      if (!routeCollides(m.points, rects, skip)) {
+        conn.fromSide = m.cand.fs;
+        conn.toSide = m.cand.ts;
+        conn.via = m.points.slice(1, -1);
+        conn.points = m.points;
+        break;
+      }
+    }
+    if (conn.label && !conn.labelAt && Array.isArray(conn.points)) {
+      placeLabel(conn, conn.points, rects);
+    } else if (conn.label && !conn.labelAt) {
+      // Direct fallback route — still find the label a free spot.
+      const s = anchor(a, 'right');
+      const e = anchor(b, 'left');
+      placeLabel(conn, [s, e], rects);
+    }
+  }
+  return arch;
+}
+
+function placeLabel(conn, pts, rects) {
+  const w = Math.max(30, textUnits(conn.label) * 4.8 + 10);
+  let bestSeg = 0;
+  let bestLen = -1;
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+    if (len > bestLen) { bestLen = len; bestSeg = i; }
+  }
+  const order = [bestSeg, ...pts.slice(0, -1).map((_, i) => i).filter((i) => i !== bestSeg)];
+  for (const i of order) {
+    for (const t of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+      const lx = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t;
+      const ly = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t - 8;
+      const rect = { x: lx - w / 2, y: ly - 10, width: w, height: 14 };
+      if (!rects.some((r) => rectsOverlap(rect, r, -2))) {
+        conn.labelAt = [Math.round(lx), Math.round(ly)];
+        return;
+      }
+    }
+  }
+}
+
 // ---- Main entry ------------------------------------------------------------------
 export function autoLayout(arch) {
   const sized = new Map(
