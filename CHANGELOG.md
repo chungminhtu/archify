@@ -4,6 +4,10 @@ All notable changes are documented here. Format loosely follows [Keep a Changelo
 
 ## [Unreleased]
 
+### Changed
+- **Aspect tuning no longer wraps layers.** ELK layer wrapping (MULTI_EDGE) met the print ratio but made edges snake around wrapped rows — violating the shortest-arrow rule. Replaced with an iterative scheme: plain layered layouts (edges stay shortest) are run with progressively narrower boundary-group grids (group aspect 2.4 → 0.7) and the result whose width:height ratio lands closest to the target wins. VDS reference: 1.73:1 with no snaking edges.
+- **Edge-length compaction.** Adopted from the ELK layered reference after doc verification: `elk.layered.compaction.postCompaction.strategy: EDGE_LENGTH` and `compaction.connectedComponents: true` — post-compaction explicitly minimizes total edge length (16.0k px total, 57 bends across 26 edges on the VDS reference).
+
 ### Added
 - **Group dragging.** Boundary frames render as `g[data-boundary]` and the editor drags a whole group (frame + every member + their edges) by grabbing the dashed frame or its label; dragging a single member stretches its boundary live to keep wrapping it.
 - **Live overlap guard.** While editing, components closer than the validator's 8px minimum are outlined red and "Save .arch" refuses with the offending pair list — an editor session can no longer produce a file the renderer would reject.

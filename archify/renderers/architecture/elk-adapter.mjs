@@ -29,6 +29,9 @@ const ROOT_OPTIONS = {
   'elk.spacing.edgeLabel': '6',
   'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
   'elk.layered.considerModelOrder.strategy': 'PREFER_EDGES',
+  // Post-compaction targeting total edge length (per ELK layered reference).
+  'elk.layered.compaction.postCompaction.strategy': 'EDGE_LENGTH',
+  'elk.layered.compaction.connectedComponents': 'true',
 };
 // Room for the boundary label above the members (matches the renderer's
 // boundary padding aesthetics).
@@ -80,7 +83,10 @@ export async function elkLayout(arch) {
   // INCLUDE_CHILDREN requires `layered` on every level, and layered stacks a
   // group's edge-less members into one tall layer. Shape those groups into a
   // grid instead by chaining members with invisible ordering edges: each chain
-  // becomes one horizontal row.
+  // becomes one horizontal row. `groupAspect` controls how wide those grids
+  // come out — the aspect-tuning loop below narrows groups instead of
+  // wrapping layers, because layer wrapping makes edges snake around rows.
+  const buildGraph = (groupAspect) => {
   const dummyEdges = [];
   const children = compounds
     .filter((g) => g.ids.length)
@@ -99,7 +105,7 @@ export async function elkLayout(arch) {
       }
       const loose = g.ids.filter((id) => !connected.has(id));
       if (loose.length > 2) {
-        const cols = Math.ceil(Math.sqrt(g.ids.length * 2.4));
+        const cols = Math.max(1, Math.ceil(Math.sqrt(g.ids.length * groupAspect)));
         for (let k = 0; k < loose.length - 1; k += 1) {
           if ((k + 1) % cols !== 0) {
             dummyEdges.push({ id: `__dummy${i}_${k}`, sources: [loose[k]], targets: [loose[k + 1]] });
@@ -111,6 +117,8 @@ export async function elkLayout(arch) {
   for (const c of asArray(arch.components)) {
     if (!owner.has(c.id)) children.push(nodeFor(c.id));
   }
+  return { children, dummyEdges };
+  };
 
   const edges = asArray(arch.connections).map((conn, i) => {
     const edge = { id: `__e${i}`, sources: [conn.from], targets: [conn.to] };
@@ -125,17 +133,28 @@ export async function elkLayout(arch) {
   });
 
   const aspect = Number(arch.meta?.aspect) > 0 ? Number(arch.meta.aspect) : DEFAULT_ASPECT;
-  const res = await elk.layout({
-    id: 'root',
-    layoutOptions: {
-      ...ROOT_OPTIONS,
-      'elk.aspectRatio': String(aspect),
-      'elk.layered.wrapping.strategy': 'MULTI_EDGE',
-      'elk.layered.wrapping.correctionFactor': '1.0',
-    },
-    children,
-    edges: [...edges, ...dummyEdges],
-  });
+  // Aspect tuning: run plain layered layouts (edges stay shortest) with
+  // progressively narrower group grids; keep the result whose width:height
+  // ratio lands closest to the print target. JSON-clone the graph per attempt
+  // because elk.layout mutates its input.
+  const attempt = async (groupAspect) => {
+    const { children, dummyEdges } = buildGraph(groupAspect);
+    const g = JSON.parse(JSON.stringify({
+      id: 'root',
+      layoutOptions: ROOT_OPTIONS,
+      children,
+      edges: [...edges, ...dummyEdges],
+    }));
+    const out = await elk.layout(g);
+    return { out, ratio: out.width / out.height };
+  };
+  let best = null;
+  for (const groupAspect of [2.4, 1.6, 1.1, 0.7]) {
+    const r = await attempt(groupAspect);
+    if (!best || Math.abs(Math.log(r.ratio / aspect)) < Math.abs(Math.log(best.ratio / aspect))) best = r;
+    if (r.ratio <= aspect) break; // narrow enough — stop before groups go needlessly tall
+  }
+  const res = best.out;
 
   // Flatten node coordinates to absolute (compound children are relative);
   // keep group offsets too — edge sections are relative to their `container`.
