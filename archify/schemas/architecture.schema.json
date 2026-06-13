@@ -119,6 +119,9 @@
               "minLength": 1
             },
             "maxItems": 6
+          },
+          "icon": {
+            "type": "string"
           }
         }
       }

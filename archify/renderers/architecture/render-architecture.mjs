@@ -21,6 +21,7 @@ import {
 
 import { autoLayout, autoSize, routeConnections } from './auto-layout.mjs';
 import { editorBlock } from './editor-script.mjs';
+import { resolveLogos } from './icon-resolver.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const { diagram: loaded, template, outPath } = await loadDiagram({
@@ -61,6 +62,8 @@ function measureComponent(c) {
 }
 
 const components = new Map(asArray(arch.components).map((c) => [c.id, measureComponent(c)]));
+const { defs: logoDefs, hrefById: logoHrefs } = await resolveLogos(arch.components);
+const iconHref = (c) => logoHrefs.get(c.id) || `#ai-${c.type}`;
 
 // ---- Boundaries computed from the `wraps` id list ---------------------------
 function boundaryRect(boundary) {
@@ -297,7 +300,7 @@ function renderComponent(c) {
     : '';
   return `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="6" class="c-mask"/>
         <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="6" class="${fill}" stroke-width="1.5"/>
-        <use href="#ai-${esc(c.type)}" x="${c.x + 11}" y="${c.y + c.height / 2 - 11}" width="12" height="12" class="${accent}"/>
+        <use href="${iconHref(c)}" x="${c.x + 11}" y="${c.y + c.height / 2 - 11}" width="12" height="12" class="${accent}"/>
         <text x="${tx}" y="${labelY}" class="t-primary" font-size="11" font-weight="600">${esc(c.label)}</text>${sub}${tag}`;
 }
 
@@ -308,7 +311,7 @@ function renderFeatureComponent(c, fill, accent, bullets) {
   const parts = [
     `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="8" class="c-mask"/>`,
     `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="8" class="${fill}" stroke-width="1.5"/>`,
-    `        <use href="#ai-${esc(c.type)}" x="${c.x + 11}" y="${c.y + 10}" width="12" height="12" class="${accent}"/>`,
+    `        <use href="${iconHref(c)}" x="${c.x + 11}" y="${c.y + 10}" width="12" height="12" class="${accent}"/>`,
     `        <text x="${c.x + 29}" y="${c.y + 19}" class="t-primary" font-size="11.5" font-weight="600">${esc(c.label)}</text>`,
   ];
   if (c.sublabel) {
@@ -351,6 +354,7 @@ function renderSvg() {
   return `      <svg viewBox="0 0 ${viewBox[0]} ${viewBox[1]}" ${svgRootAttrs(arch.meta, 'architecture diagram')}>
 ${renderDefinitions()}
 ${ICON_DEFS}
+${logoDefs}
 
         <!-- Background Grid -->
         <rect width="100%" height="100%" fill="url(#grid)" />

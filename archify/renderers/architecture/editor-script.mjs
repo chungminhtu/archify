@@ -393,6 +393,7 @@ export function editorBlock(arch) {
           if (c.sublabel) s += ' ("' + c.sublabel + '")';
           if (c.bullets && c.bullets.length) s += ' [' + c.bullets.join(' | ') + ']';
           if (c.tag && c.tag.indexOf('perm: ') === 0) s += ' {perm: ' + c.tag.slice(6) + '}';
+          if (c.icon) s += ' {icon: ' + c.icon + '}';
           s += ' @ ' + Math.round(c.pos[0]) + ',' + Math.round(c.pos[1]);
           return s;
         }

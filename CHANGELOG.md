@@ -5,6 +5,9 @@ All notable changes are documented here. Format loosely follows [Keep a Changelo
 ## [Unreleased]
 
 ### Added
+- **Brand logos by name.** Components resolve a real product logo from the `simple-icons` package (3400+ brands): explicitly via `{icon: postgresql}` in the `.arch` DSL / `icon` in JSON, or auto-guessed from the label ("PostgreSQL 17" → postgresql, "Kafka 3.8" → apachekafka via alias table, OpenBao/vLLM/Milvus/Istio/Kong/Keycloak/Next.js all covered). Logos are inlined as `<symbol>` paths colored by the type accent — output stays self-contained, no icon CDN. Unresolved names warn and fall back to the per-type glyph. Component lines now parse any number of `{perm: ...}`/`{icon: ...}` attribute braces.
+
+### Added
 - **Component + boundary icons.** Every architecture component renders a per-type icon chip (monitor/gear/cylinder/shield/arrow/cloud/person) left of a now left-aligned title/sublabel, and boundary labels carry a kind icon — the hero-image card style. Icons are inline SVG `<symbol>`s filled via the existing `t-<type>` accent classes, so they theme-switch with everything else and the output stays self-contained (no icon CDN).
 - **`set theme light|dark`.** Picks the default theme for first paint (template normally falls back to `prefers-color-scheme`); the toolbar toggle and a saved user preference still win afterwards. Schema: `meta.theme`.
 

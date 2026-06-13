@@ -44,13 +44,31 @@ function stripComment(line) {
   return out.trim();
 }
 
-const COMPONENT_RE = new RegExp(
-  '^(\\w+)\\s+([A-Za-z0-9_-]+)\\s+"([^"]+)"' + // type id "Label"
-  '(?:\\s+\\(([^)]*)\\))?' +                   // ("sublabel")
-  '(?:\\s+\\[([^\\]]*)\\])?' +                 // [b1 | b2]
-  '(?:\\s+\\{perm:\\s*([^}]*)\\})?' +          // {perm: ...}
-  '(?:\\s+@\\s*(-?\\d+)\\s*,\\s*(-?\\d+))?$',  // @ x,y
-);
+// Component lines parse right-to-left: position pin, then any number of
+// {perm: ...} / {icon: ...} attribute braces, bullets, sublabel, head.
+function parseComponent(line) {
+  let rest = line;
+  const c = {};
+  let m = rest.match(/\s+@\s*(-?\d+)\s*,\s*(-?\d+)$/);
+  if (m) { c.pos = [Number(m[1]), Number(m[2])]; rest = rest.slice(0, m.index); }
+  for (;;) {
+    m = rest.match(/\s+\{(perm|icon):\s*([^}]*)\}$/);
+    if (!m) break;
+    if (m[1] === 'perm') c.tag = `perm: ${m[2].trim()}`;
+    else c.icon = m[2].trim();
+    rest = rest.slice(0, m.index);
+  }
+  m = rest.match(/\s+\[([^\]]*)\]$/);
+  if (m) { c.bullets = m[1].split('|').map((x) => x.trim()).filter(Boolean); rest = rest.slice(0, m.index); }
+  m = rest.match(/\s+\(([^)]*)\)$/);
+  if (m) { c.sublabel = m[1].replace(/^"|"$/g, ''); rest = rest.slice(0, m.index); }
+  m = rest.match(/^(\w+)\s+([A-Za-z0-9_-]+)\s+"([^"]+)"$/);
+  if (!m) return null;
+  c.type = m[1];
+  c.id = m[2];
+  c.label = m[3];
+  return c;
+}
 
 export function parse(text, { output } = {}) {
   const arch = {
@@ -139,18 +157,19 @@ export function parse(text, { output } = {}) {
     }
 
     // component
-    m = line.match(COMPONENT_RE);
-    if (m && TYPES.has(m[1])) {
-      const c = { id: m[2], type: m[1], label: m[3] };
-      if (m[4]) c.sublabel = m[4].replace(/^"|"$/g, '');
-      if (m[5]) c.bullets = m[5].split('|').map((s) => s.trim()).filter(Boolean);
-      if (m[6]) c.tag = `perm: ${m[6].trim()}`;
-      if (m[7] !== undefined) c.pos = [Number(m[7]), Number(m[8])];
-      arch.components.push(c);
+    const c = parseComponent(line);
+    if (c && TYPES.has(c.type)) {
+      const ordered = { id: c.id, type: c.type, label: c.label };
+      if (c.sublabel !== undefined) ordered.sublabel = c.sublabel;
+      if (c.bullets) ordered.bullets = c.bullets;
+      if (c.tag) ordered.tag = c.tag;
+      if (c.icon) ordered.icon = c.icon;
+      if (c.pos) ordered.pos = c.pos;
+      arch.components.push(ordered);
       if (currentGroup) currentGroup.wraps.push(c.id);
       continue;
     }
-    if (m) { fail(`unknown component type "${m[1]}" (use ${[...TYPES].join('/')})`); continue; }
+    if (c) { fail(`unknown component type "${c.type}" (use ${[...TYPES].join('/')})`); continue; }
     fail('unrecognized syntax');
   }
 
@@ -174,6 +193,7 @@ function componentLine(c, indent) {
   if (c.sublabel) s += ` ("${c.sublabel}")`;
   if (Array.isArray(c.bullets) && c.bullets.length) s += ` [${c.bullets.join(' | ')}]`;
   if (c.tag && c.tag.startsWith('perm: ')) s += ` {perm: ${c.tag.slice(6)}}`;
+  if (c.icon) s += ` {icon: ${c.icon}}`;
   if (Array.isArray(c.pos)) s += ` @ ${Math.round(c.pos[0])},${Math.round(c.pos[1])}`;
   return s;
 }

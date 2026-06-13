@@ -88,3 +88,15 @@ test('dsl: edge route pins parse and round-trip', () => {
   const again = parse(serialize(arch));
   assert.deepEqual(again.connections[0].points, arch.connections[0].points);
 });
+
+test('dsl: icon attribute parses and round-trips alongside perm', () => {
+  const src = 'arch "x"\ndatabase pg "PostgreSQL" ("HA") [a | b] {perm: ro} {icon: postgresql} @ 10,20\n';
+  const arch = parse(src);
+  const c = arch.components[0];
+  assert.equal(c.icon, 'postgresql');
+  assert.equal(c.tag, 'perm: ro');
+  assert.deepEqual(c.pos, [10, 20]);
+  const again = parse(serialize(arch));
+  assert.equal(again.components[0].icon, 'postgresql');
+  assert.equal(again.components[0].tag, 'perm: ro');
+});
