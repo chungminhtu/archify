@@ -1,0 +1,35 @@
+# Login + cache-miss request — .seq DSL demo
+title Login & Dashboard Request
+
+actor User
+participant Web as Web App
+participant API
+participant Auth as Auth Svc
+database Redis
+database DB as Postgres
+
+autonumber
+
+User->Web: open /dashboard
+Web->+API: GET /dashboard
+API->+Auth: verify JWT
+Auth-->-API: claims ok
+note over API: token valid, build response
+
+alt cache hit
+  API->+Redis: GET key
+  Redis-->-API: value
+else cache miss
+  API->+Redis: GET key
+  Redis-->-API: (miss)
+  API->+DB: query profile + metrics
+  DB-->-API: rows
+  API->>Redis: SET key (async)
+end
+
+loop every request
+  API->API: emit trace span
+end
+
+API-->-Web: 200 JSON
+Web-->User: render page

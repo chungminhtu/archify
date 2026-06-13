@@ -1,0 +1,156 @@
+{
+  "arch": "/Volumes/DATA/AHT/archify/archify/examples/auth-flow.seq",
+  "generatedAt": "2026-06-13T10:42:40.526Z",
+  "nodeVersion": "v23.6.0",
+  "browserVersion": "Chromium (headless)",
+  "total": 19,
+  "passed": 19,
+  "failed": 0,
+  "fatal": null,
+  "features": [
+    {
+      "key": "seq-parse",
+      "name": "Parser builds participants with types from .seq text",
+      "checks": [
+        {
+          "name": "all six participants parsed",
+          "ok": true,
+          "detail": "User,Web,API,Auth,Redis,DB"
+        },
+        {
+          "name": "actor + database types detected",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "display labels via \"as\" applied",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-seq/shots/seq-render.png"
+    },
+    {
+      "key": "seq-messages",
+      "name": "Messages are ordered top-to-bottom with contiguous autonumber",
+      "checks": [
+        {
+          "name": "every message row advances down the timeline",
+          "ok": true,
+          "detail": "148,188,228,268,422,462,524,564,604,644,684,808,872,912"
+        },
+        {
+          "name": "autonumber is contiguous 1..N",
+          "ok": true,
+          "detail": "N=14"
+        },
+        {
+          "name": "async (->>) message has an open arrowhead",
+          "ok": true,
+          "detail": "open"
+        },
+        {
+          "name": "return (-->) message is dashed",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-seq/shots/seq-render.png"
+    },
+    {
+      "key": "seq-fragments",
+      "name": "alt/loop fragment boxes geometrically enclose their inner messages",
+      "checks": [
+        {
+          "name": "alt and loop fragments exist",
+          "ok": true,
+          "detail": "alt,loop"
+        },
+        {
+          "name": "alt box vertically encloses its inner messages",
+          "ok": true,
+          "detail": "altY=[384,736] inner=462,644,684"
+        },
+        {
+          "name": "alt box horizontally spans the participants it touches",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "alt has an else divider branch",
+          "ok": true,
+          "detail": "branches=1"
+        },
+        {
+          "name": "loop box encloses the self-message",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-seq/shots/seq-render.png"
+    },
+    {
+      "key": "seq-activations",
+      "name": "Activation bars are balanced and have positive extent",
+      "checks": [
+        {
+          "name": "every activation bar has positive height",
+          "ok": true,
+          "detail": "n=5"
+        },
+        {
+          "name": "API stays active across the whole request",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-seq/shots/seq-render.png"
+    },
+    {
+      "key": "seq-layout",
+      "name": "Participant columns do not overlap; notes are placed",
+      "checks": [
+        {
+          "name": "adjacent participant boxes have a clear gap",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "note over rendered with its text",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-seq/shots/seq-render.png"
+    },
+    {
+      "key": "seq-roundtrip",
+      "name": "parse -> serialize -> parse preserves the diagram",
+      "checks": [
+        {
+          "name": "participant + message/fragment/note counts are stable",
+          "ok": true,
+          "detail": "14/2/1 -> 14/2/1"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-seq/shots/seq-render.png"
+    },
+    {
+      "key": "seq-render",
+      "name": "The .seq renders to self-contained HTML that paints cleanly",
+      "checks": [
+        {
+          "name": "zero uncaught page errors",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "diagram painted (title + paths present)",
+          "ok": true,
+          "detail": "{\"parts\":47,\"paths\":31,\"hasTitle\":true}"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-seq/shots/seq-render.png"
+    }
+  ]
+}
