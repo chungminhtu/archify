@@ -28,6 +28,30 @@ What's MISSING to reach the goal (editor-only focus):
 Out of scope for now: sequence-diagram mode, the vds-diagram dual output.
 Focus = editor features above, in that priority order.
 
+### Editor feature status (done vs not done)
+
+| Editor feature | Done? |
+|---|---|
+| Drag reposition + exact save-back | ✅ done |
+| Drag whole group (not single item) | ✅ done |
+| Drag arrows (segment slide) | ✅ done |
+| Magnet — borders repel, arrows can't cross boxes | ✅ done |
+| Drag-select multiple (marquee) + drag together | ✅ done |
+| Double-click element → edit dialog | ✅ done |
+| Edit text in dialog | ✅ done |
+| Multiline text | ✅ done |
+| Markdown in text | ✅ done |
+| Turn element on/off (hide toggle) | ✅ done |
+| Animation play/pause button | ✅ done |
+| Title + legend embedded + in export | ✅ done |
+| Click-then-drag (was: only selects) | ✅ done (fix `e5ddb82`) |
+| **Live font-size control in editor** | ❌ NOT done (only `.arch` `set font` text) |
+| **Live line/arrow-thickness control in editor** | ❌ NOT done (only `set stroke`) |
+| **Live icon-size control in editor** | ❌ NOT done (only `set icon`) |
+| **Live border-thickness control in editor** | ❌ NOT done (only `set border`) |
+| **Import `.arch` into open editor** | ❌ NOT done |
+| **Drag → true auto re-layout** | ⚠️ partial (re-routes edges only) |
+
 ## 1. What this project is
 
 Forked `github.com/tt-a1i/archify` (a zero-dependency HTML+SVG diagram
