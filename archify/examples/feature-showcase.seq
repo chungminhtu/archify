@@ -13,12 +13,14 @@ autonumber
 User->Web: open page
 Web->>API: GET /data (async)
 note over API: validate request
+create DB
+API->+DB: connect
 
-alt authorized
-  API->+DB: query
-  DB-->-API: rows
-else denied
-  API-->Web: 403
+alt cache hit
+  API->DB: read
+  DB-->API: rows
+else miss
+  API-->Web: 304
 end
 
 parallel on
@@ -28,11 +30,11 @@ parallel off
 
 divider background work
 
-create DB
 API->xDB: lost write
 loop retry
   API->API: backoff
 end
+deactivate DB
 destroy DB
 
 API<--Web: ack

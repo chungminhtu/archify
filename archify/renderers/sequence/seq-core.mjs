@@ -52,13 +52,20 @@ export function parse(text) {
     return id;
   };
 
-  for (const rawLine of String(text).split(/\r?\n/)) {
+  const srcLines = String(text).split(/\r?\n/);
+  let lineNo = 0;
+  // stamp every event with the source line it came from, so the live editor can
+  // map a dragged element back to the text and rewrite it (sequencediagram.org's
+  // entryMover model: a drag is a source edit + re-parse).
+  const push = (ev) => { ev._line = lineNo; events.push(ev); };
+  for (lineNo = 0; lineNo < srcLines.length; lineNo += 1) {
+    const rawLine = srcLines[lineNo];
     const t = rawLine.trim();
     if (!t || t.startsWith('#') || t.startsWith('//')) continue;
     let m;
     if ((m = t.match(/^title\s+(.+)$/i))) { meta.title = m[1].trim(); continue; }
     if (/^autonumber\b/i.test(t)) { meta.autonumber = true; continue; }
-    if ((m = t.match(/^parallel\s+(on|off)\b/i))) { events.push({ kind: 'parallel', on: m[1].toLowerCase() === 'on' }); continue; }
+    if ((m = t.match(/^parallel\s+(on|off)\b/i))) { push({ kind: 'parallel', on: m[1].toLowerCase() === 'on' }); continue; }
     if ((m = t.match(/^participantgroup\b\s*(.*)$/i))) {
       pgroup = { label: unquote(m[1].trim()), ids: [] };
       participantGroups.push(pgroup); blockStack.push('pgroup'); continue;
@@ -79,15 +86,15 @@ export function parse(text) {
     }
     if ((m = t.match(/^(activate|deactivate|deactivateafter)\s+(\S+)/i))) {
       const kind = m[1].toLowerCase().startsWith('activate') ? 'activate' : 'deactivate';
-      ensure(m[2]); events.push({ kind, id: m[2] }); continue;
+      ensure(m[2]); push({ kind, id: m[2] }); continue;
     }
     if ((m = t.match(/^([a-z]+)\b\s*(.*)$/i)) && FRAG_OPS.has(m[1].toLowerCase())) {
-      events.push({ kind: 'fragment', op: m[1].toLowerCase(), label: m[2].trim() }); blockStack.push('frag'); continue;
+      push({ kind: 'fragment', op: m[1].toLowerCase(), label: m[2].trim() }); blockStack.push('frag'); continue;
     }
-    if ((m = t.match(/^(else|and)\b\s*(.*)$/i))) { events.push({ kind: 'else', label: m[2].trim() }); continue; }
+    if ((m = t.match(/^(else|and)\b\s*(.*)$/i))) { push({ kind: 'else', label: m[2].trim() }); continue; }
     if (/^end\b/i.test(t)) {
       if (blockStack.length && blockStack[blockStack.length - 1] === 'pgroup') { blockStack.pop(); pgroup = null; }
-      else { events.push({ kind: 'end' }); if (blockStack.length) blockStack.pop(); }
+      else { push({ kind: 'end' }); if (blockStack.length) blockStack.pop(); }
       continue;
     }
     if ((m = t.match(/^([a-z]+)\s+(over|left of|right of)\s+(.+?)\s*:\s*(.*)$/i)) && NOTE_KW.has(m[1].toLowerCase())) {
@@ -95,12 +102,12 @@ export function parse(text) {
       const placement = pl.startsWith('over') ? 'over' : (pl.startsWith('left') ? 'left' : 'right');
       const ids = m[3].split(',').map((s) => s.trim()).filter(Boolean);
       ids.forEach((id) => ensure(id));
-      events.push({ kind: 'note', noteType: m[1].toLowerCase(), placement, ids, text: m[4].trim() });
+      push({ kind: 'note', noteType: m[1].toLowerCase(), placement, ids, text: m[4].trim() });
       continue;
     }
-    if ((m = t.match(/^divider\b\s*(.*)$/i))) { events.push({ kind: 'divider', text: m[1].trim() }); continue; }
+    if ((m = t.match(/^divider\b\s*(.*)$/i))) { push({ kind: 'divider', text: m[1].trim() }); continue; }
     if ((m = t.match(/^(create|destroy|destroyafter|destroysilent)\s+(\S+)/i))) {
-      ensure(m[2]); events.push({ kind: m[1].toLowerCase().startsWith('create') ? 'create' : 'destroy', id: m[2] }); continue;
+      ensure(m[2]); push({ kind: m[1].toLowerCase().startsWith('create') ? 'create' : 'destroy', id: m[2] }); continue;
     }
     // message — full sequencediagram.org arrow table + decode rules
     if ((m = t.match(MSG_RE)) && /[<>]|--/.test(m[2])) {
@@ -110,7 +117,7 @@ export function parse(text) {
       let to = m[4].trim();
       if (backward) { const tmp = from; from = to || from; to = tmp; } // arrow points at written `from`
       ensure(from); if (to) ensure(to); else to = from;
-      events.push({
+      push({
         kind: 'message', from, to,
         line: tok.indexOf('--') > -1 ? 'dashed' : 'solid',
         head: (tok.indexOf('>>') > -1 || tok.indexOf('<<') > -1) ? 'open' : (tok.indexOf('>') > -1 || tok.indexOf('<') > -1 ? 'filled' : 'none'),
@@ -122,7 +129,7 @@ export function parse(text) {
       });
       continue;
     }
-    events.push({ kind: 'unknown', text: t });
+    push({ kind: 'unknown', text: t });
   }
   return { diagram_type: 'sequence', schema_version: 1, meta, participants, events, participantGroups };
 }
@@ -236,7 +243,7 @@ export function layoutSequence(ir) {
       const my = parActive ? parY : y;
       if (ev.self) {
         const baseX = edge(ev.from, fi, fi + 1);
-        messages.push({ self: true, x1: baseX, y1: my, w: L.selfW, h: L.selfH, line: ev.line, head: ev.head, label: ev.label, number: ir.meta && ir.meta.autonumber ? num++ : null });
+        messages.push({ self: true, x1: baseX, y1: my, w: L.selfW, h: L.selfH, line: ev.line, head: ev.head, label: ev.label, number: ir.meta && ir.meta.autonumber ? num++ : null, _line: ev._line, from: ev.from, to: ev.to });
         if (ev.activate) openAct(ev.to);
         if (ev.deactivate) closeAct(ev.from, my + L.selfH);
         if (!parActive) y += L.selfH + 10;
@@ -245,7 +252,7 @@ export function layoutSequence(ir) {
         const dir = ti > fi ? 1 : -1;
         const x1 = edge(ev.from, fi, ti);
         const x2 = ev.lost ? x1 + dir * 72 : edge(ev.to, ti, fi);
-        messages.push({ self: false, x1, y1: my, x2, y2: my, line: ev.line, head: ev.head, label: ev.label, dir, lost: !!ev.lost, number: ir.meta && ir.meta.autonumber ? num++ : null });
+        messages.push({ self: false, x1, y1: my, x2, y2: my, line: ev.line, head: ev.head, label: ev.label, dir, lost: !!ev.lost, number: ir.meta && ir.meta.autonumber ? num++ : null, _line: ev._line, from: ev.from, to: ev.to });
         if (ev.deactivate) closeAct(ev.from, my);
         if (!parActive) y += L.msgGap;
       }
@@ -254,7 +261,7 @@ export function layoutSequence(ir) {
     else if (ev.kind === 'parallel') { if (ev.on) { parActive = true; parY = y; } else { parActive = false; y = parY + L.msgGap; } }
     else if (ev.kind === 'create') { if (index.has(ev.id)) { createY[ev.id] = y; touch(index.get(ev.id)); } y += 10; }
     else if (ev.kind === 'destroy') { if (index.has(ev.id)) { destroyY[ev.id] = y; touch(index.get(ev.id)); } y += 14; }
-    else if (ev.kind === 'divider') { y += 16; dividers.push({ y, text: ev.text }); y += 24; }
+    else if (ev.kind === 'divider') { y += 16; dividers.push({ y, text: ev.text, _line: ev._line }); y += 24; }
     else if (ev.kind === 'note') {
       const ids = ev.ids.map((id) => index.get(id)).filter((i) => i != null);
       if (!ids.length) continue;
@@ -269,7 +276,7 @@ export function layoutSequence(ir) {
       } else if (ev.placement === 'left') { nw = tw; nx = parts[ids[0]].cx - parts[ids[0]].w / 2 - 16 - nw; }
       else { nw = tw; nx = parts[ids[0]].cx + parts[ids[0]].w / 2 + 16; }
       y += L.noteGapY;
-      notes.push({ x: nx, y, w: nw, h: L.noteH, text: ev.text });
+      notes.push({ x: nx, y, w: nw, h: L.noteH, text: ev.text, _line: ev._line });
       y += L.noteH + L.noteGapY;
     } else if (ev.kind === 'fragment') {
       y += L.fragHeadGap;
@@ -391,14 +398,25 @@ function rNumber(m, x) {
         <circle cx="${x}" cy="${cy}" r="8" class="c-lane" stroke-width="1"/>
         <text x="${x}" y="${cy + 3}" class="t-muted" font-size="8" text-anchor="middle">${m.number}</text>`;
 }
+// Wrap an entry's SVG in a <g> the live editor can grab and map back to its
+// source line (sequencediagram.org's entryMover model: drag === source edit).
+function gEvt(kind, o, inner) {
+  const da = (o._line == null ? '' : ' data-evt="' + o._line + '"')
+    + ' data-kind="' + kind + '"'
+    + (o.from != null ? ' data-from="' + esc(o.from) + '"' : '')
+    + (o.to != null ? ' data-to="' + esc(o.to) + '"' : '');
+  return `        <g${da} style="cursor:grab">
+${inner}
+        </g>`;
+}
 function rMessage(m) {
   const dash = m.line === 'dashed' ? ' stroke-dasharray="5,4"' : '';
   const marker = m.head === 'open' ? 'seq-open' : 'arrowhead';
   if (m.self) {
     const x = m.x1; const w = m.w; const y = m.y1; const h = m.h;
     const num = m.number != null ? rNumber(m, x - 12) : '';
-    return `        <path d="M ${x} ${y} L ${x + w} ${y} L ${x + w} ${y + h} L ${x + 1} ${y + h}" class="a-default" fill="none" stroke-width="1.3"${dash} marker-end="url(#${marker})"/>
-        <text x="${x + w + 8}" y="${y + h / 2 + 3}" class="t-primary" font-size="10">${esc(m.label)}</text>${num}`;
+    return gEvt('message', m, `        <path d="M ${x} ${y} L ${x + w} ${y} L ${x + w} ${y + h} L ${x + 1} ${y + h}" class="a-default" fill="none" stroke-width="1.3"${dash} marker-end="url(#${marker})"/>
+        <text x="${x + w + 8}" y="${y + h / 2 + 3}" class="t-primary" font-size="10">${esc(m.label)}</text>${num}`);
   }
   const cx = (m.x1 + m.x2) / 2;
   const labelW = Math.max(20, Math.ceil(textUnits(m.label) * 6.0) + 12);
@@ -410,19 +428,19 @@ function rMessage(m) {
   if (m.lost) {
     // lost message: arrow stops short, ending in a failure X (no target anchor)
     const ex = m.x2; const s = 6;
-    return `        <path d="M ${m.x1} ${m.y1} L ${ex} ${m.y2}" class="a-default" stroke-width="1.4"${dash}/>
+    return gEvt('message', m, `        <path d="M ${m.x1} ${m.y1} L ${ex} ${m.y2}" class="a-default" stroke-width="1.4"${dash}/>
         <path d="M ${ex - s} ${m.y2 - s} L ${ex + s} ${m.y2 + s} M ${ex + s} ${m.y2 - s} L ${ex - s} ${m.y2 + s}" class="a-default" stroke-width="2"/>
-${labelBox}${num}`;
+${labelBox}${num}`);
   }
-  return `        <path d="M ${m.x1} ${m.y1} L ${m.x2} ${m.y2}" class="a-default" stroke-width="1.4"${dash} marker-end="url(#${marker})"/>
-${labelBox}${num}`;
+  return gEvt('message', m, `        <path d="M ${m.x1} ${m.y1} L ${m.x2} ${m.y2}" class="a-default" stroke-width="1.4"${dash} marker-end="url(#${marker})"/>
+${labelBox}${num}`);
 }
 function rNote(n) {
   const fold = 9; const x = n.x; const y = n.y; const w = n.w; const h = n.h;
-  return `        <path d="M ${x} ${y} L ${x + w - fold} ${y} L ${x + w} ${y + fold} L ${x + w} ${y + h} L ${x} ${y + h} Z" class="c-mask"/>
+  return gEvt('note', n, `        <path d="M ${x} ${y} L ${x + w - fold} ${y} L ${x + w} ${y + fold} L ${x + w} ${y + h} L ${x} ${y + h} Z" class="c-mask"/>
         <path d="M ${x} ${y} L ${x + w - fold} ${y} L ${x + w} ${y + fold} L ${x + w} ${y + h} L ${x} ${y + h} Z" class="c-lane" stroke-width="1"/>
         <path d="M ${x + w - fold} ${y} L ${x + w - fold} ${y + fold} L ${x + w} ${y + fold}" class="a-default" fill="none" stroke-width="0.8"/>
-        <text x="${x + w / 2}" y="${y + h / 2 + 3}" class="t-muted" font-size="9.5" text-anchor="middle">${esc(n.text)}</text>`;
+        <text x="${x + w / 2}" y="${y + h / 2 + 3}" class="t-muted" font-size="9.5" text-anchor="middle">${esc(n.text)}</text>`);
 }
 const fragTabW = (f) => Math.max(34, (FRAG_TITLE[f.op] || f.op).length * 6 + 18);
 function rFragBox(f) {
@@ -455,10 +473,10 @@ ${branchLabels}`;
 function rDivider(d, left, right) {
   const tw = Math.ceil(textUnits(d.text) * 6.2) + 18;
   const cx = (left + right) / 2;
-  return `        <path d="M ${left} ${d.y} L ${right} ${d.y}" class="a-default" stroke-width="0.8" stroke-dasharray="2,4"/>
+  return gEvt('divider', d, `        <path d="M ${left} ${d.y} L ${right} ${d.y}" class="a-default" stroke-width="0.8" stroke-dasharray="2,4"/>
         <rect x="${cx - tw / 2}" y="${d.y - 9}" width="${tw}" height="18" rx="3" class="c-mask"/>
         <rect x="${cx - tw / 2}" y="${d.y - 9}" width="${tw}" height="18" rx="3" class="c-lane" stroke-width="1"/>
-        <text x="${cx}" y="${d.y + 4}" class="t-dim" font-size="9.5" font-weight="600" text-anchor="middle">${esc(d.text)}</text>`;
+        <text x="${cx}" y="${d.y + 4}" class="t-dim" font-size="9.5" font-weight="600" text-anchor="middle">${esc(d.text)}</text>`);
 }
 
 export function renderSvg(scene) {

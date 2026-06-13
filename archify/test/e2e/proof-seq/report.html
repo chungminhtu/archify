@@ -45,13 +45,13 @@
   <p class="sub">Every result below was produced by driving the real editor UI in a headless browser. Screenshots are the actual frames captured during the run.</p>
 
   <div class="hero">
-    <div class="score pass">43/43</div>
+    <div class="score pass">46/46</div>
     <div class="meta">
-      <div><b>ALL CHECKS PASSED</b> across <b>17</b> features</div>
-      <div>source: <code>sequencediagram.org clone — examples/auth-flow.seq + feature-showcase.seq</code></div>
-      <div>generated: <b>2026-06-13T11:17:19.412Z</b></div>
+      <div><b>ALL CHECKS PASSED</b> across <b>18</b> features</div>
+      <div>source: <code>sequencediagram.org clone — full grammar + entryMover-style drag</code></div>
+      <div>generated: <b>2026-06-13T11:35:55.440Z</b></div>
       <div>engine: <b>Chromium (headless)</b> · Node <b>v23.6.0</b></div>
-      <div>reproduce: <code>ARCH=sequencediagram.org clone — examples/auth-flow.seq + feature-showcase.seq node test/e2e/editor.e2e.mjs &amp;&amp; node test/e2e/make-report.mjs</code></div>
+      <div>reproduce: <code>ARCH=sequencediagram.org clone — full grammar + entryMover-style drag node test/e2e/editor.e2e.mjs &amp;&amp; node test/e2e/make-report.mjs</code></div>
     </div>
   </div>
 
@@ -177,7 +177,7 @@
       <span class="hkey">editor-reparse</span>
     </header>
     <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">diagram now has exactly 2 lifelines</span><span class="cdetail">lifelines=2</span></li>
-<li class="ok"><span class="tick">✓</span><span class="cname">status line reports the live parse</span><span class="cdetail">2 participants · 2 messages · drag a box to reorder · live</span></li></ul>
+<li class="ok"><span class="tick">✓</span><span class="cname">status line reports the live parse</span><span class="cdetail">2 participants · 2 messages · drag any element to reorder / re-anchor · live</span></li></ul>
     <a class="shot" href="shots/seq-editor.png" target="_blank" title="open full size"><img loading="lazy" src="shots/seq-editor.png" alt="editor-reparse screenshot"></a>
   </section>
 
@@ -234,8 +234,8 @@
       <h3>Export produces a downloadable SVG (vector) and PNG (raster)</h3>
       <span class="hkey">export</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">SVG export downloads valid vector with our content</span><span class="cdetail">len=20479</span></li>
-<li class="ok"><span class="tick">✓</span><span class="cname">PNG export downloads a real raster image</span><span class="cdetail">bytes=407609 sig=89504e47</span></li></ul>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">SVG export downloads valid vector with our content</span><span class="cdetail">len=22442</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">PNG export downloads a real raster image</span><span class="cdetail">bytes=422076 sig=89504e47</span></li></ul>
     <p class="noshot">no screenshot</p>
   </section>
 
@@ -249,6 +249,18 @@
 <li class="ok"><span class="tick">✓</span><span class="cname">the dragged participant moved to the right</span><span class="cdetail">moved User to index 3</span></li>
 <li class="ok"><span class="tick">✓</span><span class="cname">diagram re-rendered after reorder</span><span class="cdetail">parts=4</span></li></ul>
     <a class="shot" href="shots/drag-reorder.png" target="_blank" title="open full size"><img loading="lazy" src="shots/drag-reorder.png" alt="drag-reorder screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Dragging a message reorders it in the source (every element draggable)</h3>
+      <span class="hkey">element-drag</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">messages are tagged as draggable elements</span><span class="cdetail">data-evt messages=12</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">dragging a message rewrote the source order</span><span class="cdetail">first="open page 1" before[0]=User-&gt;Web: open page after[0]=Web-&gt;&gt;API: GET /data (async)</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">diagram re-rendered with all messages intact</span><span class="cdetail">after=12</span></li></ul>
+    <a class="shot" href="shots/element-drag.png" target="_blank" title="open full size"><img loading="lazy" src="shots/element-drag.png" alt="element-drag screenshot"></a>
   </section>
 
   <section class="card pass">
@@ -281,6 +293,7 @@
 <tr class="ok"><td>theme</td><td>✅ proven</td><td><code>theme</code></td><td class="dim">clicking theme toggle flips data-theme; diagram still rendered after theme switch</td></tr>
 <tr class="ok"><td>export</td><td>✅ proven</td><td><code>export</code></td><td class="dim">SVG export downloads valid vector with our content; PNG export downloads a real raster image</td></tr>
 <tr class="ok"><td>drag-reorder</td><td>✅ proven</td><td><code>drag-reorder</code></td><td class="dim">participant order changed in the source; the dragged participant moved to the right; diagram re-rendered after reorder</td></tr>
+<tr class="ok"><td>element-drag</td><td>✅ proven</td><td><code>element-drag</code></td><td class="dim">messages are tagged as draggable elements; dragging a message rewrote the source order; diagram re-rendered with all messages intact</td></tr>
 <tr class="ok"><td>adv-noerror</td><td>✅ proven</td><td><code>adv-noerror</code></td><td class="dim">zero uncaught page errors</td></tr></tbody>
   </table>
 </div></body></html>

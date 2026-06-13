@@ -1,10 +1,10 @@
 {
-  "arch": "sequencediagram.org clone — examples/auth-flow.seq + feature-showcase.seq",
-  "generatedAt": "2026-06-13T11:17:19.412Z",
+  "arch": "sequencediagram.org clone — full grammar + entryMover-style drag",
+  "generatedAt": "2026-06-13T11:35:55.440Z",
   "nodeVersion": "v23.6.0",
   "browserVersion": "Chromium (headless)",
-  "total": 43,
-  "passed": 43,
+  "total": 46,
+  "passed": 46,
   "failed": 0,
   "fatal": null,
   "features": [
@@ -203,7 +203,7 @@
         {
           "name": "status line reports the live parse",
           "ok": true,
-          "detail": "2 participants · 2 messages · drag a box to reorder · live"
+          "detail": "2 participants · 2 messages · drag any element to reorder / re-anchor · live"
         }
       ],
       "shot": "test/e2e/proof-seq/shots/seq-editor.png"
@@ -298,12 +298,12 @@
         {
           "name": "SVG export downloads valid vector with our content",
           "ok": true,
-          "detail": "len=20479"
+          "detail": "len=22442"
         },
         {
           "name": "PNG export downloads a real raster image",
           "ok": true,
-          "detail": "bytes=407609 sig=89504e47"
+          "detail": "bytes=422076 sig=89504e47"
         }
       ],
       "shot": null
@@ -329,6 +329,28 @@
         }
       ],
       "shot": "test/e2e/proof-seq/shots/drag-reorder.png"
+    },
+    {
+      "key": "element-drag",
+      "name": "Dragging a message reorders it in the source (every element draggable)",
+      "checks": [
+        {
+          "name": "messages are tagged as draggable elements",
+          "ok": true,
+          "detail": "data-evt messages=12"
+        },
+        {
+          "name": "dragging a message rewrote the source order",
+          "ok": true,
+          "detail": "first=\"open page 1\" before[0]=User->Web: open page after[0]=Web->>API: GET /data (async)"
+        },
+        {
+          "name": "diagram re-rendered with all messages intact",
+          "ok": true,
+          "detail": "after=12"
+        }
+      ],
+      "shot": "test/e2e/proof-seq/shots/element-drag.png"
     },
     {
       "key": "adv-noerror",

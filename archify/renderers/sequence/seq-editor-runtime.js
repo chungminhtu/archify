@@ -50,24 +50,106 @@ if (container && diagram) {
     return lines.join('\n');
   }
 
+  // ----- full element drag (sequencediagram.org entryMover model) -----------
+  // Every drag is a SOURCE EDIT + re-parse: participants reorder by X, message/
+  // note/divider entries reorder by Y, and a message end dropped on a column
+  // re-anchors that endpoint. No free-floating geometry.
+  var ARROW_RE = /^(.+?)\s*(<{1,2}-{1,2}x?|-{1,2}>{1,2}x?|-{1,2}>?x|-{2})\s*([+\-]?)\s*([^:]*?)\s*(?::\s*(.*))?$/;
+  function splitMsg(line) {
+    var m = line.match(ARROW_RE);
+    if (!m || !/[<>]|--/.test(m[2])) return null;
+    return { indent: (line.match(/^\s*/) || [''])[0], from: m[1].trim(), arrow: m[2], act: m[3] || '', to: (m[4] || '').trim(), label: m[5] || '' };
+  }
+  function buildMsg(p) { return p.indent + p.from + ' ' + p.arrow + p.act + ' ' + p.to + (p.label ? ' : ' + p.label : ''); }
+  function parts() {
+    return [].slice.call(diagram.querySelectorAll('g[data-participant]')).map(function (g) {
+      var r = g.getBoundingClientRect();
+      return { id: g.getAttribute('data-participant'), cx: r.left + r.width / 2, left: r.left, right: r.right };
+    });
+  }
+  function participantAtX(x) {
+    var ps = parts(); if (!ps.length) return null;
+    for (var i = 0; i < ps.length; i += 1) if (x >= ps[i].left - 18 && x <= ps[i].right + 18) return ps[i].id;
+    var best = null, bd = 1e9;
+    ps.forEach(function (p) { var d = Math.abs(p.cx - x); if (d < bd) { bd = d; best = p.id; } });
+    return best;
+  }
+  // move source line `from` to sit just before source line `before`
+  function moveLine(lines, from, before) {
+    var line = lines[from];
+    lines.splice(from, 1);
+    var tgt = before > from ? before - 1 : before;
+    if (tgt < 0) tgt = 0; if (tgt > lines.length) tgt = lines.length;
+    lines.splice(tgt, 0, line);
+  }
+  function reorderEvent(draggedLine, dropY) {
+    var els = [].slice.call(diagram.querySelectorAll('g[data-evt]')).map(function (g) {
+      var r = g.getBoundingClientRect();
+      return { line: +g.getAttribute('data-evt'), y: r.top + r.height / 2 };
+    }).filter(function (e) { return !isNaN(e.line); }).sort(function (a, b) { return a.y - b.y; });
+    var lines = ta.value.split('\n');
+    var before = lines.length;
+    for (var i = 0; i < els.length; i += 1) { if (els[i].line === draggedLine) continue; if (els[i].y > dropY) { before = els[i].line; break; } }
+    moveLine(lines, draggedLine, before);
+    ta.value = lines.join('\n');
+    paint();
+  }
+  function reanchor(draggedLine, end, dropX) {
+    var pid = participantAtX(dropX); if (!pid) return false;
+    var lines = ta.value.split('\n');
+    var p = splitMsg(lines[draggedLine]); if (!p) return false;
+    if (p.arrow[0] === '<') return false; // backward arrow: re-anchor ambiguous, fall back to reorder
+    if (end === 'from') p.from = pid; else p.to = pid;
+    lines[draggedLine] = buildMsg(p);
+    ta.value = lines.join('\n');
+    paint();
+    return true;
+  }
+  var DRAG_MIN = 6;
+
   function wireDrag() {
-    var heads = [].slice.call(diagram.querySelectorAll('g[data-participant]'));
-    heads.forEach(function (g) {
+    // participants — drag horizontally to reorder
+    [].slice.call(diagram.querySelectorAll('g[data-participant]')).forEach(function (g) {
       g.style.cursor = 'grab';
       g.addEventListener('pointerdown', function (ev) {
-        ev.preventDefault();
+        ev.preventDefault(); ev.stopPropagation();
         var id = g.getAttribute('data-participant');
+        var downX = ev.clientX, downY = ev.clientY;
         if (g.setPointerCapture) g.setPointerCapture(ev.pointerId);
         g.style.cursor = 'grabbing';
         function up(e2) {
-          g.removeEventListener('pointerup', up);
-          g.style.cursor = 'grab';
-          var centers = heads.map(function (h) { var r = h.getBoundingClientRect(); return r.left + r.width / 2; });
+          g.removeEventListener('pointerup', up); g.style.cursor = 'grab';
+          if (Math.abs(e2.clientX - downX) < DRAG_MIN && Math.abs(e2.clientY - downY) < DRAG_MIN) return;
+          var centers = parts().map(function (p) { return p.cx; });
           var toIndex = 0;
           centers.forEach(function (cx) { if (cx < e2.clientX) toIndex += 1; });
           if (toIndex > 0) toIndex -= 1;
           ta.value = reorderSource(ta.value, id, toIndex);
           paint();
+        }
+        g.addEventListener('pointerup', up);
+      });
+    });
+    // messages / notes / dividers — drag vertically to reorder; a message end
+    // dragged onto another participant column re-anchors that endpoint.
+    [].slice.call(diagram.querySelectorAll('g[data-evt]')).forEach(function (g) {
+      var line = +g.getAttribute('data-evt'); if (isNaN(line)) return;
+      var kind = g.getAttribute('data-kind');
+      g.addEventListener('pointerdown', function (ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        var bb = g.getBoundingClientRect();
+        var downX = ev.clientX, downY = ev.clientY;
+        if (g.setPointerCapture) g.setPointerCapture(ev.pointerId);
+        function up(e2) {
+          g.removeEventListener('pointerup', up);
+          var dx = e2.clientX - downX, dy = e2.clientY - downY;
+          if (Math.abs(dx) < DRAG_MIN && Math.abs(dy) < DRAG_MIN) return; // click, not drag
+          if (kind === 'message' && Math.abs(dx) > Math.abs(dy)) {
+            var leftEnd = downX < bb.left + bb.width / 3;
+            var rightEnd = downX > bb.right - bb.width / 3;
+            if ((leftEnd || rightEnd) && reanchor(line, leftEnd ? 'from' : 'to', e2.clientX)) return;
+          }
+          reorderEvent(line, e2.clientY);
         }
         g.addEventListener('pointerup', up);
       });
@@ -87,7 +169,7 @@ if (container && diagram) {
         status.textContent = unk.length + ' unparsed line(s): ' + unk.slice(0, 3).map(function (u) { return u.text; }).join('  ·  ');
       } else {
         status.className = 'seq-status';
-        status.textContent = ir.participants.length + ' participants · ' + nMsg + ' messages · drag a box to reorder · live';
+        status.textContent = ir.participants.length + ' participants · ' + nMsg + ' messages · drag any element to reorder / re-anchor · live';
       }
     } catch (err) {
       status.className = 'seq-status err';

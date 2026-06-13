@@ -139,6 +139,41 @@ feature('drag-reorder', 'Dragging a participant header reorders it in the source
   current.shot = path.join(shotDir, 'drag-reorder.png');
 }
 
+// ===== Phase 4: EVERY element draggable (entryMover model) ===================
+feature('element-drag', 'Dragging a message reorders it in the source (every element draggable)');
+{
+  await page.goto('file://' + editorOut);
+  await page.waitForTimeout(500);
+  const MSG = /(-{1,2}>{1,2}|<{1,2}-{1,2}|-{2})/;
+  const msgLines = () => page.evaluate(() => {
+    const re = /(-{1,2}>{1,2}|<{1,2}-{1,2}|-{2})/;
+    return document.querySelector('textarea.seq-src').value.split('\n')
+      .map((l) => l.trim()).filter((l) => re.test(l) && l.indexOf(':') !== -1);
+  });
+  const tagged = await page.evaluate(() => document.querySelectorAll('.diagram-container g[data-evt][data-kind="message"]').length);
+  check('messages are tagged as draggable elements', tagged >= 4, 'data-evt messages=' + tagged);
+  const before = await msgLines();
+  // grab the FIRST message by its body (center) and drag it down past the 4th message
+  const box = await page.evaluate(() => {
+    const els = [...document.querySelectorAll('.diagram-container g[data-evt][data-kind="message"]')];
+    const a = els[0].getBoundingClientRect();
+    const t = els[Math.min(3, els.length - 1)].getBoundingClientRect();
+    return { fromX: a.left + a.width / 2, fromY: a.top + a.height / 2, toY: t.top + t.height + 24, first: els[0].textContent.replace(/\s+/g, ' ').trim() };
+  });
+  await page.mouse.move(box.fromX, box.fromY);
+  await page.mouse.down();
+  await page.mouse.move(box.fromX, box.toY, { steps: 14 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const after = await msgLines();
+  check('dragging a message rewrote the source order', JSON.stringify(before) !== JSON.stringify(after),
+    'first="' + box.first + '" before[0]=' + before[0] + ' after[0]=' + after[0]);
+  const stillMsgs = await page.evaluate(() => document.querySelectorAll('.diagram-container g[data-evt][data-kind="message"]').length);
+  check('diagram re-rendered with all messages intact', stillMsgs === tagged, 'after=' + stillMsgs);
+  await page.locator('.seq-split').screenshot({ path: path.join(shotDir, 'element-drag.png') });
+  current.shot = path.join(shotDir, 'element-drag.png');
+}
+
 feature('adv-noerror', 'No uncaught page errors across advanced features');
 check('zero uncaught page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 current.shot = path.join(shotDir, 'adv-grammar.png');
