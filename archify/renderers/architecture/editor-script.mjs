@@ -331,7 +331,10 @@ export function editorBlock(arch) {
         var DRAGGING_THRESHOLD = 10; // px, Excalidraw @excalidraw/common constants
         var DOUBLE_CLICK_MS = 350;
         var pds = null; // pointerDownState
-        var lastUp = 0, lastUpHit = null, lastUpPos = null;
+        var lastClick = null; // { t, hit, pos } — only set for clicks (no drag)
+        function sameHit(a, b) {
+          return a && b && a.kind === b.kind && a.id === b.id && a.ci === b.ci && a.bi === b.bi;
+        }
 
         function hitTest(evt, p) {
           var hit = evt.target.closest('path[data-connhit]');
@@ -400,20 +403,7 @@ export function editorBlock(arch) {
         svg.addEventListener('pointerdown', function (evt) {
           if (!editing) return;
           var p = svgPoint(evt);
-          var hit = hitTest(evt, p);
-          // Double-click: two clicks within the window on the same hit target
-          // and within a few px (compare the hit-test result, not evt.target —
-          // pointer capture retargets captured events to the svg).
-          var sameHit = lastUpHit && lastUpHit.kind === hit.kind &&
-            lastUpHit.id === hit.id && lastUpHit.ci === hit.ci && lastUpHit.bi === hit.bi;
-          var near = lastUpPos && Math.hypot(p.x - lastUpPos.x, p.y - lastUpPos.y) < 12;
-          if (Date.now() - lastUp < DOUBLE_CLICK_MS && sameHit && near) {
-            lastUp = 0;
-            handleDouble(evt);
-            evt.preventDefault();
-            return;
-          }
-          pds = { origin: p, hit: hit, started: false };
+          pds = { origin: p, hit: hitTest(evt, p) };
           svg.setPointerCapture(evt.pointerId);
           evt.preventDefault();
         });
@@ -480,10 +470,23 @@ export function editorBlock(arch) {
           } else if (drag && drag.kind === 'comp') {
             paintOverlaps();
           } else if (pds && !drag) {
-            // No drag started — a plain click. Clear selection on empty canvas.
-            if (pds.hit.kind === 'canvas') setSelection([]);
+            // No drag — a click. Decide single vs double at pointerUP, so a
+            // down-move-up (drag) can never be the second half of a dblclick
+            // (Excalidraw's model: dblclick = two clicks, not a click+drag).
+            var hit = pds.hit;
+            var dbl = lastClick && Date.now() - lastClick.t < DOUBLE_CLICK_MS &&
+              sameHit(lastClick.hit, hit) &&
+              Math.hypot(pds.origin.x - lastClick.pos.x, pds.origin.y - lastClick.pos.y) < 12;
+            if (dbl) {
+              lastClick = null;
+              handleDouble(hit);
+            } else {
+              lastClick = { t: Date.now(), hit: hit, pos: pds.origin };
+              // Single click selects the component / clears on empty canvas.
+              if (hit.kind === 'comp') setSelection([hit.id]);
+              else if (hit.kind === 'canvas') setSelection([]);
+            }
           }
-          if (pds) { lastUp = Date.now(); lastUpHit = pds.hit; lastUpPos = pds.origin; }
           drag = null;
           pds = null;
           if (editing) svg.style.cursor = 'grab';
@@ -644,10 +647,9 @@ export function editorBlock(arch) {
           document.body.appendChild(dlg);
         }
 
-        function handleDouble(evt) {
-          var g = evt.target.closest('g[data-comp]');
-          if (g) {
-            var c = comps[g.getAttribute('data-comp')];
+        function handleDouble(hit) {
+          if (hit.kind === 'comp') {
+            var c = comps[hit.id];
             openDialog('Edit ' + c.id, [
               { id: 'label', label: 'Title', value: c.label },
               { id: 'sublabel', label: 'Sublabel', value: c.sublabel || '' },
@@ -662,9 +664,8 @@ export function editorBlock(arch) {
             });
             return;
           }
-          var hitC = evt.target.closest('path[data-connhit], path[data-conn], g[data-connlabel]');
-          if (hitC) {
-            var i = Number(hitC.getAttribute('data-connhit') || hitC.getAttribute('data-conn') || hitC.getAttribute('data-connlabel'));
+          if (hit.kind === 'edge') {
+            var i = hit.ci;
             var conn = ir.connections[i];
             openDialog('Edit ' + conn.from + ' \u2192 ' + conn.to, [
               { id: 'label', label: 'Label', value: conn.label || '' },
@@ -678,9 +679,9 @@ export function editorBlock(arch) {
             });
             return;
           }
-          var bg = evt.target.closest('g[data-boundary]');
-          if (bg) {
-            var bi = Number(bg.getAttribute('data-boundary'));
+          if (hit.kind === 'boundary') {
+            var bi = hit.bi;
+            var bg = ir.boundaries[bi]._el;
             var b = ir.boundaries[bi];
             openDialog('Edit group', [
               { id: 'label', label: 'Group label', value: b.label },
