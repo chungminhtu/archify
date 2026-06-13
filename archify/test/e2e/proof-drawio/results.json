@@ -1,10 +1,10 @@
 {
   "arch": "Diagram Canvas — draw.io-style freeform editor (Phase 1 MVP)",
-  "generatedAt": "2026-06-13T14:42:39.072Z",
+  "generatedAt": "2026-06-13T15:07:19.876Z",
   "nodeVersion": "v23.6.0",
   "browserVersion": "Chromium (headless)",
-  "total": 11,
-  "passed": 11,
+  "total": 17,
+  "passed": 17,
   "failed": 0,
   "fatal": null,
   "features": [
@@ -13,14 +13,14 @@
       "name": "Editor shell: palette + canvas + starter diagram",
       "checks": [
         {
-          "name": "shape palette present (7 shapes)",
+          "name": "shape palette present (11 shapes)",
           "ok": true,
-          "detail": "palette=7"
+          "detail": "palette=11"
         },
         {
           "name": "canvas has starter shapes + connectors",
           "ok": true,
-          "detail": "{\"pal\":7,\"shapes\":3,\"edges\":2,\"dw\":\"object\"}"
+          "detail": "{\"pal\":11,\"shapes\":3,\"edges\":2,\"dw\":\"object\"}"
         }
       ],
       "shot": "test/e2e/proof-drawio/shots/dw-shell.png"
@@ -49,7 +49,7 @@
         {
           "name": "shape position changed after drag",
           "ok": true,
-          "detail": "dx=190 dy=130"
+          "detail": "dx=220 dy=150"
         }
       ],
       "shot": null
@@ -99,6 +99,64 @@
         }
       ],
       "shot": null
+    },
+    {
+      "key": "dw-style",
+      "name": "Style panel changes the selected shape fill",
+      "checks": [
+        {
+          "name": "selected shape fill updated from the panel",
+          "ok": true,
+          "detail": "fill=#ffcc00"
+        }
+      ],
+      "shot": null
+    },
+    {
+      "key": "dw-zorder",
+      "name": "Bring-to-front reorders the shape to the top",
+      "checks": [
+        {
+          "name": "shape moved to end of z-order (front)",
+          "ok": true,
+          "detail": "last=s1"
+        }
+      ],
+      "shot": null
+    },
+    {
+      "key": "dw-group",
+      "name": "Grouping two shapes; selecting one selects the group",
+      "checks": [
+        {
+          "name": "both shapes share a groupId",
+          "ok": true,
+          "detail": "g=g8"
+        },
+        {
+          "name": "clicking one grouped shape selects the whole group",
+          "ok": true,
+          "detail": "selected=2"
+        }
+      ],
+      "shot": null
+    },
+    {
+      "key": "dw-guide",
+      "name": "Dragging a shape near another shows an alignment guide",
+      "checks": [
+        {
+          "name": "a magenta alignment guide is shown mid-drag",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "the guide clears after drop",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-phase2.png"
     },
     {
       "key": "dw-noerror",

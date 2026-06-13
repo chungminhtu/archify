@@ -18,10 +18,14 @@
     { type: 'ellipse', name: 'Ellipse', glyph: '⬭' },
     { type: 'diamond', name: 'Diamond', glyph: '◇' },
     { type: 'cylinder', name: 'Database', glyph: '⛁' },
+    { type: 'hexagon', name: 'Hexagon', glyph: '⬡' },
+    { type: 'parallelogram', name: 'Parallelo.', glyph: '▱' },
+    { type: 'cloud', name: 'Cloud', glyph: '☁' },
+    { type: 'note', name: 'Note', glyph: '🗎' },
     { type: 'actor', name: 'Actor', glyph: '☺' },
     { type: 'text', name: 'Text', glyph: 'T' },
   ];
-  var DEF = { rect: [120, 60], rounded: [120, 60], ellipse: [120, 70], diamond: [110, 80], cylinder: [90, 80], actor: [40, 70], text: [80, 24] };
+  var DEF = { rect: [120, 60], rounded: [120, 60], ellipse: [120, 70], diamond: [110, 80], cylinder: [90, 80], hexagon: [120, 70], parallelogram: [130, 60], cloud: [130, 80], note: [110, 80], actor: [40, 70], text: [80, 24] };
   var model = { shapes: [], edges: [], seq: 1 };
   var sel = [];            // selected shape ids
   var hist = [];           // undo stack (JSON)
@@ -56,7 +60,17 @@
     + '.dw-edge{fill:none;stroke:var(--text-muted,#64748b);stroke-width:1.6}'
     + '.dw-handle{fill:#fff;stroke:#3b82f6;stroke-width:1.4}'
     + '.dw-port{fill:#3b82f6;opacity:.85}'
-    + '.dw-marquee{fill:rgba(59,130,246,.08);stroke:#3b82f6;stroke-dasharray:4,3}';
+    + '.dw-marquee{fill:rgba(59,130,246,.08);stroke:#3b82f6;stroke-dasharray:4,3}'
+    + '.dw-guide{stroke:#ec4899;stroke-width:1;stroke-dasharray:3,3}'
+    + '.dw-grp{fill:none;stroke:#a855f7;stroke-width:1;stroke-dasharray:5,4;opacity:.7}'
+    + '.dw-style{width:150px;flex:0 0 150px;padding:10px;background:var(--toolbar-menu-bg);border-left:1px solid var(--toolbar-border);font:11px ui-monospace,Menlo,monospace;color:var(--text-muted);overflow:auto}'
+    + '.dw-style h4{margin:2px 0 8px;font-weight:600}'
+    + '.dw-style label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}'
+    + '.dw-style input[type=color]{width:38px;height:22px;padding:0;border:1px solid var(--toolbar-border);border-radius:4px;background:none}'
+    + '.dw-style input[type=range]{width:80px}'
+    + '.dw-style .row{display:flex;gap:5px;margin-top:8px}'
+    + '.dw-style .row button{flex:1;font:11px ui-monospace,Menlo,monospace;cursor:pointer;background:var(--toolbar-bg);color:var(--toolbar-text);border:1px solid var(--toolbar-border);border-radius:6px;padding:5px 4px}'
+    + '.dw-style.dim{opacity:.45}';
   document.head.appendChild(st);
 
   var wrap = document.createElement('div'); wrap.className = 'dw-wrap';
@@ -70,8 +84,59 @@
   });
   container.insertBefore(wrap, host);
   wrap.appendChild(pal); wrap.appendChild(host);
+
+  // ---- style panel (right) ---------------------------------------------------
+  var stylePanel = document.createElement('div'); stylePanel.className = 'dw-style';
+  stylePanel.innerHTML = '<h4>Style</h4>'
+    + '<label>Fill <input type="color" id="dw-fill" value="#ffffff"></label>'
+    + '<label>Line <input type="color" id="dw-stroke" value="#64748b"></label>'
+    + '<label>Text <input type="color" id="dw-font" value="#0f172a"></label>'
+    + '<label>Width <input type="range" id="dw-width" min="1" max="6" step="0.5" value="1.6"></label>'
+    + '<label>Dashed <input type="checkbox" id="dw-dashed"></label>'
+    + '<div class="row"><button type="button" id="dw-front">Front</button><button type="button" id="dw-back">Back</button></div>'
+    + '<div class="row"><button type="button" id="dw-group">Group</button><button type="button" id="dw-ungroup">Ungroup</button></div>';
+  wrap.appendChild(stylePanel);
   var status = document.createElement('div'); status.className = 'dw-status';
   wrap.parentNode.insertBefore(status, wrap.nextSibling);
+  var $ = function (id) { return stylePanel.querySelector('#' + id); };
+
+  function applyStyle(prop, val) {
+    if (!sel.length) return;
+    sel.forEach(function (id) { var s = shape(id); if (!s) return; if (val === null || val === false || val === '') delete s[prop]; else s[prop] = val; });
+    commit();
+  }
+  $('dw-fill').addEventListener('input', function () { applyStyle('fill', this.value); });
+  $('dw-stroke').addEventListener('input', function () { applyStyle('stroke', this.value); });
+  $('dw-font').addEventListener('input', function () { applyStyle('fontColor', this.value); });
+  $('dw-width').addEventListener('input', function () { applyStyle('lineWidth', Number(this.value)); });
+  $('dw-dashed').addEventListener('change', function () { applyStyle('dashed', this.checked ? true : false); });
+  function zorder(toFront) {
+    if (!sel.length) return;
+    var picked = model.shapes.filter(function (s) { return sel.indexOf(s.id) !== -1; });
+    var rest = model.shapes.filter(function (s) { return sel.indexOf(s.id) === -1; });
+    model.shapes = toFront ? rest.concat(picked) : picked.concat(rest);
+    commit();
+  }
+  $('dw-front').addEventListener('click', function () { zorder(true); });
+  $('dw-back').addEventListener('click', function () { zorder(false); });
+  $('dw-group').addEventListener('click', function () {
+    if (sel.length < 2) return;
+    var g = uid('g'); sel.forEach(function (id) { var s = shape(id); if (s) s.groupId = g; }); commit();
+  });
+  $('dw-ungroup').addEventListener('click', function () {
+    sel.forEach(function (id) { var s = shape(id); if (s) delete s.groupId; }); commit();
+  });
+  function refreshPanel() {
+    var on = sel.length > 0;
+    stylePanel.classList.toggle('dim', !on);
+    if (!on) return;
+    var s = shape(sel[0]); if (!s) return;
+    $('dw-fill').value = s.fill || '#ffffff';
+    $('dw-stroke').value = s.stroke || '#64748b';
+    $('dw-font').value = s.fontColor || '#0f172a';
+    $('dw-width').value = s.lineWidth || 1.6;
+    $('dw-dashed').checked = !!s.dashed;
+  }
 
   // toolbar buttons (next to theme/export)
   var tb = document.querySelector('.toolbar');
@@ -87,20 +152,35 @@
   function svgPt(evt) { var p = svg.createSVGPoint(); p.x = evt.clientX; p.y = evt.clientY; var m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : p; }
 
   // ---- shape geometry --------------------------------------------------------
+  function styleAttr(s) {
+    var p = [];
+    if (s.fill) p.push('fill:' + s.fill);
+    if (s.stroke) p.push('stroke:' + s.stroke);
+    if (s.lineWidth) p.push('stroke-width:' + s.lineWidth);
+    if (s.dashed) p.push('stroke-dasharray:6,4');
+    return p.length ? ' style="' + p.join(';') + '"' : '';
+  }
   function shapeSvg(s, selected) {
     var x = s.x, y = s.y, w = s.w, h = s.h, cx = x + w / 2, cy = y + h / 2;
     var cls = 'dw-shape' + (selected ? ' sel' : '');
+    var sa = styleAttr(s);
+    var P = function (pts) { return '<polygon points="' + pts + '" class="' + cls + '"' + sa + '/>'; };
     var body;
-    if (s.type === 'rect') body = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" class="' + cls + '"/>';
-    else if (s.type === 'rounded') body = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" class="' + cls + '"/>';
-    else if (s.type === 'ellipse') body = '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + w / 2 + '" ry="' + h / 2 + '" class="' + cls + '"/>';
-    else if (s.type === 'diamond') body = '<polygon points="' + cx + ',' + y + ' ' + (x + w) + ',' + cy + ' ' + cx + ',' + (y + h) + ' ' + x + ',' + cy + '" class="' + cls + '"/>';
-    else if (s.type === 'cylinder') { var e = Math.min(14, h / 4); body = '<path d="M ' + x + ' ' + (y + e) + ' A ' + (w / 2) + ' ' + e + ' 0 0 1 ' + (x + w) + ' ' + (y + e) + ' L ' + (x + w) + ' ' + (y + h - e) + ' A ' + (w / 2) + ' ' + e + ' 0 0 1 ' + x + ' ' + (y + h - e) + ' Z" class="' + cls + '"/><path d="M ' + x + ' ' + (y + e) + ' A ' + (w / 2) + ' ' + e + ' 0 0 0 ' + (x + w) + ' ' + (y + e) + '" class="' + cls + '" fill="none"/>'; }
-    else if (s.type === 'actor') body = '<circle cx="' + cx + '" cy="' + (y + 11) + '" r="9" class="' + cls + '"/><path d="M ' + cx + ' ' + (y + 20) + ' L ' + cx + ' ' + (y + h - 16) + ' M ' + (cx - 13) + ' ' + (y + 30) + ' L ' + (cx + 13) + ' ' + (y + 30) + ' M ' + cx + ' ' + (y + h - 16) + ' L ' + (cx - 11) + ' ' + (y + h) + ' M ' + cx + ' ' + (y + h - 16) + ' L ' + (cx + 11) + ' ' + (y + h) + '" class="' + cls + '" fill="none"/>';
+    if (s.type === 'rect') body = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" class="' + cls + '"' + sa + '/>';
+    else if (s.type === 'rounded') body = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" class="' + cls + '"' + sa + '/>';
+    else if (s.type === 'ellipse') body = '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + w / 2 + '" ry="' + h / 2 + '" class="' + cls + '"' + sa + '/>';
+    else if (s.type === 'diamond') body = P(cx + ',' + y + ' ' + (x + w) + ',' + cy + ' ' + cx + ',' + (y + h) + ' ' + x + ',' + cy);
+    else if (s.type === 'hexagon') body = P((x + w * 0.25) + ',' + y + ' ' + (x + w * 0.75) + ',' + y + ' ' + (x + w) + ',' + cy + ' ' + (x + w * 0.75) + ',' + (y + h) + ' ' + (x + w * 0.25) + ',' + (y + h) + ' ' + x + ',' + cy);
+    else if (s.type === 'parallelogram') body = P((x + w * 0.22) + ',' + y + ' ' + (x + w) + ',' + y + ' ' + (x + w * 0.78) + ',' + (y + h) + ' ' + x + ',' + (y + h));
+    else if (s.type === 'cloud') body = '<path d="M ' + (x + w * 0.22) + ' ' + (y + h * 0.72) + ' C ' + (x + w * 0.02) + ' ' + (y + h * 0.72) + ' ' + (x + w * 0.02) + ' ' + (y + h * 0.42) + ' ' + (x + w * 0.2) + ' ' + (y + h * 0.4) + ' C ' + (x + w * 0.2) + ' ' + (y + h * 0.12) + ' ' + (x + w * 0.55) + ' ' + (y + h * 0.1) + ' ' + (x + w * 0.6) + ' ' + (y + h * 0.36) + ' C ' + (x + w * 0.82) + ' ' + (y + h * 0.28) + ' ' + (x + w * 0.99) + ' ' + (y + h * 0.5) + ' ' + (x + w * 0.85) + ' ' + (y + h * 0.66) + ' C ' + (x + w * 0.98) + ' ' + (y + h * 0.82) + ' ' + (x + w * 0.78) + ' ' + (y + h * 0.95) + ' ' + (x + w * 0.66) + ' ' + (y + h * 0.78) + ' C ' + (x + w * 0.6) + ' ' + (y + h * 0.95) + ' ' + (x + w * 0.3) + ' ' + (y + h * 0.95) + ' ' + (x + w * 0.22) + ' ' + (y + h * 0.72) + ' Z" class="' + cls + '"' + sa + '/>';
+    else if (s.type === 'note') { var f = 14; body = '<path d="M ' + x + ' ' + y + ' L ' + (x + w - f) + ' ' + y + ' L ' + (x + w) + ' ' + (y + f) + ' L ' + (x + w) + ' ' + (y + h) + ' L ' + x + ' ' + (y + h) + ' Z" class="' + cls + '"' + sa + '/><path d="M ' + (x + w - f) + ' ' + y + ' L ' + (x + w - f) + ' ' + (y + f) + ' L ' + (x + w) + ' ' + (y + f) + '" class="' + cls + '" fill="none"' + sa + '/>'; }
+    else if (s.type === 'cylinder') { var e = Math.min(14, h / 4); body = '<path d="M ' + x + ' ' + (y + e) + ' A ' + (w / 2) + ' ' + e + ' 0 0 1 ' + (x + w) + ' ' + (y + e) + ' L ' + (x + w) + ' ' + (y + h - e) + ' A ' + (w / 2) + ' ' + e + ' 0 0 1 ' + x + ' ' + (y + h - e) + ' Z" class="' + cls + '"' + sa + '/><path d="M ' + x + ' ' + (y + e) + ' A ' + (w / 2) + ' ' + e + ' 0 0 0 ' + (x + w) + ' ' + (y + e) + '" class="' + cls + '" fill="none"' + sa + '/>'; }
+    else if (s.type === 'actor') body = '<circle cx="' + cx + '" cy="' + (y + 11) + '" r="9" class="' + cls + '"' + sa + '/><path d="M ' + cx + ' ' + (y + 20) + ' L ' + cx + ' ' + (y + h - 16) + ' M ' + (cx - 13) + ' ' + (y + 30) + ' L ' + (cx + 13) + ' ' + (y + 30) + ' M ' + cx + ' ' + (y + h - 16) + ' L ' + (cx - 11) + ' ' + (y + h) + ' M ' + cx + ' ' + (y + h - 16) + ' L ' + (cx + 11) + ' ' + (y + h) + '" class="' + cls + '" fill="none"' + sa + '/>';
     else if (s.type === 'text') body = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="transparent" stroke="' + (selected ? '#3b82f6' : 'transparent') + '" stroke-dasharray="3,2"/>';
-    else body = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" class="' + cls + '"/>';
+    else body = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" class="' + cls + '"' + sa + '/>';
     var ly = s.type === 'actor' ? y + h + 12 : cy + 4;
-    var label = s.label ? '<text x="' + cx + '" y="' + ly + '" text-anchor="middle" class="dw-lbltext">' + esc(s.label) + '</text>' : '';
+    var lsty = s.fontColor ? ' style="fill:' + s.fontColor + '"' : '';
+    var label = s.label ? '<text x="' + cx + '" y="' + ly + '" text-anchor="middle" class="dw-lbltext"' + lsty + '>' + esc(s.label) + '</text>' : '';
     return '<g data-shape="' + s.id + '">' + body + label + '</g>';
   }
   function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -126,7 +206,7 @@
   }
 
   // ---- render ----------------------------------------------------------------
-  var drag = null; var preview = null; var lastClick = null;
+  var drag = null; var preview = null; var lastClick = null; var guides = null;
   function render() {
     var edges = model.edges.map(function (ed) {
       var a = shape(ed.from), b = shape(ed.to); if (!a || !b) return '';
@@ -147,11 +227,28 @@
       var x0 = Math.min(drag.x0, drag.cur[0]), y0 = Math.min(drag.y0, drag.cur[1]);
       overlay += '<rect x="' + x0 + '" y="' + y0 + '" width="' + Math.abs(drag.cur[0] - drag.x0) + '" height="' + Math.abs(drag.cur[1] - drag.y0) + '" class="dw-marquee"/>';
     }
+    // group bounding outlines
+    var groups = {};
+    model.shapes.forEach(function (s) { if (s.groupId) (groups[s.groupId] = groups[s.groupId] || []).push(s); });
+    Object.keys(groups).forEach(function (gid) {
+      var ms = groups[gid];
+      var gx = Math.min.apply(null, ms.map(function (s) { return s.x; })) - 6;
+      var gy = Math.min.apply(null, ms.map(function (s) { return s.y; })) - 6;
+      var gx2 = Math.max.apply(null, ms.map(function (s) { return s.x + s.w; })) + 6;
+      var gy2 = Math.max.apply(null, ms.map(function (s) { return s.y + s.h; })) + 6;
+      overlay = '<rect x="' + gx + '" y="' + gy + '" width="' + (gx2 - gx) + '" height="' + (gy2 - gy) + '" class="dw-grp"/>' + overlay;
+    });
+    // alignment guides (during a move)
+    if (guides) guides.forEach(function (g) {
+      if (g.x != null) overlay += '<line x1="' + g.x + '" y1="0" x2="' + g.x + '" y2="' + H + '" class="dw-guide"/>';
+      else overlay += '<line x1="0" y1="' + g.y + '" x2="' + W + '" y2="' + g.y + '" class="dw-guide"/>';
+    });
     svg.innerHTML = '<defs><marker id="dw-arrow" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="' + 'currentColor' + '" class="dw-edge"/></marker>'
       + '<pattern id="dw-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="var(--toolbar-border,#e2e8f0)" stroke-width="0.5"/></pattern></defs>'
       + '<rect width="' + W + '" height="' + H + '" fill="url(#dw-grid)"/>'
       + '<g class="dw-edges">' + edges + '</g><g class="dw-shapes">' + shapes + '</g><g class="dw-overlay">' + overlay + '</g>';
-    status.textContent = model.shapes.length + ' shapes · ' + model.edges.length + ' connectors · ' + sel.length + ' selected · drag a shape from the palette, drag a port to connect, double-click to label';
+    status.textContent = model.shapes.length + ' shapes · ' + model.edges.length + ' connectors · ' + sel.length + ' selected · drag to move · port to connect · dbl-click to label · select to style/group';
+    refreshPanel();
   }
 
   // ---- interactions ----------------------------------------------------------
@@ -187,10 +284,12 @@
     if (h.kind === 'handle') { var s = shape(sel[0]); drag = { mode: 'resize', handle: h.handle, id: s.id, box: { x: s.x, y: s.y, w: s.w, h: s.h } }; }
     else if (h.kind === 'port') { drag = { mode: 'connect', from: sel[0] }; }
     else if (h.kind === 'shape') {
-      if (evt.shiftKey) { if (sel.indexOf(h.id) === -1) sel.push(h.id); else sel.splice(sel.indexOf(h.id), 1); }
-      else if (sel.indexOf(h.id) === -1) sel = [h.id];
+      var grp = shape(h.id).groupId;
+      var clickIds = grp ? model.shapes.filter(function (s) { return s.groupId === grp; }).map(function (s) { return s.id; }) : [h.id];
+      if (evt.shiftKey) { clickIds.forEach(function (id) { if (sel.indexOf(id) === -1) sel.push(id); }); }
+      else if (!clickIds.every(function (id) { return sel.indexOf(id) !== -1; })) sel = clickIds.slice();
       var starts = {}; sel.forEach(function (id) { var sh = shape(id); starts[id] = [sh.x, sh.y]; });
-      drag = { mode: 'move', ids: sel.slice(), starts: starts, sx: pt[0], sy: pt[1], moved: false };
+      drag = { mode: 'move', ids: sel.slice(), starts: starts, sx: pt[0], sy: pt[1], moved: false, primary: h.id };
       render();
     } else { if (!evt.shiftKey) sel = []; drag = { mode: 'marquee', x0: pt[0], y0: pt[1] }; render(); }
   });
@@ -200,6 +299,22 @@
     if (drag.mode === 'move') {
       var dx = snap(pt[0] - drag.sx), dy = snap(pt[1] - drag.sy);
       if (dx || dy) drag.moved = true;
+      // alignment guides: snap the primary shape's edges/centers to other shapes
+      guides = [];
+      var pr = shape(drag.primary) || shape(drag.ids[0]);
+      if (pr) {
+        var TOL = 7;
+        var nx = drag.starts[pr.id][0] + dx, ny = drag.starts[pr.id][1] + dy;
+        var others = model.shapes.filter(function (s) { return drag.ids.indexOf(s.id) === -1; });
+        var bx = null, by = null;
+        var pxs = [nx, nx + pr.w / 2, nx + pr.w], pys = [ny, ny + pr.h / 2, ny + pr.h];
+        others.forEach(function (s) {
+          [s.x, s.x + s.w / 2, s.x + s.w].forEach(function (ox) { pxs.forEach(function (px) { var a = ox - px; if (Math.abs(a) <= TOL && (bx == null || Math.abs(a) < Math.abs(bx.a))) bx = { a: a, line: ox }; }); });
+          [s.y, s.y + s.h / 2, s.y + s.h].forEach(function (oy) { pys.forEach(function (py) { var a = oy - py; if (Math.abs(a) <= TOL && (by == null || Math.abs(a) < Math.abs(by.a))) by = { a: a, line: oy }; }); });
+        });
+        if (bx) { dx += bx.a; guides.push({ x: bx.line }); }
+        if (by) { dy += by.a; guides.push({ y: by.line }); }
+      }
       drag.ids.forEach(function (id) { var s = shape(id); s.x = drag.starts[id][0] + dx; s.y = drag.starts[id][1] + dy; });
       render();
     } else if (drag.mode === 'resize') {
@@ -216,6 +331,7 @@
   });
   svg.addEventListener('pointerup', function (evt) {
     if (!drag) return;
+    guides = null;
     var p = svgPt(evt); var pt = [p.x, p.y];
     if (drag.mode === 'connect') {
       var tgt = shapeUnder(pt);

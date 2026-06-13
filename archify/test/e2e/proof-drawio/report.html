@@ -45,11 +45,11 @@
   <p class="sub">Every result below was produced by driving the real editor UI in a headless browser. Screenshots are the actual frames captured during the run.</p>
 
   <div class="hero">
-    <div class="score pass">11/11</div>
+    <div class="score pass">17/17</div>
     <div class="meta">
-      <div><b>ALL CHECKS PASSED</b> across <b>7</b> features</div>
+      <div><b>ALL CHECKS PASSED</b> across <b>11</b> features</div>
       <div>source: <code>Diagram Canvas — draw.io-style freeform editor (Phase 1 MVP)</code></div>
-      <div>generated: <b>2026-06-13T14:42:39.072Z</b></div>
+      <div>generated: <b>2026-06-13T15:07:19.876Z</b></div>
       <div>engine: <b>Chromium (headless)</b> · Node <b>v23.6.0</b></div>
       <div>reproduce: <code>ARCH=Diagram Canvas — draw.io-style freeform editor (Phase 1 MVP) node test/e2e/editor.e2e.mjs &amp;&amp; node test/e2e/make-report.mjs</code></div>
     </div>
@@ -71,8 +71,8 @@
       <h3>Editor shell: palette + canvas + starter diagram</h3>
       <span class="hkey">dw-shell</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shape palette present (7 shapes)</span><span class="cdetail">palette=7</span></li>
-<li class="ok"><span class="tick">✓</span><span class="cname">canvas has starter shapes + connectors</span><span class="cdetail">{"pal":7,"shapes":3,"edges":2,"dw":"object"}</span></li></ul>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shape palette present (11 shapes)</span><span class="cdetail">palette=11</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">canvas has starter shapes + connectors</span><span class="cdetail">{"pal":11,"shapes":3,"edges":2,"dw":"object"}</span></li></ul>
     <a class="shot" href="shots/dw-shell.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-shell.png" alt="dw-shell screenshot"></a>
   </section>
 
@@ -93,7 +93,7 @@
       <h3>Dragging a shape moves it on the canvas</h3>
       <span class="hkey">dw-move</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shape position changed after drag</span><span class="cdetail">dx=190 dy=130</span></li></ul>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shape position changed after drag</span><span class="cdetail">dx=220 dy=150</span></li></ul>
     <p class="noshot">no screenshot</p>
   </section>
 
@@ -132,6 +132,48 @@
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
+      <h3>Style panel changes the selected shape fill</h3>
+      <span class="hkey">dw-style</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">selected shape fill updated from the panel</span><span class="cdetail">fill=#ffcc00</span></li></ul>
+    <p class="noshot">no screenshot</p>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Bring-to-front reorders the shape to the top</h3>
+      <span class="hkey">dw-zorder</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shape moved to end of z-order (front)</span><span class="cdetail">last=s1</span></li></ul>
+    <p class="noshot">no screenshot</p>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Grouping two shapes; selecting one selects the group</h3>
+      <span class="hkey">dw-group</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">both shapes share a groupId</span><span class="cdetail">g=g8</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">clicking one grouped shape selects the whole group</span><span class="cdetail">selected=2</span></li></ul>
+    <p class="noshot">no screenshot</p>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Dragging a shape near another shows an alignment guide</h3>
+      <span class="hkey">dw-guide</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">a magenta alignment guide is shown mid-drag</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">the guide clears after drop</span></li></ul>
+    <a class="shot" href="shots/dw-phase2.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-phase2.png" alt="dw-guide screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
       <h3>No uncaught page errors</h3>
       <span class="hkey">dw-noerror</span>
     </header>
@@ -143,12 +185,16 @@
   <h2>Handoff feature table — proven by test</h2>
   <table>
     <thead><tr><th>Editor feature (HANDOFF wording)</th><th>Status</th><th>Test key</th><th>Assertions</th></tr></thead>
-    <tbody><tr class="ok"><td>dw-shell</td><td>✅ proven</td><td><code>dw-shell</code></td><td class="dim">shape palette present (7 shapes); canvas has starter shapes + connectors</td></tr>
+    <tbody><tr class="ok"><td>dw-shell</td><td>✅ proven</td><td><code>dw-shell</code></td><td class="dim">shape palette present (11 shapes); canvas has starter shapes + connectors</td></tr>
 <tr class="ok"><td>dw-add</td><td>✅ proven</td><td><code>dw-add</code></td><td class="dim">palette click added a shape; added shape is the chosen type</td></tr>
 <tr class="ok"><td>dw-move</td><td>✅ proven</td><td><code>dw-move</code></td><td class="dim">shape position changed after drag</td></tr>
 <tr class="ok"><td>dw-connect</td><td>✅ proven</td><td><code>dw-connect</code></td><td class="dim">a new connector was created</td></tr>
 <tr class="ok"><td>dw-label</td><td>✅ proven</td><td><code>dw-label</code></td><td class="dim">inline label editor opened; label updated to typed text</td></tr>
 <tr class="ok"><td>dw-delete-undo</td><td>✅ proven</td><td><code>dw-delete-undo</code></td><td class="dim">Delete removed the selected shape; Undo restored the shape</td></tr>
+<tr class="ok"><td>dw-style</td><td>✅ proven</td><td><code>dw-style</code></td><td class="dim">selected shape fill updated from the panel</td></tr>
+<tr class="ok"><td>dw-zorder</td><td>✅ proven</td><td><code>dw-zorder</code></td><td class="dim">shape moved to end of z-order (front)</td></tr>
+<tr class="ok"><td>dw-group</td><td>✅ proven</td><td><code>dw-group</code></td><td class="dim">both shapes share a groupId; clicking one grouped shape selects the whole group</td></tr>
+<tr class="ok"><td>dw-guide</td><td>✅ proven</td><td><code>dw-guide</code></td><td class="dim">a magenta alignment guide is shown mid-drag; the guide clears after drop</td></tr>
 <tr class="ok"><td>dw-noerror</td><td>✅ proven</td><td><code>dw-noerror</code></td><td class="dim">zero uncaught page errors</td></tr></tbody>
   </table>
 </div></body></html>

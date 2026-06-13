@@ -46,7 +46,7 @@ const screenOf = (id) => page.evaluate((sid) => {
 feature('dw-shell', 'Editor shell: palette + canvas + starter diagram');
 {
   const s = await page.evaluate(() => ({ pal: document.querySelectorAll('.dw-pal button').length, shapes: document.querySelectorAll('.dw-shapes g[data-shape]').length, edges: document.querySelectorAll('path[data-edge]').length, dw: typeof window.__dw }));
-  check('shape palette present (7 shapes)', s.pal === 7, 'palette=' + s.pal);
+  check('shape palette present (11 shapes)', s.pal === 11, 'palette=' + s.pal);
   check('canvas has starter shapes + connectors', s.shapes >= 3 && s.edges >= 2, JSON.stringify(s));
   await page.locator('.dw-wrap').screenshot({ path: path.join(shotDir, 'dw-shell.png') });
   current.shot = path.join(shotDir, 'dw-shell.png');
@@ -132,6 +132,69 @@ feature('dw-delete-undo', 'Delete removes the selected shape; undo restores it')
   await page.waitForTimeout(150);
   const afterUndo = (await m()).shapes.length;
   check('Undo restored the shape', afterUndo === before, afterDel + ' -> ' + afterUndo);
+}
+
+// === 7. style panel changes fill/stroke =====================================
+feature('dw-style', 'Style panel changes the selected shape fill');
+{
+  const id = (await m()).shapes[0].id;
+  const r = await screenOf(id);
+  await page.mouse.click(r.c.x, r.c.y);
+  await page.waitForTimeout(120);
+  await page.evaluate(() => { const i = document.querySelector('#dw-fill'); i.value = '#ffcc00'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.waitForTimeout(120);
+  const s = (await m()).shapes.find((x) => x.id === id);
+  check('selected shape fill updated from the panel', s.fill === '#ffcc00', 'fill=' + s.fill);
+}
+
+// === 8. z-order (bring to front) =============================================
+feature('dw-zorder', 'Bring-to-front reorders the shape to the top');
+{
+  const first = (await m()).shapes[0].id;
+  const r = await screenOf(first);
+  await page.mouse.click(r.c.x, r.c.y);
+  await page.click('#dw-front');
+  await page.waitForTimeout(120);
+  const ids = (await m()).shapes.map((x) => x.id);
+  check('shape moved to end of z-order (front)', ids[ids.length - 1] === first, 'last=' + ids[ids.length - 1]);
+}
+
+// === 9. group two shapes =====================================================
+feature('dw-group', 'Grouping two shapes; selecting one selects the group');
+{
+  const mod = await m(); const a = mod.shapes[0].id; const b = mod.shapes[1].id;
+  const ra = await screenOf(a); const rb = await screenOf(b);
+  await page.mouse.click(ra.c.x, ra.c.y);
+  await page.keyboard.down('Shift'); await page.mouse.click(rb.c.x, rb.c.y); await page.keyboard.up('Shift');
+  await page.click('#dw-group');
+  await page.waitForTimeout(120);
+  const sa = (await m()).shapes.find((x) => x.id === a); const sb = (await m()).shapes.find((x) => x.id === b);
+  check('both shapes share a groupId', !!sa.groupId && sa.groupId === sb.groupId, 'g=' + sa.groupId);
+  const ra2 = await screenOf(a);
+  await page.mouse.click(ra2.c.x, ra2.c.y);
+  await page.waitForTimeout(80);
+  const selN = await page.evaluate(() => window.__dw.sel().length);
+  check('clicking one grouped shape selects the whole group', selN === 2, 'selected=' + selN);
+}
+
+// === 10. alignment guide appears mid-drag ====================================
+feature('dw-guide', 'Dragging a shape near another shows an alignment guide');
+{
+  const mod = await m();
+  const a = mod.shapes[2].id; const b = mod.shapes[0].id;
+  const ra = await screenOf(a); const rb = await screenOf(b);
+  await page.mouse.move(ra.c.x, ra.c.y);
+  await page.mouse.down();
+  // drag a's center toward b's center-x so a vertical guide snaps
+  await page.mouse.move(rb.c.x, ra.c.y + 30, { steps: 12 });
+  const guide = await page.evaluate(() => !!document.querySelector('.diagram-container svg line.dw-guide'));
+  check('a magenta alignment guide is shown mid-drag', guide, '');
+  await page.mouse.up();
+  await page.waitForTimeout(80);
+  const gone = await page.evaluate(() => !document.querySelector('.diagram-container svg line.dw-guide'));
+  check('the guide clears after drop', gone, '');
+  await page.locator('.dw-wrap').screenshot({ path: path.join(shotDir, 'dw-phase2.png') });
+  current.shot = path.join(shotDir, 'dw-phase2.png');
 }
 
 feature('dw-noerror', 'No uncaught page errors');
