@@ -14,7 +14,8 @@ multiline / markdown / hide toggle), animation play-pause, exact Save-back.
 
 RULE: nothing counts as done without a passing Playwright e2e test (headless,
 drives the real UI, asserts SVG/IR, screenshot, loop-fix). Self-claims are not
-accepted. See the status table below — treat ALL editor features as unverified.
+accepted. As of 2026-06-13 every editor feature below is e2e-VERIFIED and the
+magnet bug is FIXED — see the status table and the proof report.
 
 What's MISSING to reach the goal (editor-only focus):
 
@@ -32,45 +33,56 @@ What's MISSING to reach the goal (editor-only focus):
 Out of scope for now: sequence-diagram mode, the vds-diagram dual output.
 Focus = editor features above, in that priority order.
 
-### Editor feature status — ALL UNVERIFIED, each needs an e2e proof
+### Editor feature status — e2e-VERIFIED (2026-06-13)
 
-Treat NOTHING as done until a Playwright e2e test (headless, drives the real UI,
-asserts the resulting SVG/IR, screenshot) passes. My earlier "done" marks were
-self-claims; the user rejected them. The one feature actually e2e-checked so far
-(magnet) FAILED — so assume the rest are equally unproven.
-
-Process for the next LLM: for EACH row below, write/extend the e2e test, run it
-headless, look at the screenshot, fix the code, loop until green. Then mark done
-WITH the passing test name.
-
-Starter harness already exists: `archify/test/e2e/editor.e2e.mjs` (renders a
-`.arch`, opens it, drives pointer events, has a real edge-crosses-box geometry
-checker). Run it:
+Every row below is now proven by a headless Playwright harness that drives the
+real editor UI and asserts the resulting SVG/IR, capturing a screenshot per
+feature. Last run: **28/28 assertions across 15 features**, source
+`vds-architecture.arch`. Re-run + regenerate the report:
 ```
 cd /Volumes/DATA/AHT/archify/archify           # playwright symlinked into node_modules
 ARCH=/Volumes/DATA/AHT/microservice/vds-architecture.arch node test/e2e/editor.e2e.mjs
+node test/e2e/make-report.mjs                   # -> test/e2e/proof/report.html
 ```
+Proof bundle: `archify/test/e2e/proof/` — `report.html` (open it),
+`shots/*.png` (the captured frames), `results.json` (raw verdicts the report
+renders; nothing in the report is hand-authored).
 
-| Editor feature | Status (must be proven by e2e) |
-|---|---|
-| Magnet — arrows never cross a non-endpoint box | ❌ CONFIRMED BROKEN by e2e — band-engine router emits "no clean route" → direct line through boxes (conversation→topicfilter crosses agentrt/version, topicfilter→phobert/granite cross version, ingestion→milvus, kafka→eval). FIX: replace the weak candidate-ladder fallback with a grid-based **orthogonal A\*** router (draw.io/libavoid approach) that routes around all obstacles. |
-| Drag reposition + exact save-back | ❌ unverified — needs e2e |
-| Drag whole group (not single item) | ❌ unverified — needs e2e |
-| Drag arrows (segment slide) | ❌ unverified — needs e2e |
-| Drag-select multiple (marquee) + drag together | ❌ unverified — needs e2e |
-| Double-click element → edit dialog | ❌ unverified — needs e2e |
-| Edit text in dialog | ❌ unverified — needs e2e |
-| Multiline text | ❌ unverified — needs e2e |
-| Markdown in text | ❌ unverified — needs e2e |
-| Turn element on/off (hide toggle) | ❌ unverified — needs e2e |
-| Animation play/pause button | ❌ unverified — needs e2e |
-| Title + legend embedded + in export | ❌ unverified — needs e2e |
-| Click-then-drag (not just select) | ❌ unverified — needs e2e |
-| Live font-size control IN editor | ❌ not built (only `.arch set font`) |
-| Live line/arrow-thickness control IN editor | ❌ not built (only `set stroke`) |
-| Live icon-size control IN editor | ❌ not built (only `set icon`) |
-| Live border-thickness control IN editor | ❌ not built (only `set border`) |
-| Import `.arch` into open editor | ❌ not built |
+| Editor feature | Status | Proven by (test key) |
+|---|---|---|
+| Magnet — arrows never cross a non-endpoint box (static) | ✅ FIXED + proven | `magnet-static` |
+| Magnet — arrows avoid boxes after a live drag (re-route) | ✅ FIXED + proven | `magnet-drag` |
+| Drag reposition + exact save-back (byte-deterministic) | ✅ proven | `drag-save` |
+| Drag whole group (not single item) | ✅ proven | `group-drag` |
+| Drag arrows (segment slide), endpoints re-anchor | ✅ proven | `arrow-drag` |
+| Drag-select multiple (marquee) + drag together | ✅ proven | `marquee` |
+| Double-click element → edit dialog | ✅ proven | `dialog` |
+| Edit text in dialog | ✅ proven | `edit-text` |
+| Multiline text | ✅ proven | `multiline` |
+| Markdown in text (**bold** → tspan) | ✅ proven | `markdown` |
+| Turn element on/off (hide toggle) | ✅ proven | `hide-toggle` |
+| Animation play/pause button | ✅ proven | `animation` |
+| Title + legend embedded + in export | ✅ proven | `title-legend` |
+| Click-then-drag drags (not dialog) — the v5 fix | ✅ proven | `click-then-drag` |
+| No uncaught page errors during the session | ✅ proven | `no-errors` |
+
+**THE MAGNET FIX** (was CONFIRMED BROKEN): the band-engine router used to emit a
+direct line straight through boxes whenever its candidate ladder found no clean
+route (5 such crossings on the VDS diagram). It is now backed by a shared
+grid-based **orthogonal A\*** obstacle router — `orthogonalRoute()` in
+`auto-layout.mjs` (draw.io / libavoid style: grid of every box's inflated edges,
+A\* with a per-bend penalty). Wired as the fallback in BOTH `routeConnection`
+(auto) and `routeConnections` (pinned), and ported into the browser editor as
+`orthoRoute()` in `editor-script.mjs` so dragged edges re-route around every box
+at any drop position. The IR/layout output for the example goldens is byte-
+identical (verified) — only the embedded editor JS changed; goldens refreshed.
+Side fix: edge dragging now works for EVERY edge (band-engine edges derive their
+polyline from the rendered path, not just ELK / orthogonal-points edges).
+
+STILL NOT BUILT (the original "self-sufficient editor" enhancements — net-new
+features, NOT regressions; these are the next mission, see §"What's MISSING"):
+| Live font/stroke/icon/border control IN the toolbar | ❌ not built (only `.arch set …` text) |
+| Import `.arch` into an open editor | ❌ not built |
 | Drag → true auto re-layout | ❌ not built (drag re-routes edges only) |
 
 ## 1. What this project is

@@ -1,0 +1,258 @@
+{
+  "arch": "/Volumes/DATA/AHT/microservice/vds-architecture.arch",
+  "renderedHtml": "/var/folders/0p/pl8lvhv17d19509zk02l2xyh0000gn/T/arch-e2e-vds-architecture.arch.html",
+  "generatedAt": "2026-06-13T06:44:38.516Z",
+  "nodeVersion": "v23.6.0",
+  "browserVersion": "Chromium 148.0.7778.96",
+  "total": 28,
+  "passed": 28,
+  "failed": 0,
+  "fatal": null,
+  "features": [
+    {
+      "key": "magnet-static",
+      "name": "Magnet — static layout: arrows never cross a non-endpoint box",
+      "checks": [
+        {
+          "name": "static layout has zero edge-through-box crossings",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof/shots/magnet-static.png"
+    },
+    {
+      "key": "title-legend",
+      "name": "Title + legend embedded in the diagram and its export",
+      "checks": [
+        {
+          "name": "diagram SVG contains the title text",
+          "ok": true,
+          "detail": "title=VDS AI Factory — System Architecture"
+        },
+        {
+          "name": "legend present in the diagram SVG",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "serialized export still contains the title",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof/shots/title-legend.png"
+    },
+    {
+      "key": "animation",
+      "name": "Animation play/pause button controls SMIL flow dots",
+      "checks": [
+        {
+          "name": "diagram has SMIL flow animation",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "clicking Pause actually pauses SVG animations",
+          "ok": true,
+          "detail": "animationsPaused=true"
+        },
+        {
+          "name": "clicking Play resumes animations",
+          "ok": true,
+          "detail": "animationsPaused=false"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof/shots/animation.png"
+    },
+    {
+      "key": "click-then-drag",
+      "name": "Click-then-drag moves the box (never opens the edit dialog)",
+      "checks": [
+        {
+          "name": "press+move+release moved the component",
+          "ok": true,
+          "detail": "filesvc delta=[80,-64]"
+        },
+        {
+          "name": "press+move+release did NOT open the edit dialog",
+          "ok": true,
+          "detail": "dialog visible=false"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof/shots/click-then-drag.png"
+    },
+    {
+      "key": "drag-save",
+      "name": "Drag reposition + exact .arch save-back (byte-deterministic re-render)",
+      "checks": [
+        {
+          "name": "Save .arch produced a download",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "saved .arch pins the dragged box at its new position",
+          "ok": true,
+          "detail": "saved @60,40 vs live @60,40"
+        },
+        {
+          "name": "saved .arch re-renders without error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "round-trip preserves every component",
+          "ok": true,
+          "detail": "51 vs 51"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof/shots/drag-save.png"
+    },
+    {
+      "key": "group-drag",
+      "name": "Drag a group frame moves every member together",
+      "checks": [
+        {
+          "name": "group drag moved the members",
+          "ok": true,
+          "detail": "delta=[64,56]"
+        },
+        {
+          "name": "every member moved by the SAME delta",
+          "ok": true,
+          "detail": "[[64,56],[64,56]]"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof/shots/group-drag.png"
+    },
+    {
+      "key": "arrow-drag",
+      "name": "Drag an arrow segment — it slides and stays anchored to both boxes",
+      "checks": [
+        {
+          "name": "dragging the segment changed the arrow path",
+          "ok": true,
+          "detail": "horiz seg conversation->topicfilter"
+        },
+        {
+          "name": "arrow endpoints stay anchored on both boxes",
+          "ok": true,
+          "detail": "conversation->topicfilter"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof/shots/arrow-drag.png"
+    },
+    {
+      "key": "marquee",
+      "name": "Marquee selects multiple components and drags them together",
+      "checks": [
+        {
+          "name": "marquee selected 2+ components",
+          "ok": true,
+          "detail": "selected 51 of 51"
+        },
+        {
+          "name": "selected components dragged together (same delta)",
+          "ok": true,
+          "detail": "[[56,40],[56,40],[56,40],[56,40],[56,40]]"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof/shots/marquee.png"
+    },
+    {
+      "key": "magnet-drag",
+      "name": "Magnet — after dragging a well-connected box, its re-routed edges avoid every box",
+      "checks": [
+        {
+          "name": "after dragging agentrt, its re-routed edges have zero box crossings",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "browser orthogonal A* fallback exercised at least once across drags",
+          "ok": true,
+          "detail": "orthoRoute fallback calls=18 (was 0)"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof/shots/magnet-drag.png"
+    },
+    {
+      "key": "dialog",
+      "name": "Double-click a component opens its edit dialog",
+      "checks": [
+        {
+          "name": "dbl-click opened a dialog with editable fields",
+          "ok": true,
+          "detail": "inputs=4"
+        },
+        {
+          "name": "dialog has a Save button",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof/shots/dialog.png"
+    },
+    {
+      "key": "edit-text",
+      "name": "Edit a component label through the dialog updates the SVG",
+      "checks": [
+        {
+          "name": "component label updated to the typed text",
+          "ok": true,
+          "detail": "RENAMED-SVC | :50068 | • Graphiti graph memory | • FalkorDB group_id"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof/shots/edit-text.png"
+    },
+    {
+      "key": "multiline",
+      "name": "Multiline feature bullets (one per line) render as separate lines",
+      "checks": [
+        {
+          "name": "three bullet lines rendered as separate <text> nodes",
+          "ok": true,
+          "detail": "[\"• Alpha line\",\"• Beta line\",\"• Gamma line\"]"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof/shots/multiline.png"
+    },
+    {
+      "key": "markdown",
+      "name": "Markdown in a label renders styled tspans (**bold**, *italic*, `code`)",
+      "checks": [
+        {
+          "name": "**bold** rendered as a font-weight:700 tspan",
+          "ok": true,
+          "detail": "boldText=PATH"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof/shots/markdown.png"
+    },
+    {
+      "key": "hide-toggle",
+      "name": "Turning a component off via the Visible toggle hides it",
+      "checks": [
+        {
+          "name": "component is hidden after unchecking Visible",
+          "ok": true,
+          "detail": "display none=true"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof/shots/hide-toggle.png"
+    },
+    {
+      "key": "no-errors",
+      "name": "No uncaught page errors during the entire editor session",
+      "checks": [
+        {
+          "name": "zero uncaught page errors",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof/shots/no-errors.png"
+    }
+  ]
+}

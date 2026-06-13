@@ -172,6 +172,136 @@ export function editorBlock(arch) {
           if (side === 'top') return [r.cx, r.y];
           return [r.cx, r.y + r.h];
         }
+        // Grid-based orthogonal A* obstacle router — the same magnet fallback
+        // the CLI uses (auto-layout.mjs orthogonalRoute), ported to the browser
+        // so a dragged box's edges route AROUND every box, never through one,
+        // at any drop position the candidate ladder can't solve.
+        function orthoRoute(a, b, skipA, skipB) {
+          var m = 10, bend = 14;
+          var obstacles = [], xs = [], ys = [], xseen = {}, yseen = {};
+          function addX(v) { if (!(v in xseen)) { xseen[v] = 1; xs.push(v); } }
+          function addY(v) { if (!(v in yseen)) { yseen[v] = 1; ys.push(v); } }
+          for (var i = 0; i < ir.components.length; i += 1) {
+            var c = ir.components[i], r = rectOf(c);
+            var x1 = r.x - m, y1 = r.y - m, x2 = r.x + r.w + m, y2 = r.y + r.h + m;
+            if (c.id !== skipA && c.id !== skipB) obstacles.push({ x1: x1, y1: y1, x2: x2, y2: y2 });
+            addX(x1); addX(x2); addX(r.x + r.w / 2);
+            addY(y1); addY(y2); addY(r.y + r.h / 2);
+          }
+          xs.sort(function (p, q) { return p - q; });
+          ys.sort(function (p, q) { return p - q; });
+          var nx = xs.length, ny = ys.length, xPos = {}, yPos = {};
+          for (var i = 0; i < nx; i += 1) xPos[xs[i]] = i;
+          for (var i = 0; i < ny; i += 1) yPos[ys[i]] = i;
+          function segBlocked(ax, ay, bx, by) {
+            for (var k = 0; k < obstacles.length; k += 1) {
+              var o = obstacles[k];
+              if (ax === bx) {
+                if (ax <= o.x1 || ax >= o.x2) continue;
+                var lo = ay < by ? ay : by, hi = ay < by ? by : ay;
+                if (lo < o.y2 && hi > o.y1) return true;
+              } else {
+                if (ay <= o.y1 || ay >= o.y2) continue;
+                var lo2 = ax < bx ? ax : bx, hi2 = ax < bx ? bx : ax;
+                if (lo2 < o.x2 && hi2 > o.x1) return true;
+              }
+            }
+            return false;
+          }
+          function ptInside(x, y) {
+            for (var k = 0; k < obstacles.length; k += 1) {
+              var o = obstacles[k];
+              if (x > o.x1 && x < o.x2 && y > o.y1 && y < o.y2) return true;
+            }
+            return false;
+          }
+          function onGrid(s) { return (s[0] in xPos) && (s[1] in yPos) && !ptInside(s[0], s[1]); }
+          var starts = [[a.x + a.w + m, a.cy, a.x + a.w, a.cy, 0], [a.x - m, a.cy, a.x, a.cy, 0],
+            [a.cx, a.y - m, a.cx, a.y, 1], [a.cx, a.y + a.h + m, a.cx, a.y + a.h, 1]].filter(onGrid);
+          var goals = [[b.x + b.w + m, b.cy, b.x + b.w, b.cy, 0], [b.x - m, b.cy, b.x, b.cy, 0],
+            [b.cx, b.y - m, b.cx, b.y, 1], [b.cx, b.y + b.h + m, b.cx, b.y + b.h, 1]].filter(onGrid);
+          if (!starts.length || !goals.length) return null;
+          var goalAnchor = {}, goalPts = [];
+          for (var i = 0; i < goals.length; i += 1) {
+            goalAnchor[xPos[goals[i][0]] + ',' + yPos[goals[i][1]]] = [goals[i][2], goals[i][3]];
+            goalPts.push([goals[i][0], goals[i][1]]);
+          }
+          function H(x, y) {
+            var best = Infinity;
+            for (var i = 0; i < goalPts.length; i += 1) {
+              var d = Math.abs(x - goalPts[i][0]) + Math.abs(y - goalPts[i][1]);
+              if (d < best) best = d;
+            }
+            return best;
+          }
+          function sid(ix, iy, d) { return (iy * nx + ix) * 2 + d; }
+          var gScore = {}, came = {}, heap = [];
+          function hpush(e) {
+            heap.push(e); var i = heap.length - 1;
+            while (i > 0) { var p = (i - 1) >> 1; if (heap[p].f <= heap[i].f) break; var t = heap[p]; heap[p] = heap[i]; heap[i] = t; i = p; }
+          }
+          function hpop() {
+            var top = heap[0], last = heap.pop();
+            if (heap.length) { heap[0] = last; var i = 0, n = heap.length;
+              for (;;) { var l = 2 * i + 1, r = l + 1, s = i;
+                if (l < n && heap[l].f < heap[s].f) s = l;
+                if (r < n && heap[r].f < heap[s].f) s = r;
+                if (s === i) break; var t = heap[s]; heap[s] = heap[i]; heap[i] = t; i = s; } }
+            return top;
+          }
+          for (var i = 0; i < starts.length; i += 1) {
+            var s = starts[i], six = xPos[s[0]], siy = yPos[s[1]], sd = s[4], sidv = sid(six, siy, sd);
+            gScore[sidv] = 0; came[sidv] = { px: -1, anchor: [s[2], s[3]] };
+            hpush({ id: sidv, f: H(s[0], s[1]), g: 0, ix: six, iy: siy, d: sd });
+          }
+          var end = null;
+          while (heap.length) {
+            var cur = hpop(), cid = sid(cur.ix, cur.iy, cur.d);
+            if (cur.g > (cid in gScore ? gScore[cid] : Infinity)) continue;
+            if ((cur.ix + ',' + cur.iy) in goalAnchor) { end = cur; break; }
+            var x0 = xs[cur.ix], y0 = ys[cur.iy];
+            var moves = [[cur.ix + 1, cur.iy, 0], [cur.ix - 1, cur.iy, 0], [cur.ix, cur.iy + 1, 1], [cur.ix, cur.iy - 1, 1]];
+            for (var mi = 0; mi < 4; mi += 1) {
+              var nix = moves[mi][0], niy = moves[mi][1], nd = moves[mi][2];
+              if (nix < 0 || nix >= nx || niy < 0 || niy >= ny) continue;
+              var nxx = xs[nix], nyy = ys[niy];
+              if (segBlocked(x0, y0, nxx, nyy)) continue;
+              var step = Math.abs(nxx - x0) + Math.abs(nyy - y0); if (step === 0) continue;
+              var ng = cur.g + step + (nd !== cur.d ? bend : 0), nid = sid(nix, niy, nd);
+              if (ng < (nid in gScore ? gScore[nid] : Infinity)) {
+                gScore[nid] = ng; came[nid] = { px: cur.ix, py: cur.iy, pd: cur.d };
+                hpush({ id: nid, f: ng + H(nxx, nyy), g: ng, ix: nix, iy: niy, d: nd });
+              }
+            }
+          }
+          if (!end) return null;
+          var grid = [], walk = { ix: end.ix, iy: end.iy, d: end.d }, startAnchor = null;
+          for (;;) {
+            grid.push([xs[walk.ix], ys[walk.iy]]);
+            var c = came[sid(walk.ix, walk.iy, walk.d)];
+            if (!c || c.px === -1) { if (c) startAnchor = c.anchor; break; }
+            walk = { ix: c.px, iy: c.py, d: c.pd };
+          }
+          grid.reverse();
+          var poly = [];
+          if (startAnchor) poly.push(startAnchor);
+          for (var i = 0; i < grid.length; i += 1) poly.push(grid[i]);
+          poly.push(goalAnchor[end.ix + ',' + end.iy]);
+          var ded = [poly[0]];
+          for (var i = 1; i < poly.length; i += 1) {
+            var lastp = ded[ded.length - 1];
+            if (Math.abs(poly[i][0] - lastp[0]) > 0.01 || Math.abs(poly[i][1] - lastp[1]) > 0.01) ded.push(poly[i]);
+          }
+          var clean = [ded[0]];
+          for (var i = 1; i < ded.length - 1; i += 1) {
+            var A = clean[clean.length - 1], B = ded[i], C = ded[i + 1];
+            var col = (A[0] === B[0] && B[0] === C[0]) || (A[1] === B[1] && B[1] === C[1]);
+            if (!col) clean.push(B);
+          }
+          clean.push(ded[ded.length - 1]);
+          try { window.__archOrthoCount = (window.__archOrthoCount || 0) + 1; } catch (e) {}
+          return clean;
+        }
         function route(a, b, fromId, toId) {
           var cands = [];
           var vxs = [(a.x + a.w + b.x) / 2, (b.x + b.w + a.x) / 2,
@@ -219,7 +349,10 @@ export function editorBlock(arch) {
           for (var i = 0; i < measured.length; i += 1) {
             if (!collides(measured[i].pts, fromId, toId)) return measured[i].pts;
           }
-          return measured[0].pts; // everything blocked — shortest anyway
+          // Ladder exhausted — grid-based orthogonal A* finds an avoiding route.
+          var ortho = orthoRoute(a, b, fromId, toId);
+          if (ortho && ortho.length >= 2) return ortho;
+          return measured[0].pts; // genuinely boxed in — shortest anyway
         }
 
         function drawConn(i, pts) {
@@ -364,7 +497,17 @@ export function editorBlock(arch) {
           var h = pds.hit;
           if (h.kind === 'edge') {
             var conn = ir.connections[h.ci];
-            var pts = normalize((conn.points || []).map(function (q) { return [q[0], q[1]]; }));
+            var raw = conn.points;
+            if (!raw || raw.length < 2) {
+              // Band-engine edges carry via/sides, not an explicit polyline, so
+              // derive the points from the rendered path. Keeps EVERY edge
+              // draggable, not just the ELK / orthogonal-fallback ones.
+              var el0 = svg.querySelector('path[data-conn="' + h.ci + '"]');
+              var nums = (el0 && el0.getAttribute('d') || '').match(/-?\d+(?:\.\d+)?/g);
+              raw = [];
+              if (nums) for (var qi = 0; qi + 1 < nums.length; qi += 2) raw.push([+nums[qi], +nums[qi + 1]]);
+            }
+            var pts = normalize(raw.map(function (q) { return [q[0], q[1]]; }));
             if (pts.length < 2) return false;
             if (pts.length === 2) {
               var mx = (pts[0][0] + pts[1][0]) / 2, my = (pts[0][1] + pts[1][1]) / 2;
