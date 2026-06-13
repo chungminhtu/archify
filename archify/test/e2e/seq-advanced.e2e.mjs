@@ -162,9 +162,15 @@ feature('element-drag', 'Dragging a message reorders it in the source (every ele
   });
   await page.mouse.move(box.fromX, box.fromY);
   await page.mouse.down();
-  await page.mouse.move(box.fromX, box.toY, { steps: 14 });
+  await page.mouse.move(box.fromX, box.fromY + (box.toY - box.fromY) / 2, { steps: 8 });
+  // mid-drag: a blue drop-position indicator line must be visible (live feedback)
+  const indicatorShown = await page.evaluate(() => !!document.querySelector('.diagram-container svg line[stroke="#3b82f6"]'));
+  check('a drop-position indicator is shown mid-drag', indicatorShown, '');
+  await page.mouse.move(box.fromX, box.toY, { steps: 8 });
   await page.mouse.up();
   await page.waitForTimeout(300);
+  const indicatorGone = await page.evaluate(() => !document.querySelector('.diagram-container svg line[stroke="#3b82f6"]'));
+  check('the indicator is cleared after drop', indicatorGone, '');
   const after = await msgLines();
   check('dragging a message rewrote the source order', JSON.stringify(before) !== JSON.stringify(after),
     'first="' + box.first + '" before[0]=' + before[0] + ' after[0]=' + after[0]);
