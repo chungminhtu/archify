@@ -1,0 +1,52 @@
+arch "Archify — Magnet Router + E2E Proof Pipeline" "orthogonal A* obstacle routing · in-browser editor · 28/28 Playwright proof"
+set theme light
+set animate on
+set aspect 1.7
+
+group "SOURCE" {
+  external archfile ".arch DSL" ("text source") [components + connections | set font/stroke/icon | optional @ x,y pins] {icon: markdown}
+}
+
+group "RENDER ENGINE — node" {
+  backend render "render-architecture" (".mjs entry") [SVG draw + title band | markdown to tspan | size knobs] {icon: nodedotjs}
+  backend elk "elk-adapter" ("scored matrix") [RIGHT / DOWN / wrapped | partitioned + heuristic | shortest-edge wins]
+  backend band "auto-layout" ("band engine") [groups to bands | layer + pack | candidate-ladder router]
+  backend ortho "orthogonalRoute" ("A* obstacle router") [grid of inflated box edges | A* + per-bend penalty | routes around every box]
+  backend dsl "arch-dsl" ("parse / serialize") [lossless inverses | by-id round-trip]
+}
+
+group "OUTPUT" {
+  frontend html "diagram.html" ("self-contained") [inline SVG + CSS | embedded editor JS | no CDN or network] {icon: html5}
+}
+
+group "IN-BROWSER EDITOR" {
+  frontend pointer "pointer model" ("Excalidraw port") [10px drag threshold | dblclick at pointerup | directional marquee]
+  frontend route "route / orthoRoute" ("live re-route") [drag re-routes edges | A* magnet in browser | every edge draggable]
+  frontend dialog "edit dialog" ("double-click") [title / sublabel / bullets | markdown + multiline | visible toggle]
+  frontend save "Save .arch" ("serialize back") [every pos + polyline pinned | byte-deterministic]
+}
+
+group "E2E PROOF — node + chromium" {
+  backend e2e "editor.e2e.mjs" ("Playwright harness") [drives real UI | asserts SVG / IR | screenshot per feature] {icon: playwright}
+  database results "results.json" ("raw verdicts") [28 / 28 across 15 | pass/fail + detail]
+  backend report "make-report.mjs" ("report builder") [reads results.json | references screenshots]
+  frontend proof "report.html" ("28/28 proof") [feature cards | handoff table] {icon: html5}
+}
+
+archfile --> render : load
+render --> elk : try layout
+elk ==> band : heuristic wins
+band -.-> ortho : ladder fails
+ortho ==> band : clean route
+render --> dsl : serialize
+render ==> html : emit
+html --> pointer : Edit mode
+pointer --> route : drag
+route -.-> ortho : same A* (ported)
+pointer --> dialog : dblclick
+dialog --> save : apply
+save ~~> archfile : round-trip (exact)
+e2e --> html : open + drive
+e2e ==> results : write
+report --> results : read
+report ==> proof : generate

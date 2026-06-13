@@ -1,0 +1,2321 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="generator" content="archify 2.6.0">
+  <title>Archify — Magnet Router + E2E Proof Pipeline Diagram</title>
+  <script>
+    // Resolve the theme before first paint so light-preference users don't
+    // see a dark flash. The toolbar script below re-applies with UI state.
+    (function () {
+      try {
+        var theme = null;
+        try {
+          var param = new URLSearchParams(window.location.search).get('theme');
+          if (param === 'light' || param === 'dark') theme = param;
+        } catch (_) {}
+        if (!theme) {
+          try { theme = localStorage.getItem('archify-theme'); } catch (_) {}
+        }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = 'light';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (_) {}
+    })();
+  </script>
+  <!-- Async font load: a blackholed network must not block first paint.
+       The body font stack falls back to system monospace until it lands. -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  </noscript>
+  <style>
+    /* ==========================================================
+       THEME VARIABLES — switch by toggling [data-theme] on <html>
+       ========================================================== */
+    :root,
+    [data-theme="dark"] {
+      --bg: #020617;
+      --grid: #1e293b;
+      --text: #ffffff;
+      --text-muted: #94a3b8;
+      --text-dim: #475569;
+      /* UI chrome (menu hints, footer) needs more contrast than SVG .t-dim accents */
+      --text-faint: #7d8da1;
+
+      --panel: rgba(15, 23, 42, 0.5);
+      --panel-border: #1e293b;
+      --lane-fill: rgba(15, 23, 42, 0.22);
+      --lane-stroke: #334155;
+
+      --arrow: #64748b;
+      --arrow-emphasis: #34d399;
+
+      /* Opaque mask color used behind semi-transparent component fills
+         so the arrows drawn underneath are properly hidden. */
+      --mask: #0f172a;
+
+      --frontend-fill:    rgba(8, 51, 68, 0.4);
+      --frontend-stroke:  #22d3ee;
+      --backend-fill:     rgba(6, 78, 59, 0.4);
+      --backend-stroke:   #34d399;
+      --database-fill:    rgba(76, 29, 149, 0.4);
+      --database-stroke:  #a78bfa;
+      --cloud-fill:       rgba(120, 53, 15, 0.3);
+      --cloud-stroke:     #fbbf24;
+      --security-fill:    rgba(136, 19, 55, 0.4);
+      --security-stroke:  #fb7185;
+      --messagebus-fill:  rgba(251, 146, 60, 0.3);
+      --messagebus-stroke:#fb923c;
+      --external-fill:    rgba(30, 41, 59, 0.5);
+      --external-stroke:  #94a3b8;
+
+      --toolbar-bg:       rgba(15, 23, 42, 0.8);
+      --toolbar-border:   #334155;
+      --toolbar-text:     #e2e8f0;
+      --toolbar-hover:    rgba(15, 23, 42, 0.95);
+      --toolbar-menu-bg:  #0f172a;
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --grid: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --text-dim: #94a3b8;
+      --text-faint: #64748b;
+
+      --panel: #ffffff;
+      --panel-border: #e2e8f0;
+      --lane-fill: rgba(248, 250, 252, 0.65);
+      --lane-stroke: #cbd5e1;
+
+      --arrow: #94a3b8;
+      --arrow-emphasis: #059669;
+
+      --mask: #ffffff;
+
+      --frontend-fill:    rgba(34, 211, 238, 0.15);
+      --frontend-stroke:  #0891b2;
+      --backend-fill:     rgba(52, 211, 153, 0.18);
+      --backend-stroke:   #059669;
+      --database-fill:    rgba(167, 139, 250, 0.2);
+      --database-stroke:  #7c3aed;
+      --cloud-fill:       rgba(251, 191, 36, 0.18);
+      --cloud-stroke:     #d97706;
+      --security-fill:    rgba(251, 113, 133, 0.15);
+      --security-stroke:  #e11d48;
+      --messagebus-fill:  rgba(251, 146, 60, 0.15);
+      --messagebus-stroke:#ea580c;
+      --external-fill:    rgba(148, 163, 184, 0.18);
+      --external-stroke:  #64748b;
+
+      --toolbar-bg:       rgba(255, 255, 255, 0.92);
+      --toolbar-border:   #cbd5e1;
+      --toolbar-text:     #334155;
+      --toolbar-hover:    #ffffff;
+      --toolbar-menu-bg:  #ffffff;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'Noto Sans Mono CJK SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', monospace;
+      background: var(--bg);
+      min-height: 100vh;
+      padding: 2rem;
+      color: var(--text);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    .header { margin-bottom: 2rem; }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .pulse-dot {
+      width: 12px;
+      height: 12px;
+      background: var(--frontend-stroke);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      margin-left: 1.75rem;
+    }
+
+    .diagram-container {
+      background: var(--panel);
+      border-radius: 1rem;
+      border: 1px solid var(--panel-border);
+      padding: 1.5rem;
+      overflow-x: auto;
+    }
+
+    svg {
+      width: 100%;
+      min-width: min(900px, 100%);
+      display: block;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+
+    .card {
+      background: var(--panel);
+      border-radius: 0.75rem;
+      border: 1px solid var(--panel-border);
+      padding: 1.25rem;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .card-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .card-dot.cyan     { background: var(--frontend-stroke); }
+    .card-dot.emerald  { background: var(--backend-stroke); }
+    .card-dot.violet   { background: var(--database-stroke); }
+    .card-dot.amber    { background: var(--cloud-stroke); }
+    .card-dot.rose     { background: var(--security-stroke); }
+    .card-dot.orange   { background: var(--messagebus-stroke); }
+    .card-dot.slate    { background: var(--external-stroke); }
+
+    .card h3 { font-size: 0.875rem; font-weight: 600; color: var(--text); }
+
+    .card ul {
+      list-style: none;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    .card li { margin-bottom: 0.375rem; }
+
+    .footer {
+      text-align: center;
+      margin-top: 1.5rem;
+      color: var(--text-faint);
+      font-size: 0.75rem;
+    }
+
+    /* ==========================================================
+       Print stylesheet — hide interactive controls, force light,
+       drop the grid so the diagram doesn't waste ink, use landscape
+       so wide diagrams fit, pack summary cards into 2 columns to
+       avoid an orphan card on a trailing page.
+       ========================================================== */
+    @page { size: landscape; margin: 1.5cm; }
+
+    @media print {
+      /* Force the FULL light palette — including component fills/strokes and
+         lane/arrow colors — so printing from dark theme doesn't put neon
+         strokes and translucent dark fills on white paper. */
+      :root, [data-theme="dark"], [data-theme="light"] {
+        --bg: #ffffff;
+        --grid: transparent;
+        --panel: #ffffff;
+        --panel-border: #e2e8f0;
+        --text: #0f172a;
+        --text-muted: #475569;
+        --text-dim: #94a3b8;
+        --text-faint: #64748b;
+        --mask: #ffffff;
+        --lane-fill: rgba(248, 250, 252, 0.65);
+        --lane-stroke: #cbd5e1;
+        --arrow: #94a3b8;
+        --arrow-emphasis: #059669;
+        --frontend-fill:    rgba(34, 211, 238, 0.15);
+        --frontend-stroke:  #0891b2;
+        --backend-fill:     rgba(52, 211, 153, 0.18);
+        --backend-stroke:   #059669;
+        --database-fill:    rgba(167, 139, 250, 0.2);
+        --database-stroke:  #7c3aed;
+        --cloud-fill:       rgba(251, 191, 36, 0.18);
+        --cloud-stroke:     #d97706;
+        --security-fill:    rgba(251, 113, 133, 0.15);
+        --security-stroke:  #e11d48;
+        --messagebus-fill:  rgba(251, 146, 60, 0.15);
+        --messagebus-stroke:#ea580c;
+        --external-fill:    rgba(148, 163, 184, 0.18);
+        --external-stroke:  #64748b;
+      }
+      body { background: #ffffff !important; padding: 0; }
+      .container { max-width: none; }
+      .toolbar, .archify-toast, .no-print { display: none !important; }
+      .diagram-container, .card { box-shadow: none; border-color: #e2e8f0; }
+      .cards { grid-template-columns: 1fr 1fr; }
+      /* Ensure elements break sensibly across pages */
+      .card { break-inside: avoid; page-break-inside: avoid; }
+      .diagram-container { break-inside: avoid; page-break-inside: avoid; }
+      h1, .subtitle { color: #0f172a; }
+    }
+
+    /* ==========================================================
+       TOOLBAR (theme toggle + export menu)
+       ========================================================== */
+    .toolbar {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      display: flex;
+      gap: 0.5rem;
+      z-index: 100;
+    }
+    .toolbar button {
+      background: var(--toolbar-bg);
+      color: var(--toolbar-text);
+      border: 1px solid var(--toolbar-border);
+      padding: 0.5rem 0.875rem;
+      border-radius: 0.5rem;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background 0.15s, border-color 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+    }
+    .toolbar button:hover {
+      background: var(--toolbar-hover);
+      border-color: var(--arrow);
+    }
+    .toolbar button:focus-visible {
+      outline: 2px solid var(--frontend-stroke);
+      outline-offset: 2px;
+    }
+    .toolbar .export-wrap { position: relative; }
+    .toolbar .export-menu {
+      position: absolute;
+      top: calc(100% + 0.375rem);
+      right: 0;
+      background: var(--toolbar-menu-bg);
+      border: 1px solid var(--toolbar-border);
+      border-radius: 0.5rem;
+      padding: 0.375rem;
+      min-width: 160px;
+      display: none;
+      flex-direction: column;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+    }
+    .toolbar .export-menu.open { display: flex; }
+    .toolbar .export-menu button {
+      background: transparent;
+      border: 0;
+      justify-content: space-between;
+      width: 100%;
+      text-align: left;
+      padding: 0.5rem 0.75rem;
+    }
+    .toolbar .export-menu button:hover {
+      background: var(--toolbar-hover);
+    }
+    .toolbar .export-menu .hint {
+      color: var(--text-faint);
+      font-size: 0.625rem;
+    }
+    .toolbar .export-menu hr {
+      border: 0;
+      border-top: 1px solid var(--toolbar-border);
+      margin: 0.25rem 0.375rem;
+      opacity: 0.5;
+    }
+
+    /* Toast — brief feedback for actions like "copied" */
+    .archify-toast {
+      position: fixed;
+      top: 1rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: var(--toolbar-menu-bg);
+      color: var(--text);
+      border: 1px solid var(--toolbar-border);
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      font-family: inherit;
+      font-size: 0.75rem;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 200;
+      pointer-events: none;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+    }
+    .archify-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 1rem; }
+      .toolbar {
+        position: static;
+        justify-content: flex-end;
+        margin-bottom: 1rem;
+      }
+      .header { margin-bottom: 1.25rem; }
+      .header-row {
+        gap: 0.75rem;
+        align-items: flex-start;
+      }
+      h1 {
+        font-size: 1.25rem;
+        line-height: 1.25;
+      }
+      .subtitle {
+        margin-left: 0;
+        font-size: 0.8125rem;
+        line-height: 1.55;
+      }
+      .diagram-container {
+        padding: 0.75rem;
+        border-radius: 0.75rem;
+      }
+      .cards {
+        grid-template-columns: 1fr;
+        margin-top: 1rem;
+      }
+    }
+
+    /* ==========================================================
+       SVG SEMANTIC CLASSES — use these instead of inline fill/stroke
+       ========================================================== */
+    .c-grid       { stroke: var(--grid); fill: none; }
+    .c-mask       { fill: var(--mask); stroke: none; }
+
+    .c-frontend   { fill: var(--frontend-fill);   stroke: var(--frontend-stroke); }
+    .c-backend    { fill: var(--backend-fill);    stroke: var(--backend-stroke); }
+    .c-database   { fill: var(--database-fill);   stroke: var(--database-stroke); }
+    .c-cloud      { fill: var(--cloud-fill);      stroke: var(--cloud-stroke); }
+    .c-security   { fill: var(--security-fill);   stroke: var(--security-stroke); }
+    .c-messagebus { fill: var(--messagebus-fill); stroke: var(--messagebus-stroke); }
+    .c-external   { fill: var(--external-fill);   stroke: var(--external-stroke); }
+
+    /* Text helpers */
+    .t-primary { fill: var(--text); }
+    .t-muted   { fill: var(--text-muted); }
+    .t-dim     { fill: var(--text-dim); }
+    .t-frontend   { fill: var(--frontend-stroke); }
+    .t-backend    { fill: var(--backend-stroke); }
+    .t-database   { fill: var(--database-stroke); }
+    .t-cloud      { fill: var(--cloud-stroke); }
+    .t-security   { fill: var(--security-stroke); }
+    .t-messagebus { fill: var(--messagebus-stroke); }
+    .t-external   { fill: var(--external-stroke); }
+
+    /* Arrows */
+    .a-default   { stroke: var(--arrow); fill: none; }
+    .a-emphasis  { stroke: var(--arrow-emphasis); fill: none; }
+    .a-security  { stroke: var(--security-stroke); fill: none; stroke-dasharray: 5,5; }
+    .a-dashed    { stroke: var(--database-stroke); fill: none; stroke-dasharray: 4,4; }
+
+    /* Arrowhead markers reference these */
+    .m-default   { fill: var(--arrow); }
+    .m-emphasis  { fill: var(--arrow-emphasis); }
+    .m-security  { fill: var(--security-stroke); }
+    .m-dashed    { fill: var(--database-stroke); }
+
+    /* Dashed boundary variants */
+    .c-security-group { fill: transparent; stroke: var(--security-stroke); stroke-dasharray: 4,4; }
+    .c-region         { fill: rgba(251, 191, 36, 0.05); stroke: var(--cloud-stroke); stroke-dasharray: 8,4; }
+    .c-lane           { fill: var(--lane-fill); stroke: var(--lane-stroke); stroke-dasharray: 6,6; }
+  </style>
+</head>
+<body>
+  <!-- Toolbar: theme toggle + export menu (present on every generated diagram)
+       Keyboard: T toggles theme, E opens export menu (when no input focused) -->
+  <div class="toolbar" role="toolbar" aria-label="Diagram actions">
+    <button id="btn-theme" type="button"
+            title="Toggle theme (T)"
+            aria-label="Toggle color theme"
+            aria-pressed="false">
+      <span id="theme-icon" aria-hidden="true">&#9790;</span>
+      <span id="theme-label">Dark</span>
+    </button>
+    <div class="export-wrap">
+      <button id="btn-export" type="button"
+              title="Export diagram (E)"
+              aria-label="Export diagram"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="export-menu">
+        Export <span aria-hidden="true">&#9662;</span>
+      </button>
+      <div class="export-menu" id="export-menu" role="menu" aria-label="Export">
+        <button data-action="copy"  type="button" role="menuitem" tabindex="-1">Copy to clipboard <span class="hint">PNG</span></button>
+        <hr role="separator">
+        <button data-format="png"   type="button" role="menuitem" tabindex="-1">Download PNG</button>
+        <button data-format="jpeg"  type="button" role="menuitem" tabindex="-1">Download JPEG</button>
+        <button data-format="webp"  type="button" role="menuitem" tabindex="-1">Download WebP</button>
+        <hr role="separator">
+        <button data-format="svg"   type="button" role="menuitem" tabindex="-1">Download SVG <span class="hint">vector</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-row">
+        <div class="pulse-dot"></div>
+        <h1>Archify — Magnet Router + E2E Proof Pipeline</h1>
+      </div>
+      <p class="subtitle">orthogonal A* obstacle routing · in-browser editor · 28/28 Playwright proof</p>
+    </div>
+
+    <!-- Main Diagram -->
+    <div class="diagram-container">
+      <svg viewBox="0 -60 1190 1174" role="img" aria-label="Archify — Magnet Router + E2E Proof Pipeline — orthogonal A* obstacle routing · in-browser editor · 28/28 Playwright proof (architecture diagram)">
+        <text x="40" y="-34" class="t-primary" font-size="16" font-weight="700">Archify — Magnet Router + E2E Proof Pipeline</text>
+        <text x="40" y="-16" class="t-muted" font-size="9.5">orthogonal A* obstacle routing · in-browser editor · 28/28 Playwright proof</text>
+        <!-- Definitions -->
+        <defs>
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-default" />
+          </marker>
+          <marker id="arrowhead-emphasis" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-emphasis" />
+          </marker>
+          <marker id="arrowhead-security" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-security" />
+          </marker>
+          <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-dashed" />
+          </marker>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" class="c-grid" stroke-width="0.5"/>
+          </pattern>
+        </defs>
+        <symbol id="ai-frontend" viewBox="0 0 12 12"><path d="M1 1.5h10v6.5H1z M4.5 9.5h3V11h-3z"/></symbol>
+        <symbol id="ai-backend" viewBox="0 0 12 12"><path fill-rule="evenodd" d="M5 1h2l.3 1.4 1.2.5 1.2-.8 1.4 1.4-.8 1.2.5 1.2L12 6.2V7l-1.4.3-.5 1.2.8 1.2-1.4 1.4-1.2-.8-1.2.5L7 12H5l-.3-1.4-1.2-.5-1.2.8L.9 9.5l.8-1.2-.5-1.2L0 6.8V6l1.4-.3.5-1.2-.8-1.2L2.5 1.9l1.2.8 1.2-.5L5 1zm1 3.4A1.6 1.6 0 1 0 6 7.6 1.6 1.6 0 0 0 6 4.4z"/></symbol>
+        <symbol id="ai-database" viewBox="0 0 12 12"><path d="M6 .8c2.6 0 4.6.8 4.6 1.9v6.6c0 1.1-2 1.9-4.6 1.9s-4.6-.8-4.6-1.9V2.7C1.4 1.6 3.4.8 6 .8zm4.6 4c-.8.7-2.6 1.1-4.6 1.1S2.2 5.5 1.4 4.8"/></symbol>
+        <symbol id="ai-security" viewBox="0 0 12 12"><path d="M6 .6 10.8 2.5v3.8c0 2.7-2.6 4.5-4.8 5.1C3.8 10.8 1.2 9 1.2 6.3V2.5z"/></symbol>
+        <symbol id="ai-messagebus" viewBox="0 0 12 12"><path d="M.8 3.4h5.4V1.2L10.8 5 6.2 8.8V6.6H.8z M2 9.6h7v1.2H2z"/></symbol>
+        <symbol id="ai-cloud" viewBox="0 0 12 12"><path d="M3.4 9.8a2.6 2.6 0 0 1-.3-5.2 3.2 3.2 0 0 1 6.2-.6 2.4 2.4 0 0 1-.4 4.8z"/></symbol>
+        <symbol id="ai-external" viewBox="0 0 12 12"><path d="M6 1.2a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zM1.4 11c0-2.5 2.1-4 4.6-4s4.6 1.5 4.6 4z"/></symbol>
+        <symbol id="li-markdown" viewBox="0 0 24 24"><path d="M22.27 19.385H1.73A1.73 1.73 0 010 17.655V6.345a1.73 1.73 0 011.73-1.73h20.54A1.73 1.73 0 0124 6.345v11.308a1.73 1.73 0 01-1.73 1.731zM5.769 15.923v-4.5l2.308 2.885 2.307-2.885v4.5h2.308V8.078h-2.308l-2.307 2.885-2.308-2.885H3.46v7.847zM21.232 12h-2.309V8.077h-2.307V12h-2.308l3.461 4.039z"/></symbol>
+        <symbol id="li-nodedotjs" viewBox="0 0 24 24"><path d="M11.998,24c-0.321,0-0.641-0.084-0.922-0.247l-2.936-1.737c-0.438-0.245-0.224-0.332-0.08-0.383 c0.585-0.203,0.703-0.25,1.328-0.604c0.065-0.037,0.151-0.023,0.218,0.017l2.256,1.339c0.082,0.045,0.197,0.045,0.272,0l8.795-5.076 c0.082-0.047,0.134-0.141,0.134-0.238V6.921c0-0.099-0.053-0.192-0.137-0.242l-8.791-5.072c-0.081-0.047-0.189-0.047-0.271,0 L3.075,6.68C2.99,6.729,2.936,6.825,2.936,6.921v10.15c0,0.097,0.054,0.189,0.139,0.235l2.409,1.392 c1.307,0.654,2.108-0.116,2.108-0.89V7.787c0-0.142,0.114-0.253,0.256-0.253h1.115c0.139,0,0.255,0.112,0.255,0.253v10.021 c0,1.745-0.95,2.745-2.604,2.745c-0.508,0-0.909,0-2.026-0.551L2.28,18.675c-0.57-0.329-0.922-0.945-0.922-1.604V6.921 c0-0.659,0.353-1.275,0.922-1.603l8.795-5.082c0.557-0.315,1.296-0.315,1.848,0l8.794,5.082c0.57,0.329,0.924,0.944,0.924,1.603 v10.15c0,0.659-0.354,1.273-0.924,1.604l-8.794,5.078C12.643,23.916,12.324,24,11.998,24z M19.099,13.993 c0-1.9-1.284-2.406-3.987-2.763c-2.731-0.361-3.009-0.548-3.009-1.187c0-0.528,0.235-1.233,2.258-1.233 c1.807,0,2.473,0.389,2.747,1.607c0.024,0.115,0.129,0.199,0.247,0.199h1.141c0.071,0,0.138-0.031,0.186-0.081 c0.048-0.054,0.074-0.123,0.067-0.196c-0.177-2.098-1.571-3.076-4.388-3.076c-2.508,0-4.004,1.058-4.004,2.833 c0,1.925,1.488,2.457,3.895,2.695c2.88,0.282,3.103,0.703,3.103,1.269c0,0.983-0.789,1.402-2.642,1.402 c-2.327,0-2.839-0.584-3.011-1.742c-0.02-0.124-0.126-0.215-0.253-0.215h-1.137c-0.141,0-0.254,0.112-0.254,0.253 c0,1.482,0.806,3.248,4.655,3.248C17.501,17.007,19.099,15.91,19.099,13.993z"/></symbol>
+        <symbol id="li-elk" viewBox="0 0 24 24"><path d="M1.284 0 .038.392C.765 3.308 1.763 4.84 2.9 5.64c1.153.818 2.483.888 3.938.74 1.934-.2 4.117-.836 6.345.095.603.305 1.238.692 1.911 1.206.356-.122.666-.279.975-.392 0 0 .248-.892-.155-2.032-.348-1.001-1.215-2.264-3.404-3.151l-.434 1.358c1.347.557 2.074 1.244 2.445 1.897.055.096.093.183.132.27a7 7 0 0 0-.89-.453c-2.173-1.13-3.913-1.2-5.307-1.374-.742-.087-1.37-.191-1.888-.61C6.05 2.769 5.663 2.029 5.33.74l-1.238.41c.441 1.705 1.03 2.645 1.718 3.211.31.252.642.435.998.566-1.222.074-2.375.058-3.226-.514C2.638 3.743 1.887 2.42 1.284 0m6.925.313c-.07.975.085 1.767.34 2.412.596.083 1.114.095 1.656.2-.418-.522-.79-1.323-.712-2.507Zm9.308 1.175-.843 1.089c.634.626.812 1.375.812 2.01a4.5 4.5 0 0 0-1.014-.774c.558.732.635 2.033.674 2.733l1.199.148s1.362-3.064-.828-5.206m-6.244 6.037C9.919 7.7 9.199 7.3 8.766 8.726c0 0 1.455 2.429 5.331 2.368-.217.992-.116 1.724-.116 2.603 0 2.924-2.09 5.475-6.693 5.475-.86 0-1.787.063-2.723.21C6.218 22.49 9.386 24 13.715 24c1.813 0 3.424-.407 4.804-1.149q.126-.57.236-1.198c.14-.784.217-1.445.255-2.01.178-1.437.279-3.056.31-4.902l-1.896-.67h5.826l.565-1.436c-.55.026-1.207-.296-1.207-.296l.132-.697h1.222l-6.615-3.856c-.735.314-1.51.723-2.05 1.219-.434-.348-1.935-1.436-4.024-1.48"/></symbol>
+        <symbol id="li-html5" viewBox="0 0 24 24"><path d="M1.5 0h21l-1.91 21.563L11.977 24l-8.564-2.438L1.5 0zm7.031 9.75l-.232-2.718 10.059.003.23-2.622L5.412 4.41l.698 8.01h9.126l-.326 3.426-2.91.804-2.955-.81-.188-2.11H6.248l.33 4.171L12 19.351l5.379-1.443.744-8.157H8.531z"/></symbol>
+        <symbol id="li-make" viewBox="0 0 24 24"><path d="M13.38 3.498c-.27 0-.511.19-.566.465L9.85 18.986a.578.578 0 0 0 .453.678l4.095.826a.58.58 0 0 0 .682-.455l2.963-15.021a.578.578 0 0 0-.453-.678l-4.096-.826a.589.589 0 0 0-.113-.012zm-5.876.098a.576.576 0 0 0-.516.318L.062 17.697a.575.575 0 0 0 .256.774l3.733 1.877a.578.578 0 0 0 .775-.258l6.926-13.781a.577.577 0 0 0-.256-.776L7.762 3.658a.571.571 0 0 0-.258-.062zm11.74.115a.576.576 0 0 0-.576.576v15.426c0 .318.258.578.576.578h4.178a.58.58 0 0 0 .578-.578V4.287a.578.578 0 0 0-.578-.576Z"/></symbol>
+
+        <!-- Background Grid -->
+        <rect width="100%" height="100%" fill="url(#grid)" />
+
+        <!-- Boundaries (behind everything) -->
+        <g data-boundary="0">
+        <rect x="938" y="50" width="212" height="148" rx="12" class="c-region" stroke-width="1"/>
+        <use href="#ai-cloud" x="947" y="59" width="10" height="10" class="t-cloud"/>
+        <text x="961" y="68" class="t-cloud" font-size="9" font-weight="600">SOURCE</text>
+        </g>
+
+        <g data-boundary="1">
+        <rect x="30" y="50" width="628" height="290" rx="12" class="c-region" stroke-width="1"/>
+        <use href="#ai-cloud" x="39" y="59" width="10" height="10" class="t-cloud"/>
+        <text x="53" y="68" class="t-cloud" font-size="9" font-weight="600">RENDER ENGINE — node</text>
+        </g>
+
+        <g data-boundary="2">
+        <rect x="698" y="50" width="190" height="148" rx="12" class="c-region" stroke-width="1"/>
+        <use href="#ai-cloud" x="707" y="59" width="10" height="10" class="t-cloud"/>
+        <text x="721" y="68" class="t-cloud" font-size="9" font-weight="600">OUTPUT</text>
+        </g>
+
+        <g data-boundary="3">
+        <rect x="30" y="756" width="438" height="290" rx="12" class="c-region" stroke-width="1"/>
+        <use href="#ai-cloud" x="39" y="765" width="10" height="10" class="t-cloud"/>
+        <text x="53" y="774" class="t-cloud" font-size="9" font-weight="600">IN-BROWSER EDITOR</text>
+        </g>
+
+        <g data-boundary="4">
+        <rect x="30" y="390" width="387" height="276" rx="12" class="c-region" stroke-width="1"/>
+        <use href="#ai-cloud" x="39" y="399" width="10" height="10" class="t-cloud"/>
+        <text x="53" y="408" class="t-cloud" font-size="9" font-weight="600">E2E PROOF — node + chromium</text>
+        </g>
+
+        <!-- Connection paths (before components for correct z-order) -->
+        <path d="M 968 129 L 926 129 Q 918 129 918 121 L 918 34 Q 918 26 910 26 L 155 26 Q 147 26 147 34 L 147 80" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="0"/>
+        <circle r="2.6" class="m-default" opacity="0.9">
+          <animateMotion dur="7.5s" repeatCount="indefinite" path="M 968 129 L 926 129 Q 918 129 918 121 L 918 34 Q 918 26 910 26 L 155 26 Q 147 26 147 34 L 147 80"/>
+        </circle>
+        <path d="M 234 129 L 284 129" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="1"/>
+        <circle r="2.6" class="m-default" opacity="0.9">
+          <animateMotion dur="2.5s" repeatCount="indefinite" path="M 234 129 L 284 129"/>
+        </circle>
+        <path d="M 431 129 L 481 129" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)" data-conn="2"/>
+        <circle r="3.4" class="m-emphasis" opacity="0.9">
+          <animateMotion dur="2.5s" repeatCount="indefinite" path="M 431 129 L 481 129"/>
+        </circle>
+        <path d="M 554.5 178 L 554.5 362 Q 554.5 370 546.5 370 L 155 370 Q 147 370 147.07999600029999 362.0003999700025 L 147.5 320" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)" data-conn="3"/>
+        <circle r="2.6" class="m-dashed" opacity="0.9">
+          <animateMotion dur="5.0s" repeatCount="indefinite" path="M 554.5 178 L 554.5 362 Q 554.5 370 546.5 370 L 155 370 Q 147 370 147.07999600029999 362.0003999700025 L 147.5 320"/>
+        </circle>
+        <path d="M 147.5 320 L 147.10525404696227 350.0006924308664 Q 147 358 155 358 L 546.5 358 Q 554.5 358 554.5 350 L 554.5 178" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)" data-conn="4"/>
+        <circle r="3.4" class="m-emphasis" opacity="0.9">
+          <animateMotion dur="4.8s" repeatCount="indefinite" path="M 147.5 320 L 147.10525404696227 350.0006924308664 Q 147 358 155 358 L 546.5 358 Q 554.5 358 554.5 350 L 554.5 178"/>
+        </circle>
+        <path d="M 60 129 L 38 129 Q 30 129 30 137 L 30 374 Q 30 382 38 382 L 349.5 382 Q 357.5 382 357.5 374 L 357.5 306" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="5"/>
+        <circle r="2.6" class="m-default" opacity="0.9">
+          <animateMotion dur="5.3s" repeatCount="indefinite" path="M 60 129 L 38 129 Q 30 129 30 137 L 30 374 Q 30 382 38 382 L 349.5 382 Q 357.5 382 357.5 374 L 357.5 306"/>
+        </circle>
+        <path d="M 147 80 L 147 22 Q 147 14 155 14 L 785 14 Q 793 14 793 22 L 793 80" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)" data-conn="6"/>
+        <circle r="3.4" class="m-emphasis" opacity="0.9">
+          <animateMotion dur="6.0s" repeatCount="indefinite" path="M 147 80 L 147 22 Q 147 14 155 14 L 785 14 Q 793 14 793 22 L 793 80"/>
+        </circle>
+        <path d="M 793 178 L 793 708 Q 793 716 785 716 L 148.5 716 Q 140.5 716 140.5 724 L 140.5 786" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="7"/>
+        <circle r="2.6" class="m-default" opacity="0.9">
+          <animateMotion dur="9.7s" repeatCount="indefinite" path="M 793 178 L 793 708 Q 793 716 785 716 L 148.5 716 Q 140.5 716 140.5 724 L 140.5 786"/>
+        </circle>
+        <path d="M 209 835 L 271 835" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="8"/>
+        <circle r="2.6" class="m-default" opacity="0.9">
+          <animateMotion dur="2.5s" repeatCount="indefinite" path="M 209 835 L 271 835"/>
+        </circle>
+        <path d="M 354.5 786 L 354.5 712 Q 354.5 704 346.5 704 L 26 704 Q 18 704 18 696 L 18 279 Q 18 271 26 271 L 67 271" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)" data-conn="9"/>
+        <circle r="2.6" class="m-dashed" opacity="0.9">
+          <animateMotion dur="6.9s" repeatCount="indefinite" path="M 354.5 786 L 354.5 712 Q 354.5 704 346.5 704 L 26 704 Q 18 704 18 696 L 18 279 Q 18 271 26 271 L 67 271"/>
+        </circle>
+        <path d="M 140.5 884 L 140.5 928" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="10"/>
+        <circle r="2.6" class="m-default" opacity="0.9">
+          <animateMotion dur="2.5s" repeatCount="indefinite" path="M 140.5 884 L 140.5 928"/>
+        </circle>
+        <path d="M 60 977 L 45.5 977 Q 42 977 42 973.5 L 42 973.5 Q 42 970 45.5 970 L 272 970" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="11"/>
+        <circle r="2.6" class="m-default" opacity="0.9">
+          <animateMotion dur="2.5s" repeatCount="indefinite" path="M 60 977 L 45.5 977 Q 42 977 42 973.5 L 42 973.5 Q 42 970 45.5 970 L 272 970"/>
+        </circle>
+        <path d="M 438 970 L 900 970 Q 908 970 908 962 L 908 137 Q 908 129 916 129 L 968 129" class="a-security" stroke-width="1.5" marker-end="url(#arrowhead-security)" data-conn="12"/>
+        <circle r="2.6" class="m-security" opacity="0.9">
+          <animateMotion dur="10.5s" repeatCount="indefinite" path="M 438 970 L 900 970 Q 908 970 908 962 L 908 137 Q 908 129 916 129 L 968 129"/>
+        </circle>
+        <path d="M 134 420 L 133.55405282021084 353.99981739120506 Q 133.5 346 141.5 346 L 785 346 Q 793 346 793 338 L 793 178" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="13"/>
+        <circle r="2.6" class="m-default" opacity="0.9">
+          <animateMotion dur="6.9s" repeatCount="indefinite" path="M 134 420 L 133.55405282021084 353.99981739120506 Q 133.5 346 141.5 346 L 785 346 Q 793 346 793 338 L 793 178"/>
+        </circle>
+        <path d="M 63 469 L 9.5 469 Q 6 469 6 465.5 L 6 465.5 Q 6 462 9.5 462 L 257 462" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)" data-conn="14"/>
+        <circle r="3.4" class="m-emphasis" opacity="0.9">
+          <animateMotion dur="2.5s" repeatCount="indefinite" path="M 63 469 L 9.5 469 Q 6 469 6 465.5 L 6 465.5 Q 6 462 9.5 462 L 257 462"/>
+        </circle>
+        <path d="M 60 604 L 57 604 Q 54 604 54 601 L 54 402 Q 54 394 62 394 L 314 394 Q 322 394 322 402 L 322 420" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="15"/>
+        <circle r="2.6" class="m-default" opacity="0.9">
+          <animateMotion dur="3.9s" repeatCount="indefinite" path="M 60 604 L 57 604 Q 54 604 54 601 L 54 402 Q 54 394 62 394 L 314 394 Q 322 394 322 402 L 322 420"/>
+        </circle>
+        <path d="M 207 604 L 257 604" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)" data-conn="16"/>
+        <circle r="3.4" class="m-emphasis" opacity="0.9">
+          <animateMotion dur="2.5s" repeatCount="indefinite" path="M 207 604 L 257 604"/>
+        </circle>
+
+        <!-- Components -->
+        <g data-comp="archfile">
+        <rect x="968" y="80" width="152" height="98" rx="8" class="c-mask"/>
+        <rect x="968" y="80" width="152" height="98" rx="8" class="c-external" stroke-width="1.5"/>
+        <use href="#li-markdown" x="979" y="90" width="12" height="12" class="t-external"/>
+        <text x="997" y="99" class="t-primary" font-size="11.5" font-weight="600">.arch DSL</text>
+        <text x="997" y="113" class="t-external" font-size="8.5">text source</text>
+        <text x="980" y="130" class="t-muted" font-size="8">&#8226; components + connections</text>
+        <text x="980" y="144" class="t-muted" font-size="8">&#8226; set font/stroke/icon</text>
+        <text x="980" y="158" class="t-muted" font-size="8">&#8226; optional @ x,y pins</text>
+        </g>
+
+        <g data-comp="render">
+        <rect x="60" y="80" width="174" height="98" rx="8" class="c-mask"/>
+        <rect x="60" y="80" width="174" height="98" rx="8" class="c-backend" stroke-width="1.5"/>
+        <use href="#li-nodedotjs" x="71" y="90" width="12" height="12" class="t-backend"/>
+        <text x="89" y="99" class="t-primary" font-size="11.5" font-weight="600">render-architecture</text>
+        <text x="89" y="113" class="t-backend" font-size="8.5">.mjs entry</text>
+        <text x="72" y="130" class="t-muted" font-size="8">&#8226; SVG draw + title band</text>
+        <text x="72" y="144" class="t-muted" font-size="8">&#8226; markdown to tspan</text>
+        <text x="72" y="158" class="t-muted" font-size="8">&#8226; size knobs</text>
+        </g>
+
+        <g data-comp="elk">
+        <rect x="284" y="80" width="147" height="98" rx="8" class="c-mask"/>
+        <rect x="284" y="80" width="147" height="98" rx="8" class="c-backend" stroke-width="1.5"/>
+        <use href="#li-elk" x="295" y="90" width="12" height="12" class="t-backend"/>
+        <text x="313" y="99" class="t-primary" font-size="11.5" font-weight="600">elk-adapter</text>
+        <text x="313" y="113" class="t-backend" font-size="8.5">scored matrix</text>
+        <text x="296" y="130" class="t-muted" font-size="8">&#8226; RIGHT / DOWN / wrapped</text>
+        <text x="296" y="144" class="t-muted" font-size="8">&#8226; partitioned + heuristic</text>
+        <text x="296" y="158" class="t-muted" font-size="8">&#8226; shortest-edge wins</text>
+        </g>
+
+        <g data-comp="band">
+        <rect x="481" y="80" width="147" height="98" rx="8" class="c-mask"/>
+        <rect x="481" y="80" width="147" height="98" rx="8" class="c-backend" stroke-width="1.5"/>
+        <use href="#ai-backend" x="492" y="90" width="12" height="12" class="t-backend"/>
+        <text x="510" y="99" class="t-primary" font-size="11.5" font-weight="600">auto-layout</text>
+        <text x="510" y="113" class="t-backend" font-size="8.5">band engine</text>
+        <text x="493" y="130" class="t-muted" font-size="8">&#8226; groups to bands</text>
+        <text x="493" y="144" class="t-muted" font-size="8">&#8226; layer + pack</text>
+        <text x="493" y="158" class="t-muted" font-size="8">&#8226; candidate-ladder router</text>
+        </g>
+
+        <g data-comp="ortho">
+        <rect x="67" y="222" width="161" height="98" rx="8" class="c-mask"/>
+        <rect x="67" y="222" width="161" height="98" rx="8" class="c-backend" stroke-width="1.5"/>
+        <use href="#ai-backend" x="78" y="232" width="12" height="12" class="t-backend"/>
+        <text x="96" y="241" class="t-primary" font-size="11.5" font-weight="600">orthogonalRoute</text>
+        <text x="96" y="255" class="t-backend" font-size="8.5">A* obstacle router</text>
+        <text x="79" y="272" class="t-muted" font-size="8">&#8226; grid of inflated box edges</text>
+        <text x="79" y="286" class="t-muted" font-size="8">&#8226; A* + per-bend penalty</text>
+        <text x="79" y="300" class="t-muted" font-size="8">&#8226; routes around every box</text>
+        </g>
+
+        <g data-comp="dsl">
+        <rect x="292" y="222" width="131" height="84" rx="8" class="c-mask"/>
+        <rect x="292" y="222" width="131" height="84" rx="8" class="c-backend" stroke-width="1.5"/>
+        <use href="#ai-backend" x="303" y="232" width="12" height="12" class="t-backend"/>
+        <text x="321" y="241" class="t-primary" font-size="11.5" font-weight="600">arch-dsl</text>
+        <text x="321" y="255" class="t-backend" font-size="8.5">parse / serialize</text>
+        <text x="304" y="272" class="t-muted" font-size="8">&#8226; lossless inverses</text>
+        <text x="304" y="286" class="t-muted" font-size="8">&#8226; by-id round-trip</text>
+        </g>
+
+        <g data-comp="html">
+        <rect x="728" y="80" width="130" height="98" rx="8" class="c-mask"/>
+        <rect x="728" y="80" width="130" height="98" rx="8" class="c-frontend" stroke-width="1.5"/>
+        <use href="#li-html5" x="739" y="90" width="12" height="12" class="t-frontend"/>
+        <text x="757" y="99" class="t-primary" font-size="11.5" font-weight="600">diagram.html</text>
+        <text x="757" y="113" class="t-frontend" font-size="8.5">self-contained</text>
+        <text x="740" y="130" class="t-muted" font-size="8">&#8226; inline SVG + CSS</text>
+        <text x="740" y="144" class="t-muted" font-size="8">&#8226; embedded editor JS</text>
+        <text x="740" y="158" class="t-muted" font-size="8">&#8226; no CDN or network</text>
+        </g>
+
+        <g data-comp="pointer">
+        <rect x="72" y="786" width="137" height="98" rx="8" class="c-mask"/>
+        <rect x="72" y="786" width="137" height="98" rx="8" class="c-frontend" stroke-width="1.5"/>
+        <use href="#ai-frontend" x="83" y="796" width="12" height="12" class="t-frontend"/>
+        <text x="101" y="805" class="t-primary" font-size="11.5" font-weight="600">pointer model</text>
+        <text x="101" y="819" class="t-frontend" font-size="8.5">Excalidraw port</text>
+        <text x="84" y="836" class="t-muted" font-size="8">&#8226; 10px drag threshold</text>
+        <text x="84" y="850" class="t-muted" font-size="8">&#8226; dblclick at pointerup</text>
+        <text x="84" y="864" class="t-muted" font-size="8">&#8226; directional marquee</text>
+        </g>
+
+        <g data-comp="route">
+        <rect x="271" y="786" width="167" height="98" rx="8" class="c-mask"/>
+        <rect x="271" y="786" width="167" height="98" rx="8" class="c-frontend" stroke-width="1.5"/>
+        <use href="#ai-frontend" x="282" y="796" width="12" height="12" class="t-frontend"/>
+        <text x="300" y="805" class="t-primary" font-size="11.5" font-weight="600">route / orthoRoute</text>
+        <text x="300" y="819" class="t-frontend" font-size="8.5">live re-route</text>
+        <text x="283" y="836" class="t-muted" font-size="8">&#8226; drag re-routes edges</text>
+        <text x="283" y="850" class="t-muted" font-size="8">&#8226; A* magnet in browser</text>
+        <text x="283" y="864" class="t-muted" font-size="8">&#8226; every edge draggable</text>
+        </g>
+
+        <g data-comp="dialog">
+        <rect x="60" y="928" width="161" height="98" rx="8" class="c-mask"/>
+        <rect x="60" y="928" width="161" height="98" rx="8" class="c-frontend" stroke-width="1.5"/>
+        <use href="#ai-frontend" x="71" y="938" width="12" height="12" class="t-frontend"/>
+        <text x="89" y="947" class="t-primary" font-size="11.5" font-weight="600">edit dialog</text>
+        <text x="89" y="961" class="t-frontend" font-size="8.5">double-click</text>
+        <text x="72" y="978" class="t-muted" font-size="8">&#8226; title / sublabel / bullets</text>
+        <text x="72" y="992" class="t-muted" font-size="8">&#8226; markdown + multiline</text>
+        <text x="72" y="1006" class="t-muted" font-size="8">&#8226; visible toggle</text>
+        </g>
+
+        <g data-comp="save">
+        <rect x="272" y="928" width="166" height="84" rx="8" class="c-mask"/>
+        <rect x="272" y="928" width="166" height="84" rx="8" class="c-frontend" stroke-width="1.5"/>
+        <use href="#ai-frontend" x="283" y="938" width="12" height="12" class="t-frontend"/>
+        <text x="301" y="947" class="t-primary" font-size="11.5" font-weight="600">Save .arch</text>
+        <text x="301" y="961" class="t-frontend" font-size="8.5">serialize back</text>
+        <text x="284" y="978" class="t-muted" font-size="8">&#8226; every pos + polyline pinned</text>
+        <text x="284" y="992" class="t-muted" font-size="8">&#8226; byte-deterministic</text>
+        </g>
+
+        <g data-comp="e2e">
+        <rect x="63" y="420" width="142" height="98" rx="8" class="c-mask"/>
+        <rect x="63" y="420" width="142" height="98" rx="8" class="c-backend" stroke-width="1.5"/>
+        <use href="#ai-backend" x="74" y="430" width="12" height="12" class="t-backend"/>
+        <text x="92" y="439" class="t-primary" font-size="11.5" font-weight="600">editor.e2e.mjs</text>
+        <text x="92" y="453" class="t-backend" font-size="8.5">Playwright harness</text>
+        <text x="75" y="470" class="t-muted" font-size="8">&#8226; drives real UI</text>
+        <text x="75" y="484" class="t-muted" font-size="8">&#8226; asserts SVG / IR</text>
+        <text x="75" y="498" class="t-muted" font-size="8">&#8226; screenshot per feature</text>
+        </g>
+
+        <g data-comp="results">
+        <rect x="257" y="420" width="130" height="84" rx="8" class="c-mask"/>
+        <rect x="257" y="420" width="130" height="84" rx="8" class="c-database" stroke-width="1.5"/>
+        <use href="#ai-database" x="268" y="430" width="12" height="12" class="t-database"/>
+        <text x="286" y="439" class="t-primary" font-size="11.5" font-weight="600">results.json</text>
+        <text x="286" y="453" class="t-database" font-size="8.5">raw verdicts</text>
+        <text x="269" y="470" class="t-muted" font-size="8">&#8226; 28 / 28 across 15</text>
+        <text x="269" y="484" class="t-muted" font-size="8">&#8226; pass/fail + detail</text>
+        </g>
+
+        <g data-comp="report">
+        <rect x="60" y="562" width="147" height="84" rx="8" class="c-mask"/>
+        <rect x="60" y="562" width="147" height="84" rx="8" class="c-backend" stroke-width="1.5"/>
+        <use href="#li-make" x="71" y="572" width="12" height="12" class="t-backend"/>
+        <text x="89" y="581" class="t-primary" font-size="11.5" font-weight="600">make-report.mjs</text>
+        <text x="89" y="595" class="t-backend" font-size="8.5">report builder</text>
+        <text x="72" y="612" class="t-muted" font-size="8">&#8226; reads results.json</text>
+        <text x="72" y="626" class="t-muted" font-size="8">&#8226; references screenshots</text>
+        </g>
+
+        <g data-comp="proof">
+        <rect x="257" y="562" width="130" height="84" rx="8" class="c-mask"/>
+        <rect x="257" y="562" width="130" height="84" rx="8" class="c-frontend" stroke-width="1.5"/>
+        <use href="#li-html5" x="268" y="572" width="12" height="12" class="t-frontend"/>
+        <text x="286" y="581" class="t-primary" font-size="11.5" font-weight="600">report.html</text>
+        <text x="286" y="595" class="t-frontend" font-size="8.5">28/28 proof</text>
+        <text x="269" y="612" class="t-muted" font-size="8">&#8226; feature cards</text>
+        <text x="269" y="626" class="t-muted" font-size="8">&#8226; handoff table</text>
+        </g>
+
+        <!-- Connection labels -->
+        <g data-connlabel="0">
+        <rect x="518" y="8" width="30" height="14" rx="3" class="c-mask"/>
+        <text x="533" y="18" class="t-muted" font-size="8" text-anchor="middle">load</text>
+        </g>
+        <g data-connlabel="1">
+        <rect x="230" y="55" width="58" height="14" rx="3" class="c-mask"/>
+        <text x="259" y="65" class="t-muted" font-size="8" text-anchor="middle">try layout</text>
+        </g>
+        <g data-connlabel="2">
+        <rect x="417.4" y="55" width="77.2" height="14" rx="3" class="c-mask"/>
+        <text x="456" y="65" class="t-backend" font-size="8" text-anchor="middle">heuristic wins</text>
+        </g>
+        <g data-connlabel="3">
+        <rect x="317.2" y="352" width="67.6" height="14" rx="3" class="c-mask"/>
+        <text x="351" y="362" class="t-messagebus" font-size="8" text-anchor="middle">ladder fails</text>
+        </g>
+        <g data-connlabel="4">
+        <rect x="319.6" y="340" width="62.8" height="14" rx="3" class="c-mask"/>
+        <text x="351" y="350" class="t-backend" font-size="8" text-anchor="middle">clean route</text>
+        </g>
+        <g data-connlabel="5">
+        <rect x="167.4" y="364" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
+        <text x="194" y="374" class="t-muted" font-size="8" text-anchor="middle">serialize</text>
+        </g>
+        <g data-connlabel="6">
+        <rect x="455" y="-4" width="30" height="14" rx="3" class="c-mask"/>
+        <text x="470" y="6" class="t-backend" font-size="8" text-anchor="middle">emit</text>
+        </g>
+        <g data-connlabel="7">
+        <rect x="440.4" y="698" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
+        <text x="467" y="708" class="t-muted" font-size="8" text-anchor="middle">Edit mode</text>
+        </g>
+        <g data-connlabel="8">
+        <rect x="225" y="817" width="30" height="14" rx="3" class="c-mask"/>
+        <text x="240" y="827" class="t-muted" font-size="8" text-anchor="middle">drag</text>
+        </g>
+        <g data-connlabel="9">
+        <rect x="-25.4" y="470" width="86.8" height="14" rx="3" class="c-mask"/>
+        <text x="18" y="480" class="t-messagebus" font-size="8" text-anchor="middle">same A* (ported)</text>
+        </g>
+        <g data-connlabel="10">
+        <rect x="116.8" y="888" width="48.4" height="14" rx="3" class="c-mask"/>
+        <text x="141" y="898" class="t-muted" font-size="8" text-anchor="middle">dblclick</text>
+        </g>
+        <g data-connlabel="11">
+        <rect x="25" y="956" width="34" height="14" rx="3" class="c-mask"/>
+        <text x="42" y="966" class="t-muted" font-size="8" text-anchor="middle">apply</text>
+        </g>
+        <g data-connlabel="12">
+        <rect x="859.8" y="532" width="96.39999999999999" height="14" rx="3" class="c-mask"/>
+        <text x="908" y="542" class="t-security" font-size="8" text-anchor="middle">round-trip (exact)</text>
+        </g>
+        <g data-connlabel="13">
+        <rect x="429.2" y="328" width="67.6" height="14" rx="3" class="c-mask"/>
+        <text x="463" y="338" class="t-muted" font-size="8" text-anchor="middle">open + drive</text>
+        </g>
+        <g data-connlabel="14">
+        <rect x="17" y="451" width="34" height="14" rx="3" class="c-mask"/>
+        <text x="34" y="461" class="t-backend" font-size="8" text-anchor="middle">write</text>
+        </g>
+        <g data-connlabel="15">
+        <rect x="173" y="376" width="30" height="14" rx="3" class="c-mask"/>
+        <text x="188" y="386" class="t-muted" font-size="8" text-anchor="middle">read</text>
+        </g>
+        <g data-connlabel="16">
+        <rect x="207.8" y="586" width="48.4" height="14" rx="3" class="c-mask"/>
+        <text x="232" y="596" class="t-backend" font-size="8" text-anchor="middle">generate</text>
+        </g>
+
+        <!-- Legend -->
+        <text x="40" y="1085" class="t-primary" font-size="9" font-weight="600">Legend</text>
+        <rect x="40" y="1090" width="14" height="9" rx="2" class="c-external" stroke-width="1"/>
+        <text x="60" y="1098" class="t-muted" font-size="8">External</text>
+        <rect x="138" y="1090" width="14" height="9" rx="2" class="c-backend" stroke-width="1"/>
+        <text x="158" y="1098" class="t-muted" font-size="8">Backend</text>
+        <rect x="231" y="1090" width="14" height="9" rx="2" class="c-frontend" stroke-width="1"/>
+        <text x="251" y="1098" class="t-muted" font-size="8">Frontend</text>
+        <rect x="329" y="1090" width="14" height="9" rx="2" class="c-database" stroke-width="1"/>
+        <text x="349" y="1098" class="t-muted" font-size="8">Database</text>
+      </svg>
+      <script type="application/json" id="archify-ir">{"schema_version":1,"diagram_type":"architecture","meta":{"title":"Archify — Magnet Router + E2E Proof Pipeline","layout":"auto","subtitle":"orthogonal A* obstacle routing · in-browser editor · 28/28 Playwright proof","theme":"light","animate":true,"aspect":1.7},"components":[{"id":"archfile","type":"external","label":".arch DSL","sublabel":"text source","bullets":["components + connections","set font/stroke/icon","optional @ x,y pins"],"icon":"markdown","pos":[968,80],"size":[152,98]},{"id":"render","type":"backend","label":"render-architecture","sublabel":".mjs entry","bullets":["SVG draw + title band","markdown to tspan","size knobs"],"icon":"nodedotjs","pos":[60,80],"size":[174,98]},{"id":"elk","type":"backend","label":"elk-adapter","sublabel":"scored matrix","bullets":["RIGHT / DOWN / wrapped","partitioned + heuristic","shortest-edge wins"],"pos":[284,80],"size":[147,98]},{"id":"band","type":"backend","label":"auto-layout","sublabel":"band engine","bullets":["groups to bands","layer + pack","candidate-ladder router"],"pos":[481,80],"size":[147,98]},{"id":"ortho","type":"backend","label":"orthogonalRoute","sublabel":"A* obstacle router","bullets":["grid of inflated box edges","A* + per-bend penalty","routes around every box"],"pos":[67,222],"size":[161,98]},{"id":"dsl","type":"backend","label":"arch-dsl","sublabel":"parse / serialize","bullets":["lossless inverses","by-id round-trip"],"pos":[292,222],"size":[131,84]},{"id":"html","type":"frontend","label":"diagram.html","sublabel":"self-contained","bullets":["inline SVG + CSS","embedded editor JS","no CDN or network"],"icon":"html5","pos":[728,80],"size":[130,98]},{"id":"pointer","type":"frontend","label":"pointer model","sublabel":"Excalidraw port","bullets":["10px drag threshold","dblclick at pointerup","directional marquee"],"pos":[72,786],"size":[137,98]},{"id":"route","type":"frontend","label":"route / orthoRoute","sublabel":"live re-route","bullets":["drag re-routes edges","A* magnet in browser","every edge draggable"],"pos":[271,786],"size":[167,98]},{"id":"dialog","type":"frontend","label":"edit dialog","sublabel":"double-click","bullets":["title / sublabel / bullets","markdown + multiline","visible toggle"],"pos":[60,928],"size":[161,98]},{"id":"save","type":"frontend","label":"Save .arch","sublabel":"serialize back","bullets":["every pos + polyline pinned","byte-deterministic"],"pos":[272,928],"size":[166,84]},{"id":"e2e","type":"backend","label":"editor.e2e.mjs","sublabel":"Playwright harness","bullets":["drives real UI","asserts SVG / IR","screenshot per feature"],"icon":"playwright","pos":[63,420],"size":[142,98]},{"id":"results","type":"database","label":"results.json","sublabel":"raw verdicts","bullets":["28 / 28 across 15","pass/fail + detail"],"pos":[257,420],"size":[130,84]},{"id":"report","type":"backend","label":"make-report.mjs","sublabel":"report builder","bullets":["reads results.json","references screenshots"],"pos":[60,562],"size":[147,84]},{"id":"proof","type":"frontend","label":"report.html","sublabel":"28/28 proof","bullets":["feature cards","handoff table"],"icon":"html5","pos":[257,562],"size":[130,84]}],"boundaries":[{"kind":"region","label":"SOURCE","wraps":["archfile"]},{"kind":"region","label":"RENDER ENGINE — node","wraps":["render","elk","band","ortho","dsl"]},{"kind":"region","label":"OUTPUT","wraps":["html"]},{"kind":"region","label":"IN-BROWSER EDITOR","wraps":["pointer","route","dialog","save"]},{"kind":"region","label":"E2E PROOF — node + chromium","wraps":["e2e","results","report","proof"]}],"connections":[{"from":"archfile","to":"render","label":"load","via":[[918,129],[918,26],[147,26]],"fromSide":"left","toSide":"top","labelAt":[533,18]},{"from":"render","to":"elk","label":"try layout","via":[],"fromSide":"right","toSide":"left","labelAt":[259,65]},{"from":"elk","to":"band","variant":"emphasis","label":"heuristic wins","via":[],"fromSide":"right","toSide":"left","labelAt":[456,65]},{"from":"band","to":"ortho","variant":"dashed","label":"ladder fails","via":[[554.5,370],[147,370]],"fromSide":"bottom","toSide":"bottom","labelAt":[351,362]},{"from":"ortho","to":"band","variant":"emphasis","label":"clean route","via":[[147,358],[554.5,358]],"fromSide":"bottom","toSide":"bottom","labelAt":[351,350]},{"from":"render","to":"dsl","label":"serialize","via":[[30,129],[30,382],[357.5,382]],"fromSide":"left","toSide":"bottom","labelAt":[194,374]},{"from":"render","to":"html","variant":"emphasis","label":"emit","via":[[147,14],[793,14]],"fromSide":"top","toSide":"top","labelAt":[470,6]},{"from":"html","to":"pointer","label":"Edit mode","via":[[793,716],[140.5,716]],"fromSide":"bottom","toSide":"top","labelAt":[467,708]},{"from":"pointer","to":"route","label":"drag","via":[],"fromSide":"right","toSide":"left","labelAt":[240,827]},{"from":"route","to":"ortho","variant":"dashed","label":"same A* (ported)","via":[[354.5,704],[18,704],[18,271]],"fromSide":"top","toSide":"left","labelAt":[18,480]},{"from":"pointer","to":"dialog","label":"dblclick","via":[],"fromSide":"bottom","toSide":"top","labelAt":[141,898]},{"from":"dialog","to":"save","label":"apply","via":[[42,977],[42,970]],"fromSide":"left","toSide":"left","labelAt":[42,966]},{"from":"save","to":"archfile","variant":"security","label":"round-trip (exact)","via":[[908,970],[908,129]],"fromSide":"right","toSide":"left","labelAt":[908,542]},{"from":"e2e","to":"html","label":"open + drive","via":[[133.5,346],[793,346]],"fromSide":"top","toSide":"bottom","labelAt":[463,338]},{"from":"e2e","to":"results","variant":"emphasis","label":"write","via":[[6,469],[6,462]],"fromSide":"left","toSide":"left","labelAt":[34,461]},{"from":"report","to":"results","label":"read","via":[[54,604],[54,394],[322,394]],"fromSide":"left","toSide":"top","labelAt":[188,386]},{"from":"report","to":"proof","variant":"emphasis","label":"generate","via":[],"fromSide":"right","toSide":"left","labelAt":[232,596]}],"cards":[]}</script>
+      <script>
+      (function () {
+        var ir = JSON.parse(document.getElementById('archify-ir').textContent);
+        var svg = document.querySelector('.diagram-container svg');
+        if (!svg) return;
+        var PAD = 30, PAD_BOTTOM = 20, SNAP = 8;
+
+        var comps = {};
+        ir.components.forEach(function (c) {
+          comps[c.id] = c;
+          c._el = svg.querySelector('g[data-comp="' + c.id + '"]');
+          c._origin = [c.pos[0], c.pos[1]];
+        });
+        (ir.boundaries || []).forEach(function (b, i) {
+          b._el = svg.querySelector('g[data-boundary="' + i + '"]');
+        });
+        var ownerOf = {};
+        (ir.boundaries || []).forEach(function (b, i) {
+          (b.wraps || []).forEach(function (id) { if (!(id in ownerOf)) ownerOf[id] = i; });
+        });
+
+        var editing = false;
+        var drag = null;
+        var hitLayer = null;
+        var selection = [];
+
+        var toolbar = document.querySelector('.toolbar');
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'Edit';
+        btn.title = 'Drag components, group frames, or arrow segments; then Save .arch';
+        toolbar.insertBefore(btn, toolbar.firstChild);
+        var saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.textContent = 'Save .arch';
+        saveBtn.style.display = 'none';
+        toolbar.insertBefore(saveBtn, btn);
+
+        function rebuildHitLayer() {
+          if (hitLayer) hitLayer.remove();
+          hitLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          ir.connections.forEach(function (conn, i) {
+            var src = svg.querySelector('path[data-conn="' + i + '"]');
+            if (!src) return;
+            var hit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            hit.setAttribute('d', src.getAttribute('d'));
+            hit.setAttribute('fill', 'none');
+            hit.setAttribute('stroke', 'transparent');
+            hit.setAttribute('stroke-width', '14');
+            hit.setAttribute('data-connhit', i);
+            hit.style.cursor = 'move';
+            hitLayer.appendChild(hit);
+          });
+          svg.appendChild(hitLayer);
+        }
+        function syncHit(i) {
+          if (!hitLayer) return;
+          var hit = hitLayer.querySelector('path[data-connhit="' + i + '"]');
+          var src = svg.querySelector('path[data-conn="' + i + '"]');
+          if (hit && src) hit.setAttribute('d', src.getAttribute('d'));
+        }
+
+        if (svg.querySelector('animateMotion')) {
+          var animBtn = document.createElement('button');
+          animBtn.type = 'button';
+          animBtn.textContent = 'Pause flow';
+          var paused = false;
+          animBtn.addEventListener('click', function () {
+            paused = !paused;
+            if (paused) svg.pauseAnimations();
+            else svg.unpauseAnimations();
+            animBtn.textContent = paused ? 'Play flow' : 'Pause flow';
+          });
+          toolbar.insertBefore(animBtn, toolbar.firstChild);
+        }
+
+        btn.addEventListener('click', function () {
+          editing = !editing;
+          btn.textContent = editing ? 'Done' : 'Edit';
+          saveBtn.style.display = editing ? '' : 'none';
+          svg.style.cursor = editing ? 'grab' : '';
+          if (editing) rebuildHitLayer();
+          else if (hitLayer) { hitLayer.remove(); hitLayer = null; }
+        });
+
+        function svgPoint(evt) {
+          var pt = svg.createSVGPoint();
+          pt.x = evt.clientX;
+          pt.y = evt.clientY;
+          var m = svg.getScreenCTM();
+          return m ? pt.matrixTransform(m.inverse()) : pt;
+        }
+        function rectOf(c) {
+          return { x: c.pos[0], y: c.pos[1], w: c.size[0], h: c.size[1],
+                   cx: c.pos[0] + c.size[0] / 2, cy: c.pos[1] + c.size[1] / 2 };
+        }
+        function place(c) {
+          var o = c._origin;
+          c._el.setAttribute('transform', 'translate(' + (c.pos[0] - o[0]) + ',' + (c.pos[1] - o[1]) + ')');
+        }
+
+        function updateBoundary(bi) {
+          var b = (ir.boundaries || [])[bi];
+          if (!b || !b._el) return;
+          var xs = [], ys = [], xe = [], ye = [];
+          (b.wraps || []).forEach(function (id) {
+            var c = comps[id];
+            if (!c) return;
+            xs.push(c.pos[0]); ys.push(c.pos[1]);
+            xe.push(c.pos[0] + c.size[0]); ye.push(c.pos[1] + c.size[1]);
+          });
+          if (!xs.length) return;
+          var rect = b._el.querySelector('rect');
+          var text = b._el.querySelector('text');
+          var x = Math.min.apply(null, xs) - PAD;
+          var y = Math.min.apply(null, ys) - PAD;
+          rect.setAttribute('x', x);
+          rect.setAttribute('y', y);
+          rect.setAttribute('width', Math.max.apply(null, xe) - Math.min.apply(null, xs) + PAD * 2);
+          rect.setAttribute('height', Math.max.apply(null, ye) - Math.min.apply(null, ys) + PAD + PAD_BOTTOM);
+          text.setAttribute('x', x + 8);
+          text.setAttribute('y', y + 18);
+        }
+
+        // ---- Collision-aware orthogonal routing (the magnet-repel rule) -------
+        function segHits(p1, p2, r, padding) {
+          var x1 = r.x - padding, y1 = r.y - padding;
+          var x2 = r.x + r.w + padding, y2 = r.y + r.h + padding;
+          if (p1[0] === p2[0]) {
+            if (p1[0] <= x1 || p1[0] >= x2) return false;
+            var lo = Math.min(p1[1], p2[1]), hi = Math.max(p1[1], p2[1]);
+            return lo < y2 && hi > y1;
+          }
+          if (p1[1] === p2[1]) {
+            if (p1[1] <= y1 || p1[1] >= y2) return false;
+            var lx = Math.min(p1[0], p2[0]), hx = Math.max(p1[0], p2[0]);
+            return lx < x2 && hx > x1;
+          }
+          return false;
+        }
+        function collides(pts, skipA, skipB) {
+          for (var i = 0; i < pts.length - 1; i += 1) {
+            for (var j = 0; j < ir.components.length; j += 1) {
+              var c = ir.components[j];
+              if (c.id === skipA || c.id === skipB) continue;
+              if (segHits(pts[i], pts[i + 1], rectOf(c), 6)) return true;
+            }
+          }
+          return false;
+        }
+        function anchorOf(r, side) {
+          if (side === 'left') return [r.x, r.cy];
+          if (side === 'right') return [r.x + r.w, r.cy];
+          if (side === 'top') return [r.cx, r.y];
+          return [r.cx, r.y + r.h];
+        }
+        // Grid-based orthogonal A* obstacle router — the same magnet fallback
+        // the CLI uses (auto-layout.mjs orthogonalRoute), ported to the browser
+        // so a dragged box's edges route AROUND every box, never through one,
+        // at any drop position the candidate ladder can't solve.
+        function orthoRoute(a, b, skipA, skipB) {
+          var m = 10, bend = 14;
+          var obstacles = [], xs = [], ys = [], xseen = {}, yseen = {};
+          function addX(v) { if (!(v in xseen)) { xseen[v] = 1; xs.push(v); } }
+          function addY(v) { if (!(v in yseen)) { yseen[v] = 1; ys.push(v); } }
+          for (var i = 0; i < ir.components.length; i += 1) {
+            var c = ir.components[i], r = rectOf(c);
+            var x1 = r.x - m, y1 = r.y - m, x2 = r.x + r.w + m, y2 = r.y + r.h + m;
+            if (c.id !== skipA && c.id !== skipB) obstacles.push({ x1: x1, y1: y1, x2: x2, y2: y2 });
+            addX(x1); addX(x2); addX(r.x + r.w / 2);
+            addY(y1); addY(y2); addY(r.y + r.h / 2);
+          }
+          xs.sort(function (p, q) { return p - q; });
+          ys.sort(function (p, q) { return p - q; });
+          var nx = xs.length, ny = ys.length, xPos = {}, yPos = {};
+          for (var i = 0; i < nx; i += 1) xPos[xs[i]] = i;
+          for (var i = 0; i < ny; i += 1) yPos[ys[i]] = i;
+          function segBlocked(ax, ay, bx, by) {
+            for (var k = 0; k < obstacles.length; k += 1) {
+              var o = obstacles[k];
+              if (ax === bx) {
+                if (ax <= o.x1 || ax >= o.x2) continue;
+                var lo = ay < by ? ay : by, hi = ay < by ? by : ay;
+                if (lo < o.y2 && hi > o.y1) return true;
+              } else {
+                if (ay <= o.y1 || ay >= o.y2) continue;
+                var lo2 = ax < bx ? ax : bx, hi2 = ax < bx ? bx : ax;
+                if (lo2 < o.x2 && hi2 > o.x1) return true;
+              }
+            }
+            return false;
+          }
+          function ptInside(x, y) {
+            for (var k = 0; k < obstacles.length; k += 1) {
+              var o = obstacles[k];
+              if (x > o.x1 && x < o.x2 && y > o.y1 && y < o.y2) return true;
+            }
+            return false;
+          }
+          function onGrid(s) { return (s[0] in xPos) && (s[1] in yPos) && !ptInside(s[0], s[1]); }
+          var starts = [[a.x + a.w + m, a.cy, a.x + a.w, a.cy, 0], [a.x - m, a.cy, a.x, a.cy, 0],
+            [a.cx, a.y - m, a.cx, a.y, 1], [a.cx, a.y + a.h + m, a.cx, a.y + a.h, 1]].filter(onGrid);
+          var goals = [[b.x + b.w + m, b.cy, b.x + b.w, b.cy, 0], [b.x - m, b.cy, b.x, b.cy, 0],
+            [b.cx, b.y - m, b.cx, b.y, 1], [b.cx, b.y + b.h + m, b.cx, b.y + b.h, 1]].filter(onGrid);
+          if (!starts.length || !goals.length) return null;
+          var goalAnchor = {}, goalPts = [];
+          for (var i = 0; i < goals.length; i += 1) {
+            goalAnchor[xPos[goals[i][0]] + ',' + yPos[goals[i][1]]] = [goals[i][2], goals[i][3]];
+            goalPts.push([goals[i][0], goals[i][1]]);
+          }
+          function H(x, y) {
+            var best = Infinity;
+            for (var i = 0; i < goalPts.length; i += 1) {
+              var d = Math.abs(x - goalPts[i][0]) + Math.abs(y - goalPts[i][1]);
+              if (d < best) best = d;
+            }
+            return best;
+          }
+          function sid(ix, iy, d) { return (iy * nx + ix) * 2 + d; }
+          var gScore = {}, came = {}, heap = [];
+          function hpush(e) {
+            heap.push(e); var i = heap.length - 1;
+            while (i > 0) { var p = (i - 1) >> 1; if (heap[p].f <= heap[i].f) break; var t = heap[p]; heap[p] = heap[i]; heap[i] = t; i = p; }
+          }
+          function hpop() {
+            var top = heap[0], last = heap.pop();
+            if (heap.length) { heap[0] = last; var i = 0, n = heap.length;
+              for (;;) { var l = 2 * i + 1, r = l + 1, s = i;
+                if (l < n && heap[l].f < heap[s].f) s = l;
+                if (r < n && heap[r].f < heap[s].f) s = r;
+                if (s === i) break; var t = heap[s]; heap[s] = heap[i]; heap[i] = t; i = s; } }
+            return top;
+          }
+          for (var i = 0; i < starts.length; i += 1) {
+            var s = starts[i], six = xPos[s[0]], siy = yPos[s[1]], sd = s[4], sidv = sid(six, siy, sd);
+            gScore[sidv] = 0; came[sidv] = { px: -1, anchor: [s[2], s[3]] };
+            hpush({ id: sidv, f: H(s[0], s[1]), g: 0, ix: six, iy: siy, d: sd });
+          }
+          var end = null;
+          while (heap.length) {
+            var cur = hpop(), cid = sid(cur.ix, cur.iy, cur.d);
+            if (cur.g > (cid in gScore ? gScore[cid] : Infinity)) continue;
+            if ((cur.ix + ',' + cur.iy) in goalAnchor) { end = cur; break; }
+            var x0 = xs[cur.ix], y0 = ys[cur.iy];
+            var moves = [[cur.ix + 1, cur.iy, 0], [cur.ix - 1, cur.iy, 0], [cur.ix, cur.iy + 1, 1], [cur.ix, cur.iy - 1, 1]];
+            for (var mi = 0; mi < 4; mi += 1) {
+              var nix = moves[mi][0], niy = moves[mi][1], nd = moves[mi][2];
+              if (nix < 0 || nix >= nx || niy < 0 || niy >= ny) continue;
+              var nxx = xs[nix], nyy = ys[niy];
+              if (segBlocked(x0, y0, nxx, nyy)) continue;
+              var step = Math.abs(nxx - x0) + Math.abs(nyy - y0); if (step === 0) continue;
+              var ng = cur.g + step + (nd !== cur.d ? bend : 0), nid = sid(nix, niy, nd);
+              if (ng < (nid in gScore ? gScore[nid] : Infinity)) {
+                gScore[nid] = ng; came[nid] = { px: cur.ix, py: cur.iy, pd: cur.d };
+                hpush({ id: nid, f: ng + H(nxx, nyy), g: ng, ix: nix, iy: niy, d: nd });
+              }
+            }
+          }
+          if (!end) return null;
+          var grid = [], walk = { ix: end.ix, iy: end.iy, d: end.d }, startAnchor = null;
+          for (;;) {
+            grid.push([xs[walk.ix], ys[walk.iy]]);
+            var c = came[sid(walk.ix, walk.iy, walk.d)];
+            if (!c || c.px === -1) { if (c) startAnchor = c.anchor; break; }
+            walk = { ix: c.px, iy: c.py, d: c.pd };
+          }
+          grid.reverse();
+          var poly = [];
+          if (startAnchor) poly.push(startAnchor);
+          for (var i = 0; i < grid.length; i += 1) poly.push(grid[i]);
+          poly.push(goalAnchor[end.ix + ',' + end.iy]);
+          var ded = [poly[0]];
+          for (var i = 1; i < poly.length; i += 1) {
+            var lastp = ded[ded.length - 1];
+            if (Math.abs(poly[i][0] - lastp[0]) > 0.01 || Math.abs(poly[i][1] - lastp[1]) > 0.01) ded.push(poly[i]);
+          }
+          var clean = [ded[0]];
+          for (var i = 1; i < ded.length - 1; i += 1) {
+            var A = clean[clean.length - 1], B = ded[i], C = ded[i + 1];
+            var col = (A[0] === B[0] && B[0] === C[0]) || (A[1] === B[1] && B[1] === C[1]);
+            if (!col) clean.push(B);
+          }
+          clean.push(ded[ded.length - 1]);
+          try { window.__archOrthoCount = (window.__archOrthoCount || 0) + 1; } catch (e) {}
+          return clean;
+        }
+        function route(a, b, fromId, toId) {
+          var cands = [];
+          var vxs = [(a.x + a.w + b.x) / 2, (b.x + b.w + a.x) / 2,
+                     a.x - 28, a.x + a.w + 28, b.x - 28, b.x + b.w + 28];
+          var hys = [(a.y + a.h + b.y) / 2, (b.y + b.h + a.y) / 2,
+                     a.y - 24, a.y + a.h + 24, b.y - 24, b.y + b.h + 24];
+          if (Math.abs(a.cy - b.cy) < 1) {
+            cands.push([anchorOf(a, b.cx > a.cx ? 'right' : 'left'), anchorOf(b, b.cx > a.cx ? 'left' : 'right')]);
+          }
+          if (Math.abs(a.cx - b.cx) < 1) {
+            cands.push([anchorOf(a, b.cy > a.cy ? 'bottom' : 'top'), anchorOf(b, b.cy > a.cy ? 'top' : 'bottom')]);
+          }
+          vxs.forEach(function (vx) {
+            var s = anchorOf(a, vx > a.cx ? 'right' : 'left');
+            var e = anchorOf(b, vx > b.cx ? 'right' : 'left');
+            cands.push([s, [vx, s[1]], [vx, e[1]], e]);
+          });
+          hys.forEach(function (hy) {
+            var s = anchorOf(a, hy > a.cy ? 'bottom' : 'top');
+            var e = anchorOf(b, hy > b.cy ? 'bottom' : 'top');
+            cands.push([s, [s[0], hy], [e[0], hy], e]);
+          });
+          vxs.slice(0, 4).forEach(function (vx) {
+            hys.slice(0, 4).forEach(function (hy) {
+              var s1 = anchorOf(a, hy > a.cy ? 'bottom' : 'top');
+              var e1 = anchorOf(b, vx > b.cx ? 'right' : 'left');
+              cands.push([s1, [s1[0], hy], [vx, hy], [vx, e1[1]], e1]);
+              var s2 = anchorOf(a, vx > a.cx ? 'right' : 'left');
+              var e2 = anchorOf(b, hy > b.cy ? 'bottom' : 'top');
+              cands.push([s2, [vx, s2[1]], [vx, hy], [e2[0], hy], e2]);
+            });
+          });
+          var measured = cands.map(function (pts) {
+            var clean = [pts[0]];
+            for (var i = 1; i < pts.length; i += 1) {
+              var last = clean[clean.length - 1];
+              if (pts[i][0] !== last[0] || pts[i][1] !== last[1]) clean.push(pts[i]);
+            }
+            var len = 0;
+            for (var k = 0; k < clean.length - 1; k += 1) {
+              len += Math.abs(clean[k + 1][0] - clean[k][0]) + Math.abs(clean[k + 1][1] - clean[k][1]);
+            }
+            return { pts: clean, len: len + (clean.length - 2) * 24 };
+          }).sort(function (x, y) { return x.len - y.len; });
+          for (var i = 0; i < measured.length; i += 1) {
+            if (!collides(measured[i].pts, fromId, toId)) return measured[i].pts;
+          }
+          // Ladder exhausted — grid-based orthogonal A* finds an avoiding route.
+          var ortho = orthoRoute(a, b, fromId, toId);
+          if (ortho && ortho.length >= 2) return ortho;
+          return measured[0].pts; // genuinely boxed in — shortest anyway
+        }
+
+        function drawConn(i, pts) {
+          var conn = ir.connections[i];
+          var el = svg.querySelector('path[data-conn="' + i + '"]');
+          if (!el) return;
+          el.setAttribute('d', pts.map(function (p, j) {
+            return (j ? 'L ' : 'M ') + p[0] + ' ' + p[1];
+          }).join(' '));
+          conn.points = pts;
+          conn.via = undefined;
+          syncHit(i);
+          var lab = svg.querySelector('g[data-connlabel="' + i + '"]');
+          if (lab) {
+            var best = 0, len = -1;
+            for (var k = 0; k < pts.length - 1; k += 1) {
+              var l = Math.abs(pts[k + 1][0] - pts[k][0]) + Math.abs(pts[k + 1][1] - pts[k][1]);
+              if (l > len) { len = l; best = k; }
+            }
+            var lx = (pts[best][0] + pts[best + 1][0]) / 2;
+            var ly = (pts[best][1] + pts[best + 1][1]) / 2 - 8;
+            if (!lab.dataset.ox) {
+              var bb = lab.getBBox();
+              lab.dataset.ox = bb.x + bb.width / 2;
+              lab.dataset.oy = bb.y + bb.height / 2;
+            }
+            lab.setAttribute('transform', 'translate(' + (lx - lab.dataset.ox) + ',' + (ly - lab.dataset.oy) + ')');
+            conn.labelAt = [Math.round(lx), Math.round(ly)];
+          }
+        }
+
+        function redrawEdges(ids) {
+          ir.connections.forEach(function (conn, i) {
+            if (ids.indexOf(conn.from) === -1 && ids.indexOf(conn.to) === -1) return;
+            drawConn(i, route(rectOf(comps[conn.from]), rectOf(comps[conn.to]), conn.from, conn.to));
+          });
+        }
+
+        // ---- Overlap guard ----------------------------------------------------
+        function overlapping() {
+          var bad = [];
+          var list = ir.components;
+          for (var i = 0; i < list.length; i += 1) {
+            for (var j = i + 1; j < list.length; j += 1) {
+              var a = list[i], c = list[j];
+              if (a.pos[0] < c.pos[0] + c.size[0] + 8 && c.pos[0] < a.pos[0] + a.size[0] + 8 &&
+                  a.pos[1] < c.pos[1] + c.size[1] + 8 && c.pos[1] < a.pos[1] + a.size[1] + 8) {
+                bad.push([a.id, c.id]);
+              }
+            }
+          }
+          return bad;
+        }
+        function paintOverlaps() {
+          var bad = overlapping();
+          var hot = {};
+          bad.forEach(function (p) { hot[p[0]] = hot[p[1]] = true; });
+          ir.components.forEach(function (c) {
+            var rects = c._el.querySelectorAll('rect');
+            var box = rects[rects.length - 1];
+            if (hot[c.id]) box.setAttribute('stroke', '#ef4444');
+            else if (selection.indexOf(c.id) !== -1) box.setAttribute('stroke', '#3b82f6');
+            else box.removeAttribute('stroke');
+          });
+          return bad;
+        }
+        function setSelection(ids) {
+          selection = ids;
+          paintOverlaps();
+        }
+
+        // ---- Pointer handling ---------------------------------------------------
+        function normalize(pts) {
+          // ELK emits collinear duplicate bend points; merge them so segment
+          // orientation alternates and segment dragging stays orthogonal.
+          var out = [pts[0]];
+          for (var i = 1; i < pts.length; i += 1) {
+            var last = out[out.length - 1];
+            if (pts[i][0] === last[0] && pts[i][1] === last[1]) continue;
+            if (out.length >= 2) {
+              var prev = out[out.length - 2];
+              var collinear = (prev[0] === last[0] && last[0] === pts[i][0]) ||
+                              (prev[1] === last[1] && last[1] === pts[i][1]);
+              if (collinear) { out[out.length - 1] = pts[i]; continue; }
+            }
+            out.push(pts[i]);
+          }
+          return out;
+        }
+        function clampN(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+        function attach(r, q) {
+          // Re-anchor an endpoint on the box border facing its neighbor point,
+          // keeping the stub orthogonal whenever the neighbor is in range.
+          if (q[0] <= r.x) return [r.x, clampN(q[1], r.y + 8, r.y + r.h - 8)];
+          if (q[0] >= r.x + r.w) return [r.x + r.w, clampN(q[1], r.y + 8, r.y + r.h - 8)];
+          if (q[1] <= r.y) return [clampN(q[0], r.x + 8, r.x + r.w - 8), r.y];
+          return [clampN(q[0], r.x + 8, r.x + r.w - 8), r.y + r.h];
+        }
+        function distToSeg(p, a, b) {
+          var dx = b[0] - a[0], dy = b[1] - a[1];
+          var t = dx || dy ? Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / (dx * dx + dy * dy))) : 0;
+          return Math.hypot(p.x - (a[0] + t * dx), p.y - (a[1] + t * dy));
+        }
+
+        // Pointer model ported from Excalidraw (packages/excalidraw App.tsx):
+        // a pointerDownState captures the hit + origin but commits to NOTHING
+        // until the pointer travels past DRAGGING_THRESHOLD, so a click never
+        // becomes an accidental nudge and double-click stays a pure click.
+        var DRAGGING_THRESHOLD = 10; // px, Excalidraw @excalidraw/common constants
+        var DOUBLE_CLICK_MS = 350;
+        var pds = null; // pointerDownState
+        var lastClick = null; // { t, hit, pos } — only set for clicks (no drag)
+        function sameHit(a, b) {
+          return a && b && a.kind === b.kind && a.id === b.id && a.ci === b.ci && a.bi === b.bi;
+        }
+
+        function hitTest(evt, p) {
+          var hit = evt.target.closest('path[data-connhit]');
+          if (hit) return { kind: 'edge', ci: Number(hit.getAttribute('data-connhit')) };
+          var g = evt.target.closest('g[data-comp]');
+          if (g) return { kind: 'comp', id: g.getAttribute('data-comp') };
+          var bg = evt.target.closest('g[data-boundary]');
+          if (bg) {
+            // Group frame is grabbable only near its dashed border / label;
+            // the interior is free canvas (selection works inside groups).
+            var onFrame = evt.target.tagName === 'text';
+            if (!onFrame) {
+              var fr = bg.querySelector('rect');
+              var fx = +fr.getAttribute('x'), fy = +fr.getAttribute('y');
+              var fw = +fr.getAttribute('width'), fh = +fr.getAttribute('height');
+              onFrame = Math.min(Math.abs(p.x - fx), Math.abs(p.x - (fx + fw)),
+                                 Math.abs(p.y - fy), Math.abs(p.y - (fy + fh))) < 14;
+            }
+            if (onFrame) return { kind: 'boundary', bi: Number(bg.getAttribute('data-boundary')) };
+          }
+          return { kind: 'canvas' };
+        }
+
+        // Lazily promote a pointerDownState into an active drag once the
+        // threshold is crossed (Excalidraw's onPointerMove dragStarted gate).
+        function beginDrag(p) {
+          var h = pds.hit;
+          if (h.kind === 'edge') {
+            var conn = ir.connections[h.ci];
+            var raw = conn.points;
+            if (!raw || raw.length < 2) {
+              // Band-engine edges carry via/sides, not an explicit polyline, so
+              // derive the points from the rendered path. Keeps EVERY edge
+              // draggable, not just the ELK / orthogonal-fallback ones.
+              var el0 = svg.querySelector('path[data-conn="' + h.ci + '"]');
+              var nums = (el0 && el0.getAttribute('d') || '').match(/-?d+(?:.d+)?/g);
+              raw = [];
+              if (nums) for (var qi = 0; qi + 1 < nums.length; qi += 2) raw.push([+nums[qi], +nums[qi + 1]]);
+            }
+            var pts = normalize(raw.map(function (q) { return [q[0], q[1]]; }));
+            if (pts.length < 2) return false;
+            if (pts.length === 2) {
+              var mx = (pts[0][0] + pts[1][0]) / 2, my = (pts[0][1] + pts[1][1]) / 2;
+              pts = pts[0][1] === pts[1][1]
+                ? [pts[0], [mx, pts[0][1]], [mx, pts[1][1]], pts[1]]
+                : [pts[0], [pts[0][0], my], [pts[1][0], my], pts[1]];
+            }
+            var seg = 1, dist = Infinity;
+            for (var k = 1; k < pts.length - 2; k += 1) {
+              var d = distToSeg(pds.origin, pts[k], pts[k + 1]);
+              if (d < dist) { dist = d; seg = k; }
+            }
+            var vertical = pts[seg][0] === pts[seg + 1][0];
+            drag = { kind: 'edge', ci: h.ci, pts: pts, seg: seg, vertical: vertical,
+                     s0: vertical ? pts[seg][0] : pts[seg][1], sx: pds.origin.x, sy: pds.origin.y };
+          } else if (h.kind === 'comp' || h.kind === 'boundary') {
+            var ids;
+            if (h.kind === 'boundary') ids = (ir.boundaries[h.bi].wraps || []).filter(function (x) { return comps[x]; });
+            else ids = selection.indexOf(h.id) !== -1 ? selection.slice() : [h.id];
+            drag = { kind: 'comp', ids: ids, sx: pds.origin.x, sy: pds.origin.y, starts: {},
+                     boundaries: ids.map(function (x) { return ownerOf[x]; })
+                       .filter(function (v, i, a) { return v !== undefined && a.indexOf(v) === i; }) };
+            ids.forEach(function (x) { drag.starts[x] = [comps[x].pos[0], comps[x].pos[1]]; });
+          } else {
+            var band = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            band.setAttribute('fill', 'rgba(59,130,246,0.08)');
+            band.setAttribute('stroke', '#3b82f6');
+            band.setAttribute('stroke-dasharray', '4,3');
+            svg.appendChild(band);
+            drag = { kind: 'marquee', x0: pds.origin.x, y0: pds.origin.y, el: band };
+          }
+          svg.style.cursor = 'grabbing';
+          return true;
+        }
+
+        svg.addEventListener('pointerdown', function (evt) {
+          if (!editing) return;
+          var p = svgPoint(evt);
+          pds = { origin: p, hit: hitTest(evt, p) };
+          svg.setPointerCapture(evt.pointerId);
+          evt.preventDefault();
+        });
+
+        svg.addEventListener('pointermove', function (evt) {
+          if (!pds && !drag) return;
+          var p = svgPoint(evt);
+          if (pds && !drag) {
+            if (Math.hypot(p.x - pds.origin.x, p.y - pds.origin.y) < DRAGGING_THRESHOLD) return;
+            if (pds.hit.kind === 'canvas' || pds.hit.kind === 'boundary') setSelection([]);
+            if (!beginDrag(p)) { pds = null; return; }
+          }
+          if (drag.kind === 'edge') {
+            var delta = drag.vertical ? p.x - drag.sx : p.y - drag.sy;
+            var v = Math.round((drag.s0 + delta) / SNAP) * SNAP;
+            var pts = drag.pts;
+            if (drag.vertical) { pts[drag.seg][0] = v; pts[drag.seg + 1][0] = v; }
+            else { pts[drag.seg][1] = v; pts[drag.seg + 1][1] = v; }
+            var conn = ir.connections[drag.ci];
+            pts[0] = attach(rectOf(comps[conn.from]), pts[1]);
+            pts[pts.length - 1] = attach(rectOf(comps[conn.to]), pts[pts.length - 2]);
+            drawConn(drag.ci, pts.map(function (q) { return [q[0], q[1]]; }));
+            return;
+          }
+          if (drag.kind === 'marquee') {
+            drag.cur = p;
+            var x = Math.min(drag.x0, p.x), y = Math.min(drag.y0, p.y);
+            drag.el.setAttribute('x', x);
+            drag.el.setAttribute('y', y);
+            drag.el.setAttribute('width', Math.abs(p.x - drag.x0));
+            drag.el.setAttribute('height', Math.abs(p.y - drag.y0));
+            return;
+          }
+          var dx = Math.round((p.x - drag.sx) / SNAP) * SNAP;
+          var dy = Math.round((p.y - drag.sy) / SNAP) * SNAP;
+          drag.ids.forEach(function (id) {
+            var c = comps[id];
+            c.pos = [drag.starts[id][0] + dx, drag.starts[id][1] + dy];
+            place(c);
+          });
+          (drag.boundaries || []).forEach(updateBoundary);
+          redrawEdges(drag.ids);
+        });
+
+        svg.addEventListener('pointerup', function (evt) {
+          if (drag && drag.kind === 'marquee') {
+            var bx = +drag.el.getAttribute('x') || 0;
+            var by = +drag.el.getAttribute('y') || 0;
+            var bw = +drag.el.getAttribute('width') || 0;
+            var bh = +drag.el.getAttribute('height') || 0;
+            // Excalidraw directional select: drag-right = fully-enclosed,
+            // drag-left = touch/intersect (issue #692).
+            var enclose = drag.cur && drag.cur.x >= drag.x0;
+            drag.el.remove();
+            setSelection(ir.components.filter(function (c) {
+              if (c.hidden) return false;
+              if (enclose) {
+                return c.pos[0] >= bx && c.pos[1] >= by &&
+                       c.pos[0] + c.size[0] <= bx + bw && c.pos[1] + c.size[1] <= by + bh;
+              }
+              return c.pos[0] < bx + bw && bx < c.pos[0] + c.size[0] &&
+                     c.pos[1] < by + bh && by < c.pos[1] + c.size[1];
+            }).map(function (c) { return c.id; }));
+          } else if (drag && drag.kind === 'comp') {
+            paintOverlaps();
+          } else if (pds && !drag) {
+            // No drag — a click. Decide single vs double at pointerUP, so a
+            // down-move-up (drag) can never be the second half of a dblclick
+            // (Excalidraw's model: dblclick = two clicks, not a click+drag).
+            var hit = pds.hit;
+            var dbl = lastClick && Date.now() - lastClick.t < DOUBLE_CLICK_MS &&
+              sameHit(lastClick.hit, hit) &&
+              Math.hypot(pds.origin.x - lastClick.pos.x, pds.origin.y - lastClick.pos.y) < 12;
+            if (dbl) {
+              lastClick = null;
+              handleDouble(hit);
+            } else {
+              lastClick = { t: Date.now(), hit: hit, pos: pds.origin };
+              // Single click selects the component / clears on empty canvas.
+              if (hit.kind === 'comp') setSelection([hit.id]);
+              else if (hit.kind === 'canvas') setSelection([]);
+            }
+          }
+          drag = null;
+          pds = null;
+          if (editing) svg.style.cursor = 'grab';
+        });
+
+        // ---- Double-click editing -----------------------------------------------
+        var TCOLOR = { frontend: 't-frontend', backend: 't-backend', database: 't-database',
+                       cloud: 't-cloud', security: 't-security', messagebus: 't-messagebus', external: 't-external' };
+        var F = Number(ir.meta.font) > 0 ? Number(ir.meta.font) : 1;
+        var ICONPX = Math.round(12 * (Number(ir.meta.icon) > 0 ? Number(ir.meta.icon) : 1));
+        var NS = 'http://www.w3.org/2000/svg';
+
+        function mdFill(textEl, text) {
+          while (textEl.firstChild) textEl.removeChild(textEl.firstChild);
+          var re = /([*][*]([^*]+)[*][*]|[*]([^*]+)[*]|[`]([^`]+)[`])/g;
+          var last = 0, m;
+          var src = String(text);
+          function plain(t) { textEl.appendChild(document.createTextNode(t)); }
+          while ((m = re.exec(src)) !== null) {
+            if (m.index > last) plain(src.slice(last, m.index));
+            var ts = document.createElementNS(NS, 'tspan');
+            if (m[2] !== undefined) { ts.setAttribute('font-weight', '700'); ts.textContent = m[2]; }
+            else if (m[3] !== undefined) { ts.setAttribute('font-style', 'italic'); ts.textContent = m[3]; }
+            else { ts.setAttribute('class', 't-frontend'); ts.textContent = m[4]; }
+            textEl.appendChild(ts);
+            last = m.index + m[1].length;
+          }
+          plain(src.slice(last));
+        }
+
+        function addText(g, x, y, cls, size, anchor, content, bold) {
+          var t = document.createElementNS(NS, 'text');
+          t.setAttribute('x', x);
+          t.setAttribute('y', y);
+          t.setAttribute('class', cls);
+          t.setAttribute('font-size', (size * F).toFixed(1));
+          if (anchor) t.setAttribute('text-anchor', anchor);
+          if (bold) t.setAttribute('font-weight', '600');
+          mdFill(t, content);
+          g.appendChild(t);
+          return t;
+        }
+
+        function rebuildComp(c) {
+          var g = c._el;
+          g.style.display = c.hidden ? 'none' : '';
+          [].slice.call(g.querySelectorAll('text')).forEach(function (t) { t.remove(); });
+          var bullets = c.bullets || [];
+          var stripped = function (t) { return String(t).replace(/[*`]/g, ''); };
+          var newW = Math.max(c.size[0],
+            Math.ceil(stripped(c.label).length * 6.6 * F + 36 + ICONPX),
+            Math.ceil(stripped(c.sublabel || '').length * 5.2 * F + 30 + ICONPX),
+            Math.max.apply(null, [0].concat(bullets.map(function (b) { return Math.ceil(stripped(b).length * 4.8 * F + 36); }))));
+          var newH = bullets.length ? Math.round((50 + bullets.length * 14) * F + (c.tag ? 14 : 6)) : Math.round(60 * F);
+          c.size = [newW, newH];
+          [].slice.call(g.querySelectorAll('rect')).forEach(function (r) {
+            r.setAttribute('width', newW);
+            r.setAttribute('height', newH);
+          });
+          var x = c._origin[0], y = c._origin[1]; // texts live at origin coords; g transform moves them
+          var accent = TCOLOR[c.type] || 't-muted';
+          if (bullets.length) {
+            addText(g, x + 17 + ICONPX, y + 19, 't-primary', 11.5, null, c.label, true);
+            if (c.sublabel) addText(g, x + 17 + ICONPX, y + 33, accent, 8.5, null, c.sublabel);
+            var by = y + Math.round(50 * F);
+            bullets.forEach(function (b) {
+              addText(g, x + 12, by, 't-muted', 8, null, '• ' + b);
+              by += Math.round(14 * F);
+            });
+            if (c.tag) addText(g, x + newW / 2, y + newH - 7, accent, 7, 'middle', c.tag);
+          } else {
+            var hasSub = !!c.sublabel;
+            addText(g, x + 30, hasSub ? y + newH / 2 - 2 : y + newH / 2 + 4, 't-primary', 11, null, c.label, true);
+            if (hasSub) addText(g, x + 30, y + newH / 2 + 12, 't-muted', 9, null, c.sublabel);
+            if (c.tag) addText(g, x + newW / 2, y + newH - 8, accent, 7, 'middle', c.tag);
+          }
+          var ub = ownerOf[c.id];
+          if (ub !== undefined) updateBoundary(ub);
+          redrawEdges([c.id]);
+        }
+
+        function applyConn(i) {
+          var conn = ir.connections[i];
+          var path = svg.querySelector('path[data-conn="' + i + '"]');
+          if (path) path.style.display = conn.hidden ? 'none' : '';
+          var hit = hitLayer && hitLayer.querySelector('path[data-connhit="' + i + '"]');
+          if (hit) hit.style.display = conn.hidden ? 'none' : '';
+          var lab = svg.querySelector('g[data-connlabel="' + i + '"]');
+          if (lab) {
+            lab.style.display = conn.hidden ? 'none' : '';
+            var texts = lab.querySelectorAll('text');
+            if (texts[0] && conn.label) mdFill(texts[0], conn.label);
+            if (texts[1] && conn.perm) texts[1].textContent = '🔒 ' + conn.perm;
+          }
+        }
+
+        var dlg = null;
+        function closeDialog() { if (dlg) { dlg.remove(); dlg = null; } }
+        function openDialog(title, fields, onSave) {
+          closeDialog();
+          dlg = document.createElement('div');
+          dlg.style.cssText = 'position:fixed;top:20%;left:50%;transform:translateX(-50%);z-index:300;'
+            + 'background:var(--toolbar-menu-bg);border:1px solid var(--toolbar-border);border-radius:10px;'
+            + 'padding:16px;min-width:340px;font-family:inherit;color:var(--text);box-shadow:0 8px 40px rgba(0,0,0,.35)';
+          var h = document.createElement('div');
+          h.textContent = title;
+          h.style.cssText = 'font-weight:700;font-size:13px;margin-bottom:10px';
+          dlg.appendChild(h);
+          var inputs = {};
+          fields.forEach(function (f) {
+            var lab = document.createElement('label');
+            lab.style.cssText = 'display:block;font-size:11px;color:var(--text-muted);margin:8px 0 2px';
+            lab.textContent = f.label;
+            dlg.appendChild(lab);
+            var el;
+            if (f.kind === 'textarea') {
+              el = document.createElement('textarea');
+              el.rows = Math.max(3, (f.value || '').split('\n').length + 1);
+            } else if (f.kind === 'check') {
+              el = document.createElement('input');
+              el.type = 'checkbox';
+              el.checked = !!f.value;
+            } else {
+              el = document.createElement('input');
+              el.type = 'text';
+            }
+            if (f.kind !== 'check') {
+              el.value = f.value || '';
+              el.style.cssText = 'width:100%;box-sizing:border-box;background:var(--panel);color:var(--text);'
+                + 'border:1px solid var(--toolbar-border);border-radius:6px;padding:6px;font-family:inherit;font-size:12px';
+            }
+            inputs[f.id] = el;
+            dlg.appendChild(el);
+          });
+          var hint = document.createElement('div');
+          hint.textContent = 'Markdown: **bold** *italic* `code` · bullets: one per line';
+          hint.style.cssText = 'font-size:10px;color:var(--text-faint);margin-top:8px';
+          dlg.appendChild(hint);
+          var row = document.createElement('div');
+          row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:12px';
+          [['Cancel', closeDialog], ['Save', function () {
+            var vals = {};
+            Object.keys(inputs).forEach(function (k) {
+              vals[k] = inputs[k].type === 'checkbox' ? inputs[k].checked : inputs[k].value;
+            });
+            onSave(vals);
+            closeDialog();
+          }]].forEach(function (b) {
+            var btn2 = document.createElement('button');
+            btn2.type = 'button';
+            btn2.textContent = b[0];
+            btn2.style.cssText = 'padding:6px 14px;border-radius:6px;border:1px solid var(--toolbar-border);'
+              + 'background:var(--toolbar-bg);color:var(--toolbar-text);cursor:pointer;font-family:inherit;font-size:12px';
+            btn2.addEventListener('click', b[1]);
+            row.appendChild(btn2);
+          });
+          dlg.appendChild(row);
+          document.body.appendChild(dlg);
+        }
+
+        function handleDouble(hit) {
+          if (hit.kind === 'comp') {
+            var c = comps[hit.id];
+            openDialog('Edit ' + c.id, [
+              { id: 'label', label: 'Title', value: c.label },
+              { id: 'sublabel', label: 'Sublabel', value: c.sublabel || '' },
+              { id: 'bullets', label: 'Feature bullets (one per line)', kind: 'textarea', value: (c.bullets || []).join('\n') },
+              { id: 'visible', label: 'Visible', kind: 'check', value: !c.hidden },
+            ], function (v) {
+              c.label = v.label;
+              c.sublabel = v.sublabel || undefined;
+              c.bullets = v.bullets.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+              c.hidden = !v.visible || undefined;
+              rebuildComp(c);
+            });
+            return;
+          }
+          if (hit.kind === 'edge') {
+            var i = hit.ci;
+            var conn = ir.connections[i];
+            openDialog('Edit ' + conn.from + ' → ' + conn.to, [
+              { id: 'label', label: 'Label', value: conn.label || '' },
+              { id: 'perm', label: 'Permission', value: conn.perm || '' },
+              { id: 'visible', label: 'Visible', kind: 'check', value: !conn.hidden },
+            ], function (v) {
+              conn.label = v.label || undefined;
+              conn.perm = v.perm || undefined;
+              conn.hidden = !v.visible || undefined;
+              applyConn(i);
+            });
+            return;
+          }
+          if (hit.kind === 'boundary') {
+            var bi = hit.bi;
+            var bg = ir.boundaries[bi]._el;
+            var b = ir.boundaries[bi];
+            openDialog('Edit group', [
+              { id: 'label', label: 'Group label', value: b.label },
+              { id: 'visible', label: 'Visible (frame only)', kind: 'check', value: !b.hidden },
+            ], function (v) {
+              b.label = v.label;
+              b.hidden = !v.visible || undefined;
+              bg.querySelector('text').textContent = v.label;
+              bg.style.display = b.hidden ? 'none' : '';
+            });
+          }
+        }
+
+        // ---- Save: serialize IR back to .arch DSL with pins ---------------------
+        var ARROW = { emphasis: '==>', dashed: '-.->', security: '~~>' };
+        function compLine(c, indent) {
+          var s = indent + c.type + ' ' + c.id + ' "' + c.label + '"';
+          if (c.sublabel) s += ' ("' + c.sublabel + '")';
+          if (c.bullets && c.bullets.length) s += ' [' + c.bullets.join(' | ') + ']';
+          if (c.tag && c.tag.indexOf('perm: ') === 0) s += ' {perm: ' + c.tag.slice(6) + '}';
+          if (c.icon) s += ' {icon: ' + c.icon + '}';
+          if (c.hidden) s += ' {hide}';
+          s += ' @ ' + Math.round(c.pos[0]) + ',' + Math.round(c.pos[1]);
+          return s;
+        }
+        function toArch() {
+          var out = [];
+          out.push(ir.meta.subtitle
+            ? 'arch "' + ir.meta.title + '" "' + ir.meta.subtitle + '"'
+            : 'arch "' + ir.meta.title + '"');
+          ['aspect', 'spacing', 'edgeStyle', 'theme', 'font', 'stroke', 'icon', 'border'].forEach(function (k) {
+            if (ir.meta[k] !== undefined) out.push('set ' + k + ' ' + ir.meta[k]);
+          });
+          out.push('');
+          var grouped = {};
+          (ir.boundaries || []).forEach(function (b) {
+            out.push((b.kind === 'security-group' ? 'secgroup' : 'group') + ' "' + b.label + '" {');
+            b.wraps.forEach(function (id) {
+              if (!comps[id]) return;
+              grouped[id] = true;
+              out.push(compLine(comps[id], '  '));
+            });
+            out.push('}');
+            out.push('');
+          });
+          ir.components.forEach(function (c) { if (!grouped[c.id]) out.push(compLine(c, '')); });
+          out.push('');
+          (ir.connections || []).forEach(function (conn) {
+            var s = conn.from + ' ' + (ARROW[conn.variant] || '-->') + ' ' + conn.to;
+            if (conn.label) s += ' : ' + conn.label;
+            if (conn.perm) s += ' [perm: ' + conn.perm + ']';
+            if (conn.hidden) s += ' {hide}';
+            if (conn.points && conn.points.length >= 2) {
+              s += ' @ ' + conn.points.map(function (q) {
+                return Math.round(q[0]) + ',' + Math.round(q[1]);
+              }).join(' ');
+            }
+            out.push(s);
+          });
+          if ((ir.cards || []).length) out.push('');
+          (ir.cards || []).forEach(function (card) {
+            out.push('card ' + (card.dot || 'emerald') + ' "' + card.title + '" [' + (card.items || []).join(' | ') + ']');
+          });
+          return out.join('\n') + '\n';
+        }
+
+        saveBtn.addEventListener('click', function () {
+          var bad = paintOverlaps();
+          if (bad.length) {
+            alert('Cannot save: overlapping components (min 8px gap):\n' +
+              bad.map(function (p) { return '  ' + p[0] + ' <-> ' + p[1]; }).join('\n'));
+            return;
+          }
+          var text = toArch();
+          var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = (ir.meta.title || 'diagram').replace(/[^a-z0-9_-]+/gi, '-').toLowerCase() + '.arch';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(function () {});
+          }
+        });
+      })();
+      </script>
+    </div>
+
+    <!-- Info Cards -->
+    <div class="cards">
+
+    </div>
+
+    <!-- Footer -->
+    <p class="footer">
+      Architecture diagram &bull; Built with Archify<span class="no-print"> &bull; Press <kbd>T</kbd> for theme and <kbd>E</kbd> for export</span>
+    </p>
+  </div>
+
+  <script>
+    /* ============================================================
+       Theme toggle — persists to localStorage, respects system pref
+       ============================================================ */
+    var Archify = {};
+
+    Archify.theme = (function () {
+      var STORAGE_KEY = 'archify-theme';
+      var html = document.documentElement;
+      var btn = document.getElementById('btn-theme');
+      var icon = document.getElementById('theme-icon');
+      var label = document.getElementById('theme-label');
+
+      // localStorage can throw (blocked cookies, sandboxed iframes); the whole
+      // script element dies on an uncaught error, so guard every access.
+      function readStored() {
+        try { return localStorage.getItem(STORAGE_KEY); } catch (_) { return null; }
+      }
+      function writeStored(value) {
+        try { localStorage.setItem(STORAGE_KEY, value); } catch (_) {}
+      }
+      function urlOverride() {
+        // URL param wins (useful for deterministic screenshots / share links)
+        try {
+          var param = new URLSearchParams(window.location.search).get('theme');
+          if (param === 'light' || param === 'dark') return param;
+        } catch (_) {}
+        return null;
+      }
+
+      function resolveInitial() {
+        var fromUrl = urlOverride();
+        if (fromUrl) return fromUrl;
+        var saved = readStored();
+        if (saved === 'light' || saved === 'dark') return saved;
+        return 'light';
+      }
+
+      function apply(theme) {
+        html.setAttribute('data-theme', theme);
+        icon.textContent = theme === 'dark' ? '\u263E' : '\u263C';
+        label.textContent = theme === 'dark' ? 'Dark' : 'Light';
+        btn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+      }
+
+      function toggle() {
+        var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        apply(next);
+        writeStored(next);
+      }
+
+      apply(resolveInitial());
+      btn.addEventListener('click', toggle);
+
+      // Follow live OS theme changes while the user has no explicit preference.
+      try {
+        var media = window.matchMedia('(prefers-color-scheme: light)');
+        var onChange = function (e) {
+          var saved = readStored();
+          if (urlOverride() || saved === 'light' || saved === 'dark') return;
+          apply(e.matches ? 'light' : 'dark');
+        };
+        if (media.addEventListener) media.addEventListener('change', onChange);
+        else if (media.addListener) media.addListener(onChange);
+      } catch (_) {}
+
+      return { toggle: toggle };
+    })();
+
+    /* ============================================================
+       Export — PNG / JPEG / WebP / SVG (download) and Copy PNG (clipboard)
+
+       Raster exports are always rendered at 4x source resolution for
+       maximum sharpness. The trick: we set the serialized SVG's
+       `width`/`height` to viewBox * 4 so the browser rasterizes the
+       vectors at that resolution natively. drawImage then draws at
+       the image's natural size (no upscaling = no blur).
+
+       JPEG/WebP paint the current theme's background explicitly since
+       those formats have no alpha channel.
+       ============================================================ */
+    (function () {
+      var RASTER_SCALE = 4;
+
+      function diagramFilename() {
+        var title = (document.title || 'diagram')
+          .replace(/\s+Architecture(\s+Diagram)?$/i, '')
+          .replace(/\s+Diagram$/i, '')
+          .trim();
+        return title.replace(/[^a-z0-9_\-]+/gi, '-')
+                    .toLowerCase()
+                    .replace(/^-+|-+$/g, '') || 'diagram';
+      }
+
+      function currentBg() {
+        return getComputedStyle(document.body).backgroundColor || '#ffffff';
+      }
+
+      /**
+       * Serialize the main SVG into a standalone document.
+       *
+       * Two modes:
+       * - Default (opts.autoTheme=false) — locks the serialized SVG to the
+       *   viewer's current theme. Used by the raster pipeline
+       *   (PNG/JPEG/WebP/clipboard) because canvas rasterization needs
+       *   deterministic colors; a raster cannot react to
+       *   prefers-color-scheme after encoding.
+       * - autoTheme=true — emits BOTH dark and light variable sets plus a
+       *   `@media (prefers-color-scheme)` rule so the resulting SVG
+       *   self-themes when embedded in GitHub READMEs or other hosts that
+       *   expose a color scheme. Used for "Download SVG".
+       */
+      function serializeSvg(scale, opts) {
+        // scale: integer multiplier for intrinsic SVG pixel dimensions used by
+        // the raster path. Defaults to 1 (natural size) for SVG download.
+        scale = scale || 1;
+        opts = opts || {};
+        var autoTheme = opts.autoTheme === true;
+
+        var svg = document.querySelector('.diagram-container svg');
+        var clone = svg.cloneNode(true);
+
+        var vb = svg.viewBox.baseVal;
+        // Scale width/height so the browser rasterizes the vectors at target
+        // resolution directly. viewBox stays unchanged so coordinates don't
+        // shift. This is the key to sharp rasters — do NOT scale later via
+        // canvas upscaling.
+        clone.setAttribute('width', vb.width * scale);
+        clone.setAttribute('height', vb.height * scale);
+        clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+
+        // Only the SVG-relevant rules: semantic classes, markers, and the
+        // theme variable blocks. Toolbar/cards/print CSS can never apply
+        // inside a standalone SVG and would only bloat the export.
+        var hostStyle = (function () {
+          var out = [];
+          Array.prototype.forEach.call(document.styleSheets, function (sheet) {
+            var rules;
+            try { rules = sheet.cssRules; } catch (_) { return; } // cross-origin
+            if (!rules) return;
+            Array.prototype.forEach.call(rules, function (rule) {
+              if (rule.type !== 1) return; // plain style rules only
+              var sel = rule.selectorText || '';
+              if (/(^|,)\s*(svg|:root|\[data-theme|\.c-|\.t-|\.a-|\.m-)/.test(sel)) {
+                out.push(rule.cssText);
+              }
+            });
+          });
+          return out.join('\n');
+        })();
+
+        // Derive the variable list from the stylesheet so newly added theme
+        // variables can never be missed by the export pipeline again
+        // (--lane-fill/--lane-stroke once were).
+        var varNames = (function () {
+          var seen = {};
+          var names = [];
+          (hostStyle.match(/--[a-zA-Z0-9-]+(?=\s*:)/g) || []).forEach(function (n) {
+            if (!seen[n]) { seen[n] = true; names.push(n); }
+          });
+          return names;
+        })();
+
+        // Resolve the full variable set for a given data-theme via an
+        // off-DOM probe, independent of what the viewer is currently set to.
+        function resolveVars(themeAttr) {
+          var probe = document.createElement('div');
+          probe.setAttribute('data-theme', themeAttr);
+          probe.style.cssText = 'position:absolute;width:0;height:0;visibility:hidden;';
+          document.body.appendChild(probe);
+          try {
+            var c = getComputedStyle(probe);
+            return varNames.map(function (n) {
+              return n + ': ' + c.getPropertyValue(n).trim() + ';';
+            }).join(' ');
+          } finally {
+            document.body.removeChild(probe);
+          }
+        }
+
+        // Prepend a local()-only @font-face block for each weight so that the
+        // sandboxed image-rendering context used during PNG/JPEG/WebP export
+        // can find JetBrains Mono if the user has it installed locally, and
+        // falls through cleanly to the monospace stack otherwise. The usual
+        // Google-Fonts <link> in the host document is unreachable from the
+        // serialized SVG, so url()-sourced faces would just hang.
+        var fontFallback = [400, 500, 600, 700].map(function (w) {
+          return "@font-face { font-family: 'JetBrains Mono'; font-weight: " + w +
+                 "; src: local('JetBrains Mono'), local('JetBrainsMono-Regular'); }";
+        }).join('\n');
+
+        var style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+        var bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        bgRect.setAttribute('width', '100%');
+        bgRect.setAttribute('height', '100%');
+
+        if (autoTheme) {
+          // Dual-theme SVG. Dark is the default (so hosts without
+          // prefers-color-scheme still render), light swaps in via media
+          // query, and svg[data-theme="..."] still lets downstream
+          // consumers force a specific theme.
+          var darkVars = resolveVars('dark');
+          var lightVars = resolveVars('light');
+
+          style.textContent =
+            fontFallback + "\n" +
+            "svg { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'Noto Sans Mono CJK SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', monospace; }\n" +
+            hostStyle + "\n" +
+            ":root, svg { " + darkVars + " }\n" +
+            "@media (prefers-color-scheme: light) { :root, svg { " + lightVars + " } }\n" +
+            "svg[data-theme=\"light\"] { " + lightVars + " }\n" +
+            "svg[data-theme=\"dark\"] { " + darkVars + " }\n" +
+            "rect.c-bg-rect { fill: var(--bg); }\n";
+
+          // Don't lock the serialized SVG to the viewer's current theme.
+          clone.removeAttribute('data-theme');
+          // Background follows the CSS variable, not a fixed color, so it
+          // swaps with the media query.
+          bgRect.setAttribute('class', 'c-bg-rect');
+        } else {
+          // Raster path: lock to the viewer's current theme.
+          var theme = document.documentElement.getAttribute('data-theme') || 'dark';
+          var themeHost = document.querySelector('[data-theme="' + theme + '"]') || document.documentElement;
+          var computed = getComputedStyle(themeHost);
+          var vars = varNames.map(function (n) {
+            return n + ': ' + computed.getPropertyValue(n).trim() + ';';
+          }).join(' ');
+
+          // IMPORTANT: inject the resolved variables AFTER hostStyle,
+          // otherwise hostStyle's ":root, [data-theme=\"dark\"] { ... }" rule
+          // overrides our chosen theme via later-in-cascade equal-specificity.
+          // Keep this order.
+          style.textContent =
+            fontFallback + "\n" +
+            "svg { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'Noto Sans Mono CJK SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', monospace; }\n" +
+            hostStyle + "\n" +
+            ":root, svg { " + vars + " }\n";
+
+          bgRect.setAttribute('fill', computed.getPropertyValue('--bg').trim() || '#ffffff');
+        }
+
+        clone.insertBefore(style, clone.firstChild);
+        clone.insertBefore(bgRect, style.nextSibling);
+
+        return {
+          svgString: new XMLSerializer().serializeToString(clone),
+          width: vb.width * scale,
+          height: vb.height * scale
+        };
+      }
+
+      function download(blob, filename) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+
+      // Conservative upper bound on total canvas pixels. Older Safari on iOS
+      // silently produces a blank canvas above ~16 Mpx; Chrome / Firefox /
+      // desktop Safari are far higher but start failing on memory-constrained
+      // devices. We pick the largest integer scale in {4,3,2,1} whose target
+      // pixel count fits under this cap.
+      var MAX_CANVAS_PIXELS = 16 * 1024 * 1024;
+
+      function pickSafeScale(vbW, vbH) {
+        for (var s = RASTER_SCALE; s >= 1; s--) {
+          if (vbW * s * vbH * s <= MAX_CANVAS_PIXELS) return s;
+        }
+        return 1;
+      }
+
+      function rasterize(format) {
+        // Serialize at a safe scale (RASTER_SCALE=4 by default, reduced if the
+        // resulting canvas would exceed MAX_CANVAS_PIXELS). The SVG itself is
+        // rasterized at target resolution natively; drawImage draws at natural
+        // size — no upsampling blur.
+        var svg = document.querySelector('.diagram-container svg');
+        var vb = svg.viewBox.baseVal;
+        var scale = pickSafeScale(vb.width, vb.height);
+        var data = serializeSvg(scale);
+        var svgBlob = new Blob([data.svgString], { type: 'image/svg+xml;charset=utf-8' });
+        var svgUrl = URL.createObjectURL(svgBlob);
+
+        return new Promise(function (resolve, reject) {
+          var img = new Image();
+          img.onload = function () {
+            var canvas = document.createElement('canvas');
+            canvas.width = data.width;
+            canvas.height = data.height;
+            var ctx = canvas.getContext('2d');
+            if (format === 'jpeg') {
+              ctx.fillStyle = currentBg();
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            // Draw at natural size — SVG was already rasterized at target res.
+            ctx.drawImage(img, 0, 0);
+            URL.revokeObjectURL(svgUrl);
+            var mime = format === 'jpeg' ? 'image/jpeg' :
+                       format === 'webp' ? 'image/webp' : 'image/png';
+            var quality = format === 'png' ? undefined : 0.95;
+            canvas.toBlob(function (blob) {
+              if (!blob) reject(new Error('toBlob returned null for ' + format));
+              else resolve(blob);
+            }, mime, quality);
+          };
+          img.onerror = function (e) {
+            URL.revokeObjectURL(svgUrl);
+            reject(e);
+          };
+          img.src = svgUrl;
+        });
+      }
+
+      var menu = document.getElementById('export-menu');
+      var btn = document.getElementById('btn-export');
+      var items = function () {
+        return Array.prototype.slice.call(menu.querySelectorAll('button[role="menuitem"]'));
+      };
+
+      // ---- Clipboard support ----------------------------------------------
+      function canCopyImage() {
+        return typeof ClipboardItem !== 'undefined' &&
+               navigator.clipboard &&
+               typeof navigator.clipboard.write === 'function';
+      }
+
+      // ---- Raster format detection ----------------------------------------
+      // canvas.toBlob('image/webp') silently returns a PNG on browsers without
+      // WebP encoding (older Safari), so detect explicitly.
+      function supports(format) {
+        if (format === 'svg' || format === 'png') return true;
+        var mime = format === 'jpeg' ? 'image/jpeg' : 'image/webp';
+        try {
+          var c = document.createElement('canvas');
+          c.width = c.height = 2;
+          return c.toDataURL(mime).indexOf('data:' + mime) === 0;
+        } catch (_) { return false; }
+      }
+
+      // Gray out unsupported items.
+      items().forEach(function (it) {
+        if (it.dataset.format && !supports(it.dataset.format)) {
+          it.disabled = true;
+          it.title = 'Not supported by this browser';
+          it.style.opacity = '0.5';
+        }
+        if (it.dataset.action === 'copy' && !canCopyImage()) {
+          it.disabled = true;
+          it.title = 'Clipboard image write not supported by this browser';
+          it.style.opacity = '0.5';
+        }
+      });
+
+      // ---- Toast ----------------------------------------------------------
+      // A live region only announces CHANGES to an existing node, so the toast
+      // element is created once up front and updated in place.
+      var toastEl = document.createElement('div');
+      toastEl.className = 'archify-toast';
+      toastEl.setAttribute('role', 'status');
+      document.body.appendChild(toastEl);
+      var toastTimer = null;
+
+      function toast(msg) {
+        toastEl.textContent = '';
+        requestAnimationFrame(function () {
+          toastEl.textContent = msg;
+          toastEl.classList.add('show');
+        });
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1500);
+      }
+
+      function open(focusLast) {
+        menu.classList.add('open');
+        btn.setAttribute('aria-expanded', 'true');
+        var available = items().filter(function (i) { return !i.disabled; });
+        var target = focusLast ? available[available.length - 1] : available[0];
+        if (target) target.focus();
+      }
+      function close(focusTrigger) {
+        menu.classList.remove('open');
+        btn.setAttribute('aria-expanded', 'false');
+        if (focusTrigger) btn.focus();
+      }
+      function isOpen() { return menu.classList.contains('open'); }
+
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (isOpen()) close(false);
+        else open();
+      });
+      // APG menu-button pattern: ArrowDown/ArrowUp on the trigger opens the menu.
+      btn.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (!isOpen()) open(e.key === 'ArrowUp');
+        }
+      });
+      document.addEventListener('click', function (e) {
+        if (!menu.contains(e.target) && e.target !== btn) close(false);
+      });
+
+      // Keyboard navigation inside the menu.
+      //   Menu items: Up/Down, Home/End.
+      //   Esc closes + returns focus to trigger; Tab closes.
+      menu.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
+        if (e.key === 'Tab')    { close(false); return; }
+
+        var available = items().filter(function (i) { return !i.disabled; });
+        var current = available.indexOf(document.activeElement);
+        switch (e.key) {
+          case 'ArrowDown':
+            e.preventDefault();
+            if (available.length) available[(current + 1 + available.length) % available.length].focus();
+            break;
+          case 'ArrowUp':
+            e.preventDefault();
+            if (available.length) available[(current - 1 + available.length) % available.length].focus();
+            break;
+          case 'Home':
+            e.preventDefault();
+            if (available[0]) available[0].focus();
+            break;
+          case 'End':
+            e.preventDefault();
+            if (available.length) available[available.length - 1].focus();
+            break;
+        }
+      });
+
+      function runExport(format) {
+        var base = diagramFilename();
+        close(true);
+        return (format === 'svg'
+          ? Promise.resolve(serializeSvg(1, { autoTheme: true })).then(function (d) {
+              download(new Blob([d.svgString], { type: 'image/svg+xml;charset=utf-8' }), base + '.svg');
+            })
+          : rasterize(format).then(function (blob) {
+              download(blob, base + '.' + format);
+            })
+        ).catch(function (err) {
+          console.error(err);
+          alert('Export failed: ' + (err && err.message ? err.message : format));
+        });
+      }
+
+      function runCopy() {
+        close(true);
+        if (!canCopyImage()) {
+          alert('Clipboard image write not supported in this browser.');
+          return;
+        }
+        // WebKit requires ClipboardItem to be constructed synchronously inside
+        // the user gesture — pass the pending Promise<Blob> as the item value.
+        // Browsers that reject promise values throw synchronously; fall back
+        // to awaiting the blob first (works in Chromium/Firefox).
+        var blobPromise = rasterize('png');
+        var writePromise;
+        try {
+          writePromise = navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
+        } catch (_) {
+          writePromise = blobPromise.then(function (blob) {
+            return navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          });
+        }
+        return writePromise.then(function () {
+          toast('Copied PNG to clipboard');
+        }).catch(function (err) {
+          console.error(err);
+          alert('Copy failed: ' + (err && err.message ? err.message : 'unknown'));
+        });
+      }
+
+      menu.addEventListener('click', function (e) {
+        var copyBtn = e.target.closest('button[data-action="copy"]');
+        if (copyBtn && !copyBtn.disabled) { runCopy(); return; }
+
+        var formatBtn = e.target.closest('button[data-format]');
+        if (formatBtn && !formatBtn.disabled) { runExport(formatBtn.dataset.format); }
+      });
+
+      Archify.exportMenu = { open: open, close: close, isOpen: isOpen, run: runExport };
+
+      // Auto-open on page load for demo/screenshot purposes: ?openExport=1
+      // Wait for fonts (so the menu doesn't flash before typography lands)
+      // and paint before opening. Fallback timeout for browsers without the
+      // Font Loading API.
+      try {
+        if (new URLSearchParams(window.location.search).get('openExport') === '1') {
+          var openWhenReady = function () {
+            requestAnimationFrame(function () { requestAnimationFrame(open); });
+          };
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(openWhenReady);
+          } else {
+            setTimeout(openWhenReady, 200);
+          }
+        }
+      } catch (_) {}
+    })();
+
+    /* ============================================================
+       Global keyboard shortcuts
+         T -> toggle theme
+         E -> open export menu
+       Ignored when focus is inside an input/textarea/contenteditable.
+       ============================================================ */
+    document.addEventListener('keydown', function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === 't' || e.key === 'T') {
+        e.preventDefault();
+        Archify.theme.toggle();
+      } else if (e.key === 'e' || e.key === 'E') {
+        e.preventDefault();
+        if (!Archify.exportMenu.isOpen()) Archify.exportMenu.open();
+      }
+    });
+  </script>
+</body>
+</html>
