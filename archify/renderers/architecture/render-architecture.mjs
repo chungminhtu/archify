@@ -43,7 +43,28 @@ const arch = wantsAuto ? ((await elkLayout(loaded)) || autoLayout(loaded)) : rou
 // Typography / line-weight knobs (set font 1.2 / set stroke 2 in .arch).
 const FS = Number(arch.meta?.font) > 0 ? Number(arch.meta.font) : 1;
 const SW = Number(arch.meta?.stroke) > 0 ? Number(arch.meta.stroke) : 1;
+const IS = Number(arch.meta?.icon) > 0 ? Number(arch.meta.icon) : 1;
+const BW = Number(arch.meta?.border) > 0 ? Number(arch.meta.border) : 1;
 const fz = (base) => +(base * FS).toFixed(1);
+const ICON = Math.round(12 * IS);
+
+// Inline-markdown -> tspans: **bold**, *italic*, `code`. Multi-line text comes
+// in as separate bullets; this handles emphasis inside one line.
+function mdSpans(text) {
+  const out = [];
+  const re = /(\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`)/g;
+  let last = 0;
+  let m;
+  while ((m = re.exec(String(text))) !== null) {
+    if (m.index > last) out.push(esc(text.slice(last, m.index)));
+    if (m[2] !== undefined) out.push(`<tspan font-weight="700">${esc(m[2])}</tspan>`);
+    else if (m[3] !== undefined) out.push(`<tspan font-style="italic">${esc(m[3])}</tspan>`);
+    else out.push(`<tspan class="t-frontend">${esc(m[4])}</tspan>`);
+    last = m.index + m[1].length;
+  }
+  out.push(esc(String(text).slice(last)));
+  return out.join('');
+}
 
 const layout = {
   defaultW: 120,
@@ -267,7 +288,22 @@ function renderConnectionPath(conn, index) {
   const [cls, marker] = arrowClassMap[conn.variant || 'default'] || arrowClassMap.default;
   const routed = pathFor(conn);
   const strokeWidth = (conn.width || (conn.variant === 'emphasis' ? 1.8 : 1.5)) * SW;
-  return `        <path d="${routed.d}" class="${cls}" stroke-width="${strokeWidth}" marker-end="url(#${marker})" data-conn="${index}"/>`;
+  let dot = '';
+  if (arch.meta?.animate) {
+    // SMIL flow dot riding the connection — works in every browser, ships
+    // inside the SVG export, pausable via svg.pauseAnimations().
+    let len = 0;
+    const pts = routed.points;
+    for (let i = 0; i < pts.length - 1; i += 1) {
+      len += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+    }
+    const dur = Math.min(14, Math.max(2.5, len / 130)).toFixed(1);
+    const [, dotMarker] = arrowClassMap[conn.variant || 'default'] || arrowClassMap.default;
+    dot = `\n        <circle r="${(conn.variant === 'emphasis' ? 3.4 : 2.6) * SW}" class="m-${(conn.variant || 'default') === 'default' ? 'default' : conn.variant}" opacity="0.9">
+          <animateMotion dur="${dur}s" repeatCount="indefinite" path="${routed.d.replace(/^M /, 'M ').replace(/"/g, '')}"/>
+        </circle>`;
+  }
+  return `        <path d="${routed.d}" class="${cls}" stroke-width="${strokeWidth}" marker-end="url(#${marker})" data-conn="${index}"${conn.hidden ? ' display="none"' : ''}/>${dot}`;
 }
 
 function renderConnectionLabel(conn, index) {
@@ -275,10 +311,10 @@ function renderConnectionLabel(conn, index) {
   const [lx, ly] = labelPoint(conn, pathFor(conn).points);
   const w = Math.max(30, textUnits(conn.label || conn.perm) * 4.8 + 10);
   const permH = conn.perm ? 12 : 0;
-  const parts = [`        <g data-connlabel="${index}">`,
+  const parts = [`        <g data-connlabel="${index}"${conn.hidden ? ' display="none"' : ''}>`,
     `        <rect x="${lx - w / 2}" y="${ly - 10}" width="${w}" height="${14 + permH}" rx="3" class="c-mask"/>`];
   if (conn.label) {
-    parts.push(`        <text x="${lx}" y="${ly}" class="${variantAccent(conn.variant)}" font-size="${fz(8)}" text-anchor="middle">${esc(conn.label)}</text>`);
+    parts.push(`        <text x="${lx}" y="${ly}" class="${variantAccent(conn.variant)}" font-size="${fz(8)}" text-anchor="middle">${mdSpans(conn.label)}</text>`);
   }
   if (conn.perm) {
     // Permission annotation — the thing mermaid/C4 have no slot for.
@@ -304,8 +340,8 @@ function renderComponent(c) {
     ? `\n        <text x="${cx}" y="${c.y + c.height - 8}" class="${accent}" font-size="${fz(7)}" text-anchor="middle">${esc(c.tag)}</text>`
     : '';
   return `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="6" class="c-mask"/>
-        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="6" class="${fill}" stroke-width="1.5"/>
-        <use href="${iconHref(c)}" x="${c.x + 11}" y="${c.y + c.height / 2 - 11}" width="12" height="12" class="${accent}"/>
+        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="6" class="${fill}" stroke-width="${1.5 * BW}"/>
+        <use href="${iconHref(c)}" x="${c.x + 11}" y="${c.y + c.height / 2 - 11}" width="${ICON}" height="${ICON}" class="${accent}"/>
         <text x="${tx}" y="${labelY}" class="t-primary" font-size="${fz(11)}" font-weight="600">${esc(c.label)}</text>${sub}${tag}`;
 }
 
@@ -315,16 +351,16 @@ function renderComponent(c) {
 function renderFeatureComponent(c, fill, accent, bullets) {
   const parts = [
     `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="8" class="c-mask"/>`,
-    `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="8" class="${fill}" stroke-width="1.5"/>`,
-    `        <use href="${iconHref(c)}" x="${c.x + 11}" y="${c.y + 10}" width="12" height="12" class="${accent}"/>`,
-    `        <text x="${c.x + 29}" y="${c.y + 19}" class="t-primary" font-size="${fz(11.5)}" font-weight="600">${esc(c.label)}</text>`,
+    `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="8" class="${fill}" stroke-width="${1.5 * BW}"/>`,
+    `        <use href="${iconHref(c)}" x="${c.x + 11}" y="${c.y + 10}" width="${ICON}" height="${ICON}" class="${accent}"/>`,
+    `        <text x="${c.x + 17 + ICON}" y="${c.y + 19}" class="t-primary" font-size="${fz(11.5)}" font-weight="600">${mdSpans(c.label)}</text>`,
   ];
   if (c.sublabel) {
-    parts.push(`        <text x="${c.x + 29}" y="${c.y + 33}" class="${accent}" font-size="${fz(8.5)}">${esc(c.sublabel)}</text>`);
+    parts.push(`        <text x="${c.x + 17 + ICON}" y="${c.y + 33}" class="${accent}" font-size="${fz(8.5)}">${mdSpans(c.sublabel)}</text>`);
   }
   let by = c.y + Math.round(50 * FS);
   for (const b of bullets) {
-    parts.push(`        <text x="${c.x + 12}" y="${by}" class="t-muted" font-size="${fz(8)}">&#8226; ${esc(b)}</text>`);
+    parts.push(`        <text x="${c.x + 12}" y="${by}" class="t-muted" font-size="${fz(8)}">&#8226; ${mdSpans(b)}</text>`);
     by += Math.round(14 * FS);
   }
   if (c.tag) {
@@ -356,7 +392,13 @@ function renderLegend() {
 }
 
 function renderSvg() {
-  return `      <svg viewBox="0 0 ${viewBox[0]} ${viewBox[1]}" ${svgRootAttrs(arch.meta, 'architecture diagram')}>
+  // Title band lives in negative-y space so exports carry title + subtitle
+  // without shifting any content/editor coordinates.
+  const titleH = Math.round(60 * Math.max(1, FS));
+  const titleBlock = `        <text x="40" y="${-titleH + 26}" class="t-primary" font-size="${fz(16)}" font-weight="700">${esc(arch.meta.title)}</text>`
+    + (arch.meta.subtitle ? `\n        <text x="40" y="${-titleH + 44}" class="t-muted" font-size="${fz(9.5)}">${esc(arch.meta.subtitle)}</text>` : '');
+  return `      <svg viewBox="0 ${-titleH} ${viewBox[0]} ${viewBox[1] + titleH}" ${svgRootAttrs(arch.meta, 'architecture diagram')}>
+${titleBlock}
 ${renderDefinitions()}
 ${ICON_DEFS}
 ${logoDefs}
@@ -371,7 +413,7 @@ ${boundaries.map((b, i) => renderBoundary(b, i)).join('\n\n')}
 ${asArray(arch.connections).map((c, i) => renderConnectionPath(c, i)).join('\n')}
 
         <!-- Components -->
-${[...components.values()].map((c) => `        <g data-comp="${esc(c.id)}">\n${renderComponent(c)}\n        </g>`).join('\n\n')}
+${[...components.values()].map((c) => `        <g data-comp="${esc(c.id)}"${c.hidden ? ' display="none"' : ''}>\n${renderComponent(c)}\n        </g>`).join('\n\n')}
 
         <!-- Connection labels -->
 ${asArray(arch.connections).map((c, i) => renderConnectionLabel(c, i)).join('\n')}

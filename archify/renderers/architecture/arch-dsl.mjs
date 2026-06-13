@@ -52,6 +52,8 @@ function parseComponent(line) {
   let m = rest.match(/\s+@\s*(-?\d+)\s*,\s*(-?\d+)$/);
   if (m) { c.pos = [Number(m[1]), Number(m[2])]; rest = rest.slice(0, m.index); }
   for (;;) {
+    m = rest.match(/\s+\{hide\}$/);
+    if (m) { c.hidden = true; rest = rest.slice(0, m.index); continue; }
     m = rest.match(/\s+\{(perm|icon):\s*([^}]*)\}$/);
     if (!m) break;
     if (m[1] === 'perm') c.tag = `perm: ${m[2].trim()}`;
@@ -60,8 +62,8 @@ function parseComponent(line) {
   }
   m = rest.match(/\s+\[([^\]]*)\]$/);
   if (m) { c.bullets = m[1].split('|').map((x) => x.trim()).filter(Boolean); rest = rest.slice(0, m.index); }
-  m = rest.match(/\s+\(([^)]*)\)$/);
-  if (m) { c.sublabel = m[1].replace(/^"|"$/g, ''); rest = rest.slice(0, m.index); }
+  m = rest.match(/\s+\("([^"]*)"\)$/) || rest.match(/\s+\(([^()]*)\)$/);
+  if (m) { c.sublabel = m[1]; rest = rest.slice(0, m.index); }
   m = rest.match(/^(\w+)\s+([A-Za-z0-9_-]+)\s+"([^"]+)"$/);
   if (!m) return null;
   c.type = m[1];
@@ -99,10 +101,11 @@ export function parse(text, { output } = {}) {
     }
 
     // set aspect|spacing|edgeStyle <value> — layout knobs
-    m = line.match(/^set\s+(aspect|spacing|edgeStyle|theme|font|stroke)\s+(\S+)$/);
+    m = line.match(/^set\s+(aspect|spacing|edgeStyle|theme|font|stroke|animate|icon|border)\s+(\S+)$/);
     if (m) {
-      arch.meta[m[1]] = (m[1] === 'edgeStyle' || m[1] === 'theme') ? m[2] : Number(m[2]);
-      if (m[1] !== 'edgeStyle' && m[1] !== 'theme' && !(arch.meta[m[1]] > 0)) { fail(`${m[1]} must be a positive number`); }
+      arch.meta[m[1]] = m[1] === 'animate' ? m[2] === 'on'
+        : (m[1] === 'edgeStyle' || m[1] === 'theme') ? m[2] : Number(m[2]);
+      if (m[1] !== 'edgeStyle' && m[1] !== 'theme' && m[1] !== 'animate' && !(arch.meta[m[1]] > 0)) { fail(`${m[1]} must be a positive number`); }
       continue;
     }
 
@@ -139,6 +142,7 @@ export function parse(text, { output } = {}) {
         `^([A-Za-z0-9_-]+)\\s+${sym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+([A-Za-z0-9_-]+)` +
         '(?:\\s*:\\s*([^\\[@]+?))?' +
         '(?:\\s*\\[perm:\\s*([^\\]]*)\\])?' +
+        '(?:\\s*(\\{hide\\}))?' +
         '(?:\\s*@\\s*((?:-?\\d+,-?\\d+\\s*)+))?$',
       ));
       if (!m) { fail('bad connection syntax'); continue; }
@@ -146,10 +150,11 @@ export function parse(text, { output } = {}) {
       if (variant !== 'default') conn.variant = variant;
       if (m[3]) conn.label = m[3].trim();
       if (m[4]) conn.perm = m[4].trim();
-      if (m[5]) {
+      if (m[5]) conn.hidden = true;
+      if (m[6]) {
         // Pinned route: full polyline including both endpoints, written back
         // by the drag editor so edge shapes survive a re-render exactly.
-        conn.points = m[5].trim().split(/\s+/).map((pair) => pair.split(',').map(Number));
+        conn.points = m[6].trim().split(/\s+/).map((pair) => pair.split(',').map(Number));
         if (conn.points.length < 2) { fail('route pin needs at least 2 points'); continue; }
       }
       arch.connections.push(conn);
@@ -164,6 +169,7 @@ export function parse(text, { output } = {}) {
       if (c.bullets) ordered.bullets = c.bullets;
       if (c.tag) ordered.tag = c.tag;
       if (c.icon) ordered.icon = c.icon;
+      if (c.hidden) ordered.hidden = true;
       if (c.pos) ordered.pos = c.pos;
       arch.components.push(ordered);
       if (currentGroup) currentGroup.wraps.push(c.id);
@@ -194,6 +200,7 @@ function componentLine(c, indent) {
   if (Array.isArray(c.bullets) && c.bullets.length) s += ` [${c.bullets.join(' | ')}]`;
   if (c.tag && c.tag.startsWith('perm: ')) s += ` {perm: ${c.tag.slice(6)}}`;
   if (c.icon) s += ` {icon: ${c.icon}}`;
+  if (c.hidden) s += ' {hide}';
   if (Array.isArray(c.pos)) s += ` @ ${Math.round(c.pos[0])},${Math.round(c.pos[1])}`;
   return s;
 }
@@ -203,9 +210,10 @@ export function serialize(arch) {
   out.push(arch.meta.subtitle
     ? `arch "${arch.meta.title}" "${arch.meta.subtitle}"`
     : `arch "${arch.meta.title}"`);
-  for (const k of ['aspect', 'spacing', 'edgeStyle', 'theme', 'font', 'stroke']) {
+  for (const k of ['aspect', 'spacing', 'edgeStyle', 'theme', 'font', 'stroke', 'icon', 'border']) {
     if (arch.meta[k] !== undefined) out.push(`set ${k} ${arch.meta[k]}`);
   }
+  if (arch.meta.animate !== undefined) out.push(`set animate ${arch.meta.animate ? 'on' : 'off'}`);
   out.push('');
   const grouped = new Set();
   for (const b of arch.boundaries || []) {
@@ -227,6 +235,7 @@ export function serialize(arch) {
     let s = `${conn.from} ${VARIANT_ARROW[conn.variant || 'default']} ${conn.to}`;
     if (conn.label) s += ` : ${conn.label}`;
     if (conn.perm) s += ` [perm: ${conn.perm}]`;
+    if (conn.hidden) s += ' {hide}';
     if (Array.isArray(conn.points)) {
       s += ` @ ${conn.points.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' ')}`;
     }

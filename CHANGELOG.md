@@ -5,6 +5,13 @@ All notable changes are documented here. Format loosely follows [Keep a Changelo
 ## [Unreleased]
 
 ### Added
+- **Embedded title + subtitle.** The diagram title/subtitle now render inside the SVG (negative-y band, no content shift), so PNG/SVG export carries them — previously they lived in the HTML chrome and were cropped out of exports. The legend already lived in-SVG.
+- **Double-click element editor.** In edit mode, double-clicking a component, connection, or group opens an inline dialog: edit title/sublabel, a multiline feature-bullet textarea (one bullet per line), permission, and a Visible toggle. Boxes re-size and boundaries restretch live. Inline **markdown** — `**bold**`, `*italic*`, `` `code` `` — renders as styled `<tspan>`s (the canonical SVG idiom; no heavyweight md library needed). Edits serialize into `.arch`.
+- **Hide / show.** `{hide}` on a component or connection in `.arch` (and the dialog's Visible toggle) keeps the element in the source but `display:none` in the render — toggle elements on/off without deleting them.
+- **More size knobs.** `set icon <m>` (logo/glyph size) and `set border <m>` (box stroke width) join `set font` / `set stroke`. All four persist through the editor.
+- **Flow animation.** `set animate on` rides a SMIL flow dot along every connection (speed ∝ length, colored by variant); a Pause/Play-flow toolbar button calls `svg.pauseAnimations()`. Pure SMIL — ships inside the SVG export, no JS runtime needed to replay.
+
+### Added
 - **Banded "poster" layout for plane-heavy systems.** The heuristic band engine now competes as a scored candidate against every ELK attempt (score = aspect distance + total edge length + canvas waste), and wraps its flow columns into rows toward the print aspect — group-level wrapping with gutter routing, so edges do not snake the way ELK MULTI_EDGE wrapping does. A 50-component microservice platform now lands at ~1.2:1 with edge/services/data-plane bands instead of a 3:1 strip. ELK attempt matrix also gained coarse-band partitioned candidates and per-attempt debug scores (ARCHIFY_DEBUG=1).
 - **`set font <m>` / `set stroke <m>`.** Font-size and line-thickness multipliers applied across components, labels, bullets and connection strokes; auto-sizing scales boxes to match. Persisted by the editor.
 - **Rubber-band multi-select.** In edit mode, dragging on empty canvas (including inside a group frame) draws a marquee; intersecting components highlight blue and drag together as one unit. Arrows are not selectable — they follow their endpoints. Group frames now drag only by their dashed border or label (within 14px), freeing the group interior for selection.

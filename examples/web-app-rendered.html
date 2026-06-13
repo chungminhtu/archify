@@ -501,7 +501,9 @@
 
     <!-- Main Diagram -->
     <div class="diagram-container">
-      <svg viewBox="0 0 1080 588" role="img" aria-label="Sample Web App — Classic 3-tier SaaS on AWS — rendered by Archify (architecture diagram)">
+      <svg viewBox="0 -60 1080 648" role="img" aria-label="Sample Web App — Classic 3-tier SaaS on AWS — rendered by Archify (architecture diagram)">
+        <text x="40" y="-34" class="t-primary" font-size="16" font-weight="700">Sample Web App</text>
+        <text x="40" y="-16" class="t-muted" font-size="9.5">Classic 3-tier SaaS on AWS — rendered by Archify</text>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -745,6 +747,20 @@
           var hit = hitLayer.querySelector('path[data-connhit="' + i + '"]');
           var src = svg.querySelector('path[data-conn="' + i + '"]');
           if (hit && src) hit.setAttribute('d', src.getAttribute('d'));
+        }
+
+        if (svg.querySelector('animateMotion')) {
+          var animBtn = document.createElement('button');
+          animBtn.type = 'button';
+          animBtn.textContent = 'Pause flow';
+          var paused = false;
+          animBtn.addEventListener('click', function () {
+            paused = !paused;
+            if (paused) svg.pauseAnimations();
+            else svg.unpauseAnimations();
+            animBtn.textContent = paused ? 'Play flow' : 'Pause flow';
+          });
+          toolbar.insertBefore(animBtn, toolbar.firstChild);
         }
 
         btn.addEventListener('click', function () {
@@ -1115,6 +1131,229 @@
           if (editing) svg.style.cursor = 'grab';
         });
 
+        // ---- Double-click editing -----------------------------------------------
+        var TCOLOR = { frontend: 't-frontend', backend: 't-backend', database: 't-database',
+                       cloud: 't-cloud', security: 't-security', messagebus: 't-messagebus', external: 't-external' };
+        var F = Number(ir.meta.font) > 0 ? Number(ir.meta.font) : 1;
+        var ICONPX = Math.round(12 * (Number(ir.meta.icon) > 0 ? Number(ir.meta.icon) : 1));
+        var NS = 'http://www.w3.org/2000/svg';
+
+        function mdFill(textEl, text) {
+          while (textEl.firstChild) textEl.removeChild(textEl.firstChild);
+          var re = /([*][*]([^*]+)[*][*]|[*]([^*]+)[*]|[`]([^`]+)[`])/g;
+          var last = 0, m;
+          var src = String(text);
+          function plain(t) { textEl.appendChild(document.createTextNode(t)); }
+          while ((m = re.exec(src)) !== null) {
+            if (m.index > last) plain(src.slice(last, m.index));
+            var ts = document.createElementNS(NS, 'tspan');
+            if (m[2] !== undefined) { ts.setAttribute('font-weight', '700'); ts.textContent = m[2]; }
+            else if (m[3] !== undefined) { ts.setAttribute('font-style', 'italic'); ts.textContent = m[3]; }
+            else { ts.setAttribute('class', 't-frontend'); ts.textContent = m[4]; }
+            textEl.appendChild(ts);
+            last = m.index + m[1].length;
+          }
+          plain(src.slice(last));
+        }
+
+        function addText(g, x, y, cls, size, anchor, content, bold) {
+          var t = document.createElementNS(NS, 'text');
+          t.setAttribute('x', x);
+          t.setAttribute('y', y);
+          t.setAttribute('class', cls);
+          t.setAttribute('font-size', (size * F).toFixed(1));
+          if (anchor) t.setAttribute('text-anchor', anchor);
+          if (bold) t.setAttribute('font-weight', '600');
+          mdFill(t, content);
+          g.appendChild(t);
+          return t;
+        }
+
+        function rebuildComp(c) {
+          var g = c._el;
+          g.style.display = c.hidden ? 'none' : '';
+          [].slice.call(g.querySelectorAll('text')).forEach(function (t) { t.remove(); });
+          var bullets = c.bullets || [];
+          var stripped = function (t) { return String(t).replace(/[*`]/g, ''); };
+          var newW = Math.max(c.size[0],
+            Math.ceil(stripped(c.label).length * 6.6 * F + 36 + ICONPX),
+            Math.ceil(stripped(c.sublabel || '').length * 5.2 * F + 30 + ICONPX),
+            Math.max.apply(null, [0].concat(bullets.map(function (b) { return Math.ceil(stripped(b).length * 4.8 * F + 36); }))));
+          var newH = bullets.length ? Math.round((50 + bullets.length * 14) * F + (c.tag ? 14 : 6)) : Math.round(60 * F);
+          c.size = [newW, newH];
+          [].slice.call(g.querySelectorAll('rect')).forEach(function (r) {
+            r.setAttribute('width', newW);
+            r.setAttribute('height', newH);
+          });
+          var x = c._origin[0], y = c._origin[1]; // texts live at origin coords; g transform moves them
+          var accent = TCOLOR[c.type] || 't-muted';
+          if (bullets.length) {
+            addText(g, x + 17 + ICONPX, y + 19, 't-primary', 11.5, null, c.label, true);
+            if (c.sublabel) addText(g, x + 17 + ICONPX, y + 33, accent, 8.5, null, c.sublabel);
+            var by = y + Math.round(50 * F);
+            bullets.forEach(function (b) {
+              addText(g, x + 12, by, 't-muted', 8, null, '• ' + b);
+              by += Math.round(14 * F);
+            });
+            if (c.tag) addText(g, x + newW / 2, y + newH - 7, accent, 7, 'middle', c.tag);
+          } else {
+            var hasSub = !!c.sublabel;
+            addText(g, x + 30, hasSub ? y + newH / 2 - 2 : y + newH / 2 + 4, 't-primary', 11, null, c.label, true);
+            if (hasSub) addText(g, x + 30, y + newH / 2 + 12, 't-muted', 9, null, c.sublabel);
+            if (c.tag) addText(g, x + newW / 2, y + newH - 8, accent, 7, 'middle', c.tag);
+          }
+          var ub = ownerOf[c.id];
+          if (ub !== undefined) updateBoundary(ub);
+          redrawEdges([c.id]);
+        }
+
+        function applyConn(i) {
+          var conn = ir.connections[i];
+          var path = svg.querySelector('path[data-conn="' + i + '"]');
+          if (path) path.style.display = conn.hidden ? 'none' : '';
+          var hit = hitLayer && hitLayer.querySelector('path[data-connhit="' + i + '"]');
+          if (hit) hit.style.display = conn.hidden ? 'none' : '';
+          var lab = svg.querySelector('g[data-connlabel="' + i + '"]');
+          if (lab) {
+            lab.style.display = conn.hidden ? 'none' : '';
+            var texts = lab.querySelectorAll('text');
+            if (texts[0] && conn.label) mdFill(texts[0], conn.label);
+            if (texts[1] && conn.perm) texts[1].textContent = '🔒 ' + conn.perm;
+          }
+        }
+
+        var dlg = null;
+        function closeDialog() { if (dlg) { dlg.remove(); dlg = null; } }
+        function openDialog(title, fields, onSave) {
+          closeDialog();
+          dlg = document.createElement('div');
+          dlg.style.cssText = 'position:fixed;top:20%;left:50%;transform:translateX(-50%);z-index:300;'
+            + 'background:var(--toolbar-menu-bg);border:1px solid var(--toolbar-border);border-radius:10px;'
+            + 'padding:16px;min-width:340px;font-family:inherit;color:var(--text);box-shadow:0 8px 40px rgba(0,0,0,.35)';
+          var h = document.createElement('div');
+          h.textContent = title;
+          h.style.cssText = 'font-weight:700;font-size:13px;margin-bottom:10px';
+          dlg.appendChild(h);
+          var inputs = {};
+          fields.forEach(function (f) {
+            var lab = document.createElement('label');
+            lab.style.cssText = 'display:block;font-size:11px;color:var(--text-muted);margin:8px 0 2px';
+            lab.textContent = f.label;
+            dlg.appendChild(lab);
+            var el;
+            if (f.kind === 'textarea') {
+              el = document.createElement('textarea');
+              el.rows = Math.max(3, (f.value || '').split('\n').length + 1);
+            } else if (f.kind === 'check') {
+              el = document.createElement('input');
+              el.type = 'checkbox';
+              el.checked = !!f.value;
+            } else {
+              el = document.createElement('input');
+              el.type = 'text';
+            }
+            if (f.kind !== 'check') {
+              el.value = f.value || '';
+              el.style.cssText = 'width:100%;box-sizing:border-box;background:var(--panel);color:var(--text);'
+                + 'border:1px solid var(--toolbar-border);border-radius:6px;padding:6px;font-family:inherit;font-size:12px';
+            }
+            inputs[f.id] = el;
+            dlg.appendChild(el);
+          });
+          var hint = document.createElement('div');
+          hint.textContent = 'Markdown: **bold** *italic* `code` · bullets: one per line';
+          hint.style.cssText = 'font-size:10px;color:var(--text-faint);margin-top:8px';
+          dlg.appendChild(hint);
+          var row = document.createElement('div');
+          row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:12px';
+          [['Cancel', closeDialog], ['Save', function () {
+            var vals = {};
+            Object.keys(inputs).forEach(function (k) {
+              vals[k] = inputs[k].type === 'checkbox' ? inputs[k].checked : inputs[k].value;
+            });
+            onSave(vals);
+            closeDialog();
+          }]].forEach(function (b) {
+            var btn2 = document.createElement('button');
+            btn2.type = 'button';
+            btn2.textContent = b[0];
+            btn2.style.cssText = 'padding:6px 14px;border-radius:6px;border:1px solid var(--toolbar-border);'
+              + 'background:var(--toolbar-bg);color:var(--toolbar-text);cursor:pointer;font-family:inherit;font-size:12px';
+            btn2.addEventListener('click', b[1]);
+            row.appendChild(btn2);
+          });
+          dlg.appendChild(row);
+          document.body.appendChild(dlg);
+        }
+
+        function handleDouble(evt) {
+          var g = evt.target.closest('g[data-comp]');
+          if (g) {
+            var c = comps[g.getAttribute('data-comp')];
+            openDialog('Edit ' + c.id, [
+              { id: 'label', label: 'Title', value: c.label },
+              { id: 'sublabel', label: 'Sublabel', value: c.sublabel || '' },
+              { id: 'bullets', label: 'Feature bullets (one per line)', kind: 'textarea', value: (c.bullets || []).join('\n') },
+              { id: 'visible', label: 'Visible', kind: 'check', value: !c.hidden },
+            ], function (v) {
+              c.label = v.label;
+              c.sublabel = v.sublabel || undefined;
+              c.bullets = v.bullets.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+              c.hidden = !v.visible || undefined;
+              rebuildComp(c);
+            });
+            return;
+          }
+          var hitC = evt.target.closest('path[data-connhit], path[data-conn], g[data-connlabel]');
+          if (hitC) {
+            var i = Number(hitC.getAttribute('data-connhit') || hitC.getAttribute('data-conn') || hitC.getAttribute('data-connlabel'));
+            var conn = ir.connections[i];
+            openDialog('Edit ' + conn.from + ' → ' + conn.to, [
+              { id: 'label', label: 'Label', value: conn.label || '' },
+              { id: 'perm', label: 'Permission', value: conn.perm || '' },
+              { id: 'visible', label: 'Visible', kind: 'check', value: !conn.hidden },
+            ], function (v) {
+              conn.label = v.label || undefined;
+              conn.perm = v.perm || undefined;
+              conn.hidden = !v.visible || undefined;
+              applyConn(i);
+            });
+            return;
+          }
+          var bg = evt.target.closest('g[data-boundary]');
+          if (bg) {
+            var bi = Number(bg.getAttribute('data-boundary'));
+            var b = ir.boundaries[bi];
+            openDialog('Edit group', [
+              { id: 'label', label: 'Group label', value: b.label },
+              { id: 'visible', label: 'Visible (frame only)', kind: 'check', value: !b.hidden },
+            ], function (v) {
+              b.label = v.label;
+              b.hidden = !v.visible || undefined;
+              bg.querySelector('text').textContent = v.label;
+              bg.style.display = b.hidden ? 'none' : '';
+            });
+          }
+        }
+
+        // Manual double-tap detection: pointer capture during drag swallows the
+        // native dblclick, so track two quick pointerdowns on the same target.
+        var lastTap = 0, lastTarget = null;
+        svg.addEventListener('pointerdown', function (evt) {
+          if (!editing) return;
+          var now = Date.now();
+          var tgt = evt.target;
+          if (now - lastTap < 350 && tgt === lastTarget) {
+            lastTap = 0;
+            drag = null;
+            evt.stopPropagation(); // suppress the drag pointerdown
+            handleDouble(evt);
+          } else {
+            lastTap = now;
+            lastTarget = tgt;
+          }
+        }, true); // capture phase: runs before the drag pointerdown
+
         // ---- Save: serialize IR back to .arch DSL with pins ---------------------
         var ARROW = { emphasis: '==>', dashed: '-.->', security: '~~>' };
         function compLine(c, indent) {
@@ -1123,6 +1362,7 @@
           if (c.bullets && c.bullets.length) s += ' [' + c.bullets.join(' | ') + ']';
           if (c.tag && c.tag.indexOf('perm: ') === 0) s += ' {perm: ' + c.tag.slice(6) + '}';
           if (c.icon) s += ' {icon: ' + c.icon + '}';
+          if (c.hidden) s += ' {hide}';
           s += ' @ ' + Math.round(c.pos[0]) + ',' + Math.round(c.pos[1]);
           return s;
         }
@@ -1131,7 +1371,7 @@
           out.push(ir.meta.subtitle
             ? 'arch "' + ir.meta.title + '" "' + ir.meta.subtitle + '"'
             : 'arch "' + ir.meta.title + '"');
-          ['aspect', 'spacing', 'edgeStyle', 'theme', 'font', 'stroke'].forEach(function (k) {
+          ['aspect', 'spacing', 'edgeStyle', 'theme', 'font', 'stroke', 'icon', 'border'].forEach(function (k) {
             if (ir.meta[k] !== undefined) out.push('set ' + k + ' ' + ir.meta[k]);
           });
           out.push('');
@@ -1152,6 +1392,7 @@
             var s = conn.from + ' ' + (ARROW[conn.variant] || '-->') + ' ' + conn.to;
             if (conn.label) s += ' : ' + conn.label;
             if (conn.perm) s += ' [perm: ' + conn.perm + ']';
+            if (conn.hidden) s += ' {hide}';
             if (conn.points && conn.points.length >= 2) {
               s += ' @ ' + conn.points.map(function (q) {
                 return Math.round(q[0]) + ',' + Math.round(q[1]);
