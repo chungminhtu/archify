@@ -75,6 +75,14 @@
             "light",
             "dark"
           ]
+        },
+        "font": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stroke": {
+          "type": "number",
+          "exclusiveMinimum": 0
         }
       }
     },

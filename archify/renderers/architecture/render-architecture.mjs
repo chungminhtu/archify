@@ -40,6 +40,11 @@ const wantsAuto = loaded.meta?.layout === 'auto'
   || asArray(loaded.components).some((c) => !Array.isArray(c.pos));
 const arch = wantsAuto ? ((await elkLayout(loaded)) || autoLayout(loaded)) : routeConnections(loaded);
 
+// Typography / line-weight knobs (set font 1.2 / set stroke 2 in .arch).
+const FS = Number(arch.meta?.font) > 0 ? Number(arch.meta.font) : 1;
+const SW = Number(arch.meta?.stroke) > 0 ? Number(arch.meta.stroke) : 1;
+const fz = (base) => +(base * FS).toFixed(1);
+
 const layout = {
   defaultW: 120,
   defaultH: 60,
@@ -56,7 +61,7 @@ function measureComponent(c) {
   const [x, y] = Array.isArray(c.pos) ? c.pos : [NaN, NaN];
   // Components with bullets self-size so the feature list always fits, even
   // when the diagram is otherwise hand-placed.
-  const fallback = asArray(c.bullets).length ? autoSize(c) : [layout.defaultW, layout.defaultH];
+  const fallback = asArray(c.bullets).length ? autoSize(c, FS) : [layout.defaultW, layout.defaultH];
   const [w, h] = Array.isArray(c.size) ? c.size : fallback;
   return { ...c, x, y, width: w, height: h, cx: x + w / 2, cy: y + h / 2 };
 }
@@ -254,14 +259,14 @@ function renderBoundary(b, index) {
   return `        <g data-boundary="${index}">
         <rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" rx="${rx}" class="${cls}" stroke-width="1"/>
         <use href="#${icon}" x="${b.x + 9}" y="${b.y + 9}" width="10" height="10" class="${labelCls}"/>
-        <text x="${b.x + 23}" y="${b.y + 18}" class="${labelCls}" font-size="9" font-weight="600">${esc(b.label)}</text>
+        <text x="${b.x + 23}" y="${b.y + 18}" class="${labelCls}" font-size="${fz(9)}" font-weight="600">${esc(b.label)}</text>
         </g>`;
 }
 
 function renderConnectionPath(conn, index) {
   const [cls, marker] = arrowClassMap[conn.variant || 'default'] || arrowClassMap.default;
   const routed = pathFor(conn);
-  const strokeWidth = conn.width || (conn.variant === 'emphasis' ? 1.8 : 1.5);
+  const strokeWidth = (conn.width || (conn.variant === 'emphasis' ? 1.8 : 1.5)) * SW;
   return `        <path d="${routed.d}" class="${cls}" stroke-width="${strokeWidth}" marker-end="url(#${marker})" data-conn="${index}"/>`;
 }
 
@@ -273,11 +278,11 @@ function renderConnectionLabel(conn, index) {
   const parts = [`        <g data-connlabel="${index}">`,
     `        <rect x="${lx - w / 2}" y="${ly - 10}" width="${w}" height="${14 + permH}" rx="3" class="c-mask"/>`];
   if (conn.label) {
-    parts.push(`        <text x="${lx}" y="${ly}" class="${variantAccent(conn.variant)}" font-size="8" text-anchor="middle">${esc(conn.label)}</text>`);
+    parts.push(`        <text x="${lx}" y="${ly}" class="${variantAccent(conn.variant)}" font-size="${fz(8)}" text-anchor="middle">${esc(conn.label)}</text>`);
   }
   if (conn.perm) {
     // Permission annotation — the thing mermaid/C4 have no slot for.
-    parts.push(`        <text x="${lx}" y="${ly + (conn.label ? 11 : 0)}" class="t-security" font-size="7" text-anchor="middle">&#128274; ${esc(conn.perm)}</text>`);
+    parts.push(`        <text x="${lx}" y="${ly + (conn.label ? 11 : 0)}" class="t-security" font-size="${fz(7)}" text-anchor="middle">&#128274; ${esc(conn.perm)}</text>`);
   }
   parts.push('        </g>');
   return parts.join('\n');
@@ -293,15 +298,15 @@ function renderComponent(c) {
   const labelY = hasSub ? c.y + c.height / 2 - 2 : c.y + c.height / 2 + 4;
   const tx = c.x + 30;
   const sub = hasSub
-    ? `\n        <text x="${tx}" y="${c.y + c.height / 2 + 12}" class="t-muted" font-size="9">${esc(c.sublabel)}</text>`
+    ? `\n        <text x="${tx}" y="${c.y + c.height / 2 + 12}" class="t-muted" font-size="${fz(9)}">${esc(c.sublabel)}</text>`
     : '';
   const tag = c.tag
-    ? `\n        <text x="${cx}" y="${c.y + c.height - 8}" class="${accent}" font-size="7" text-anchor="middle">${esc(c.tag)}</text>`
+    ? `\n        <text x="${cx}" y="${c.y + c.height - 8}" class="${accent}" font-size="${fz(7)}" text-anchor="middle">${esc(c.tag)}</text>`
     : '';
   return `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="6" class="c-mask"/>
         <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="6" class="${fill}" stroke-width="1.5"/>
         <use href="${iconHref(c)}" x="${c.x + 11}" y="${c.y + c.height / 2 - 11}" width="12" height="12" class="${accent}"/>
-        <text x="${tx}" y="${labelY}" class="t-primary" font-size="11" font-weight="600">${esc(c.label)}</text>${sub}${tag}`;
+        <text x="${tx}" y="${labelY}" class="t-primary" font-size="${fz(11)}" font-weight="600">${esc(c.label)}</text>${sub}${tag}`;
 }
 
 // Feature-card variant: title + accent sublabel + left-aligned bullet list.
@@ -312,18 +317,18 @@ function renderFeatureComponent(c, fill, accent, bullets) {
     `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="8" class="c-mask"/>`,
     `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="8" class="${fill}" stroke-width="1.5"/>`,
     `        <use href="${iconHref(c)}" x="${c.x + 11}" y="${c.y + 10}" width="12" height="12" class="${accent}"/>`,
-    `        <text x="${c.x + 29}" y="${c.y + 19}" class="t-primary" font-size="11.5" font-weight="600">${esc(c.label)}</text>`,
+    `        <text x="${c.x + 29}" y="${c.y + 19}" class="t-primary" font-size="${fz(11.5)}" font-weight="600">${esc(c.label)}</text>`,
   ];
   if (c.sublabel) {
-    parts.push(`        <text x="${c.x + 29}" y="${c.y + 33}" class="${accent}" font-size="8.5">${esc(c.sublabel)}</text>`);
+    parts.push(`        <text x="${c.x + 29}" y="${c.y + 33}" class="${accent}" font-size="${fz(8.5)}">${esc(c.sublabel)}</text>`);
   }
-  let by = c.y + 50;
+  let by = c.y + Math.round(50 * FS);
   for (const b of bullets) {
-    parts.push(`        <text x="${c.x + 12}" y="${by}" class="t-muted" font-size="8">&#8226; ${esc(b)}</text>`);
-    by += 14;
+    parts.push(`        <text x="${c.x + 12}" y="${by}" class="t-muted" font-size="${fz(8)}">&#8226; ${esc(b)}</text>`);
+    by += Math.round(14 * FS);
   }
   if (c.tag) {
-    parts.push(`        <text x="${c.cx}" y="${c.y + c.height - 7}" class="${accent}" font-size="7" text-anchor="middle">${esc(c.tag)}</text>`);
+    parts.push(`        <text x="${c.cx}" y="${c.y + c.height - 7}" class="${accent}" font-size="${fz(7)}" text-anchor="middle">${esc(c.tag)}</text>`);
   }
   return parts.join('\n');
 }
@@ -341,10 +346,10 @@ function renderLegend() {
   }
   const y = legendY();
   let x = layout.margin;
-  const parts = [`        <text x="${x}" y="${y - 13}" class="t-primary" font-size="9" font-weight="600">Legend</text>`];
+  const parts = [`        <text x="${x}" y="${y - 13}" class="t-primary" font-size="${fz(9)}" font-weight="600">Legend</text>`];
   for (const type of used) {
     parts.push(`        <rect x="${x}" y="${y - 8}" width="14" height="9" rx="2" class="${componentFill[type] || 'c-external'}" stroke-width="1"/>`);
-    parts.push(`        <text x="${x + 20}" y="${y}" class="t-muted" font-size="8">${TYPE_LABELS[type] || type}</text>`);
+    parts.push(`        <text x="${x + 20}" y="${y}" class="t-muted" font-size="${fz(8)}">${TYPE_LABELS[type] || type}</text>`);
     x += 30 + (textUnits(TYPE_LABELS[type] || type) * 5 + 28);
   }
   return parts.join('\n');

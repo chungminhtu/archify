@@ -10,7 +10,7 @@
 
 import { asArray } from '../shared/geometry.mjs';
 import { textUnits } from '../shared/utils.mjs';
-import { autoSize } from './auto-layout.mjs';
+import { autoLayout, autoSize } from './auto-layout.mjs';
 
 // Print target: A4 landscape is sqrt(2) ~ 1.41 wide; allow a little slack.
 // ELK's layer wrapping cuts overly long layouts into rows to meet the ratio.
@@ -64,7 +64,7 @@ export async function elkLayout(arch) {
   const elk = new ELK();
 
   const sizes = new Map(
-    asArray(arch.components).map((c) => [c.id, Array.isArray(c.size) ? c.size : autoSize(c)]),
+    asArray(arch.components).map((c) => [c.id, Array.isArray(c.size) ? c.size : autoSize(c, Number(arch.meta?.font) > 0 ? Number(arch.meta.font) : 1)]),
   );
 
   // Boundary membership -> compound children; first boundary wins.
@@ -120,6 +120,68 @@ export async function elkLayout(arch) {
   return { children, dummyEdges };
   };
 
+  // Band partitions for the partitioned-attempt family: longest-path layer
+  // per top-level group/singleton, with data-plane-ish groups pushed to the
+  // last band and pure-infra (cloud) groups after them — the classic
+  // edge -> services -> data-plane poster layout.
+  const topIds = [];
+  const groupOfComp = new Map();
+  compounds.forEach((g, i) => { if (g.ids.length) { topIds.push(`__group${i}`); g.ids.forEach((id) => groupOfComp.set(id, `__group${i}`)); } });
+  for (const c of asArray(arch.components)) if (!owner.has(c.id)) topIds.push(c.id);
+  const topOf = (id) => groupOfComp.get(id) || id;
+  const adj = new Map(topIds.map((t) => [t, new Set()]));
+  for (const conn of asArray(arch.connections)) {
+    const a = topOf(conn.from);
+    const b = topOf(conn.to);
+    if (a !== b && adj.has(a) && adj.has(b)) adj.get(a).add(b);
+  }
+  const layerOf = new Map(topIds.map((t) => [t, 0]));
+  const state = new Map(topIds.map((t) => [t, 0]));
+  const dropBack = (u) => {
+    state.set(u, 1);
+    for (const v of [...adj.get(u)]) {
+      if (state.get(v) === 1) adj.get(u).delete(v);
+      else if (state.get(v) === 0) dropBack(v);
+    }
+    state.set(u, 2);
+  };
+  topIds.forEach((t) => { if (state.get(t) === 0) dropBack(t); });
+  const indeg = new Map(topIds.map((t) => [t, 0]));
+  adj.forEach((set) => set.forEach((v) => indeg.set(v, indeg.get(v) + 1)));
+  const queue = topIds.filter((t) => indeg.get(t) === 0);
+  while (queue.length) {
+    const u = queue.shift();
+    for (const v of adj.get(u)) {
+      layerOf.set(v, Math.max(layerOf.get(v), layerOf.get(u) + 1));
+      indeg.set(v, indeg.get(v) - 1);
+      if (indeg.get(v) === 0) queue.push(v);
+    }
+  }
+  const maxLayer = Math.max(...layerOf.values());
+  const typeOfTop = (t) => {
+    if (t.startsWith('__group')) {
+      const g = compounds[Number(t.slice(7))];
+      const types = g.ids.map((id) => asArray(arch.components).find((c) => c.id === id).type);
+      if (types.filter((x) => x === 'database' || x === 'messagebus').length >= Math.ceil(types.length / 2)) return 'data';
+      if (types.every((x) => x === 'cloud')) return 'infra';
+    }
+    return 'flow';
+  };
+  // Coarse poster bands: entry sources / edge plane / all service planes
+  // (+ sink externals) / data plane / pure infra. Fine-grained longest-path
+  // bands stack far too tall.
+  const partitionOf = (t) => {
+    const kind = typeOfTop(t);
+    if (kind === 'data') return 3;
+    if (kind === 'infra') return 4;
+    if (t.startsWith('__group')) {
+      const g = compounds[Number(t.slice(7))];
+      const types = g.ids.map((id) => asArray(arch.components).find((c) => c.id === id).type);
+      return types.filter((x) => x === 'frontend').length >= Math.ceil(types.length / 2) ? 1 : 2;
+    }
+    return layerOf.get(t) === 0 ? 0 : 2;
+  };
+
   const edges = asArray(arch.connections).map((conn, i) => {
     const edge = { id: `__e${i}`, sources: [conn.from], targets: [conn.to] };
     if (conn.label) {
@@ -146,22 +208,115 @@ export async function elkLayout(arch) {
   // progressively narrower group grids; keep the result whose width:height
   // ratio lands closest to the print target. JSON-clone the graph per attempt
   // because elk.layout mutates its input.
-  const attempt = async (groupAspect) => {
+  const attempt = async (groupAspect, extra, partitioned) => {
     const { children, dummyEdges } = buildGraph(groupAspect);
+    if (partitioned) {
+      for (const child of children) {
+        child.layoutOptions = { ...(child.layoutOptions || {}), 'elk.partitioning.partition': String(partitionOf(child.id)) };
+      }
+    }
     const g = JSON.parse(JSON.stringify({
       id: 'root',
-      layoutOptions: styleOptions,
+      layoutOptions: { ...styleOptions, ...extra, ...(partitioned ? { 'elk.partitioning.activate': 'true' } : {}) },
       children,
       edges: [...edges, ...dummyEdges],
     }));
     const out = await elk.layout(g);
-    return { out, ratio: out.width / out.height };
+    let len = 0;
+    for (const e of out.edges || []) {
+      for (const sec of e.sections || []) {
+        const pts = [sec.startPoint, ...(sec.bendPoints || []), sec.endPoint];
+        for (let i = 0; i < pts.length - 1; i += 1) {
+          len += Math.abs(pts[i + 1].x - pts[i].x) + Math.abs(pts[i + 1].y - pts[i].y);
+        }
+      }
+    }
+    return { out, ratio: out.width / out.height, len, area: out.width * out.height };
   };
-  let best = null;
+  // Candidate matrix: plain RIGHT (shortest edges), top-down, and layer
+  // wrapping as a scored last resort. Score trades aspect distance against
+  // total edge length so neither rule silently wins.
+  const attempts = [];
   for (const groupAspect of [2.4, 1.6, 1.1, 0.7]) {
-    const r = await attempt(groupAspect);
-    if (!best || Math.abs(Math.log(r.ratio / aspect)) < Math.abs(Math.log(best.ratio / aspect))) best = r;
-    if (r.ratio <= aspect) break; // narrow enough — stop before groups go needlessly tall
+    attempts.push(await attempt(groupAspect, { 'elk.direction': 'RIGHT' }));
+    if (attempts[attempts.length - 1].ratio <= aspect) break;
+  }
+  if (attempts[attempts.length - 1].ratio > aspect * 1.25) {
+    for (const groupAspect of [4.5, 3.2, 2.4]) {
+      attempts.push(await attempt(groupAspect, { 'elk.direction': 'DOWN' }, true));
+    }
+    for (const groupAspect of [2.4, 1.4]) {
+      attempts.push(await attempt(groupAspect, { 'elk.direction': 'DOWN' }));
+      attempts.push(await attempt(groupAspect, {
+        'elk.direction': 'RIGHT',
+        'elk.layered.wrapping.strategy': 'MULTI_EDGE',
+        'elk.layered.wrapping.correctionFactor': '1.0',
+        // EDGE_LENGTH post-compaction crashes elkjs when combined with layer
+        // wrapping — disable it for wrapped attempts only.
+        'elk.layered.compaction.postCompaction.strategy': 'NONE',
+      }));
+    }
+  }
+  // The home-grown band engine (edge plane / services / data plane bands,
+  // collision-free ladder routing) competes as a candidate too — for plane-
+  // heavy diagrams it often beats every ELK attempt on aspect at a modest
+  // edge-length cost.
+  const heuristic = (() => {
+    try {
+      const clone = JSON.parse(JSON.stringify({ ...arch }));
+      autoLayout(clone);
+      let maxX = 0;
+      let maxY = 0;
+      const rect = new Map();
+      for (const c of clone.components) {
+        rect.set(c.id, c);
+        maxX = Math.max(maxX, c.pos[0] + c.size[0]);
+        maxY = Math.max(maxY, c.pos[1] + c.size[1]);
+      }
+      let len = 0;
+      for (const conn of clone.connections) {
+        const a = rect.get(conn.from);
+        const b = rect.get(conn.to);
+        if (!a || !b) continue;
+        const pts = conn.points
+          || [[a.pos[0] + a.size[0] / 2, a.pos[1] + a.size[1] / 2], ...(conn.via || []), [b.pos[0] + b.size[0] / 2, b.pos[1] + b.size[1] / 2]];
+        for (let i = 0; i < pts.length - 1; i += 1) {
+          len += Math.abs(pts[i + 1][0] - pts[i][0]) + Math.abs(pts[i + 1][1] - pts[i][1]);
+        }
+      }
+      return { clone, ratio: maxX / maxY, len, area: maxX * maxY, out: null };
+    } catch {
+      return null;
+    }
+  })();
+  if (heuristic) attempts.push(heuristic);
+
+  const lenMin = Math.min(...attempts.map((a) => a.len));
+  const areaMin = Math.min(...attempts.map((a) => a.area));
+  // Shortest edges weigh more than the print ratio, and wasted canvas
+  // (sparse wrapped layouts) costs too.
+  const score = (a) => 0.7 * Math.abs(Math.log(a.ratio / aspect))
+    + 1.0 * Math.log(a.len / lenMin)
+    + 0.5 * Math.log(a.area / areaMin);
+  if (process.env.ARCHIFY_DEBUG) {
+    attempts.forEach((a, i) => console.error(`attempt ${i}${a.out ? '' : ' (heuristic)'}: ratio=${a.ratio.toFixed(2)} len=${Math.round(a.len)} area=${Math.round(a.area / 1e6)}M score=${score(a).toFixed(3)}`));
+  }
+  const best = attempts.reduce((acc, a) => (score(a) < score(acc) ? a : acc));
+  if (!best.out) {
+    // Heuristic band layout won — copy its geometry onto the live arch.
+    const byId = new Map(best.clone.components.map((c) => [c.id, c]));
+    for (const c of asArray(arch.components)) {
+      const d = byId.get(c.id);
+      c.pos = d.pos;
+      c.size = d.size;
+    }
+    asArray(arch.connections).forEach((conn, i) => {
+      const d = best.clone.connections[i];
+      for (const k of ['via', 'points', 'fromSide', 'toSide', 'labelAt', 'route']) {
+        if (d[k] !== undefined) conn[k] = d[k];
+      }
+    });
+    return arch;
   }
   const res = best.out;
 

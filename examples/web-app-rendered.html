@@ -709,6 +709,7 @@
         var editing = false;
         var drag = null;
         var hitLayer = null;
+        var selection = [];
 
         var toolbar = document.querySelector('.toolbar');
         var btn = document.createElement('button');
@@ -935,9 +936,14 @@
             var rects = c._el.querySelectorAll('rect');
             var box = rects[rects.length - 1];
             if (hot[c.id]) box.setAttribute('stroke', '#ef4444');
+            else if (selection.indexOf(c.id) !== -1) box.setAttribute('stroke', '#3b82f6');
             else box.removeAttribute('stroke');
           });
           return bad;
+        }
+        function setSelection(ids) {
+          selection = ids;
+          paintOverlaps();
         }
 
         // ---- Pointer handling ---------------------------------------------------
@@ -1007,15 +1013,47 @@
           var g = evt.target.closest('g[data-comp]');
           if (g) {
             var id = g.getAttribute('data-comp');
-            drag = { kind: 'comp', ids: [id], sx: p.x, sy: p.y, starts: {}, boundary: ownerOf[id] };
-            drag.starts[id] = [comps[id].pos[0], comps[id].pos[1]];
+            // A drag on a selected component moves the whole selection.
+            var ids = selection.indexOf(id) !== -1 ? selection.slice() : [id];
+            if (ids.length === 1 && selection.length) setSelection([]);
+            drag = { kind: 'comp', ids: ids, sx: p.x, sy: p.y, starts: {},
+                     boundaries: ids.map(function (x) { return ownerOf[x]; })
+                       .filter(function (v, i, a) { return v !== undefined && a.indexOf(v) === i; }) };
+            ids.forEach(function (x) { drag.starts[x] = [comps[x].pos[0], comps[x].pos[1]]; });
           } else {
             var bg = evt.target.closest('g[data-boundary]');
-            if (!bg) return;
-            var bi = Number(bg.getAttribute('data-boundary'));
-            var ids = (ir.boundaries[bi].wraps || []).filter(function (x) { return comps[x]; });
-            drag = { kind: 'comp', ids: ids, sx: p.x, sy: p.y, starts: {}, boundary: bi };
-            ids.forEach(function (x) { drag.starts[x] = [comps[x].pos[0], comps[x].pos[1]]; });
+            // Group drag only when grabbing the dashed frame itself (within
+            // 14px of the border) or the group label; the inner area is free
+            // canvas so rubber-band selection works inside groups too.
+            var onFrame = false;
+            if (bg) {
+              if (evt.target.tagName === 'text') onFrame = true;
+              else {
+                var fr = bg.querySelector('rect');
+                var fx = +fr.getAttribute('x'), fy = +fr.getAttribute('y');
+                var fw = +fr.getAttribute('width'), fh = +fr.getAttribute('height');
+                var edge = Math.min(
+                  Math.abs(p.x - fx), Math.abs(p.x - (fx + fw)),
+                  Math.abs(p.y - fy), Math.abs(p.y - (fy + fh)));
+                onFrame = edge < 14;
+              }
+            }
+            if (bg && onFrame) {
+              var bi = Number(bg.getAttribute('data-boundary'));
+              var bids = (ir.boundaries[bi].wraps || []).filter(function (x) { return comps[x]; });
+              drag = { kind: 'comp', ids: bids, sx: p.x, sy: p.y, starts: {}, boundaries: [bi] };
+              bids.forEach(function (x) { drag.starts[x] = [comps[x].pos[0], comps[x].pos[1]]; });
+            } else {
+              // Empty canvas: rubber-band selection of components (arrows are
+              // intentionally not selectable — they follow their endpoints).
+              setSelection([]);
+              var band = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+              band.setAttribute('fill', 'rgba(59,130,246,0.08)');
+              band.setAttribute('stroke', '#3b82f6');
+              band.setAttribute('stroke-dasharray', '4,3');
+              svg.appendChild(band);
+              drag = { kind: 'marquee', x0: p.x, y0: p.y, el: band };
+            }
           }
           svg.setPointerCapture(evt.pointerId);
           svg.style.cursor = 'grabbing';
@@ -1039,6 +1077,14 @@
             drawConn(drag.ci, pts.map(function (q) { return [q[0], q[1]]; }));
             return;
           }
+          if (drag.kind === 'marquee') {
+            var x = Math.min(drag.x0, p.x), y = Math.min(drag.y0, p.y);
+            drag.el.setAttribute('x', x);
+            drag.el.setAttribute('y', y);
+            drag.el.setAttribute('width', Math.abs(p.x - drag.x0));
+            drag.el.setAttribute('height', Math.abs(p.y - drag.y0));
+            return;
+          }
           var dx = Math.round((p.x - drag.sx) / SNAP) * SNAP;
           var dy = Math.round((p.y - drag.sy) / SNAP) * SNAP;
           drag.ids.forEach(function (id) {
@@ -1046,11 +1092,25 @@
             c.pos = [drag.starts[id][0] + dx, drag.starts[id][1] + dy];
             place(c);
           });
-          if (drag.boundary !== undefined) updateBoundary(drag.boundary);
+          (drag.boundaries || []).forEach(updateBoundary);
           redrawEdges(drag.ids);
         });
         svg.addEventListener('pointerup', function () {
-          if (drag && drag.kind === 'comp') paintOverlaps();
+          if (drag && drag.kind === 'marquee') {
+            var bx = +drag.el.getAttribute('x') || 0;
+            var by = +drag.el.getAttribute('y') || 0;
+            var bw = +drag.el.getAttribute('width') || 0;
+            var bh = +drag.el.getAttribute('height') || 0;
+            drag.el.remove();
+            if (bw > 6 && bh > 6) {
+              setSelection(ir.components.filter(function (c) {
+                return c.pos[0] < bx + bw && bx < c.pos[0] + c.size[0] &&
+                       c.pos[1] < by + bh && by < c.pos[1] + c.size[1];
+              }).map(function (c) { return c.id; }));
+            }
+          } else if (drag && drag.kind === 'comp') {
+            paintOverlaps();
+          }
           drag = null;
           if (editing) svg.style.cursor = 'grab';
         });
@@ -1071,7 +1131,7 @@
           out.push(ir.meta.subtitle
             ? 'arch "' + ir.meta.title + '" "' + ir.meta.subtitle + '"'
             : 'arch "' + ir.meta.title + '"');
-          ['aspect', 'spacing', 'edgeStyle', 'theme'].forEach(function (k) {
+          ['aspect', 'spacing', 'edgeStyle', 'theme', 'font', 'stroke'].forEach(function (k) {
             if (ir.meta[k] !== undefined) out.push('set ' + k + ' ' + ir.meta[k]);
           });
           out.push('');

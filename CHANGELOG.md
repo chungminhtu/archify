@@ -5,6 +5,15 @@ All notable changes are documented here. Format loosely follows [Keep a Changelo
 ## [Unreleased]
 
 ### Added
+- **Banded "poster" layout for plane-heavy systems.** The heuristic band engine now competes as a scored candidate against every ELK attempt (score = aspect distance + total edge length + canvas waste), and wraps its flow columns into rows toward the print aspect — group-level wrapping with gutter routing, so edges do not snake the way ELK MULTI_EDGE wrapping does. A 50-component microservice platform now lands at ~1.2:1 with edge/services/data-plane bands instead of a 3:1 strip. ELK attempt matrix also gained coarse-band partitioned candidates and per-attempt debug scores (ARCHIFY_DEBUG=1).
+- **`set font <m>` / `set stroke <m>`.** Font-size and line-thickness multipliers applied across components, labels, bullets and connection strokes; auto-sizing scales boxes to match. Persisted by the editor.
+- **Rubber-band multi-select.** In edit mode, dragging on empty canvas (including inside a group frame) draws a marquee; intersecting components highlight blue and drag together as one unit. Arrows are not selectable — they follow their endpoints. Group frames now drag only by their dashed border or label (within 14px), freeing the group interior for selection.
+
+### Fixed
+- Label sampler escalates to off-segment offsets (up to ±80px) so short adjacent-box edges (e.g. a CDC link between neighboring stores) always find a clear label spot.
+- elkjs crash when MULTI_EDGE wrapping combines with EDGE_LENGTH post-compaction (disabled for wrapped attempts).
+
+### Added
 - **Brand logos by name.** Components resolve a real product logo from the `simple-icons` package (3400+ brands): explicitly via `{icon: postgresql}` in the `.arch` DSL / `icon` in JSON, or auto-guessed from the label ("PostgreSQL 17" → postgresql, "Kafka 3.8" → apachekafka via alias table, OpenBao/vLLM/Milvus/Istio/Kong/Keycloak/Next.js all covered). Logos are inlined as `<symbol>` paths colored by the type accent — output stays self-contained, no icon CDN. Unresolved names warn and fall back to the per-type glyph. Component lines now parse any number of `{perm: ...}`/`{icon: ...}` attribute braces.
 
 ### Added

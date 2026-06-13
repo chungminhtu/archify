@@ -34,16 +34,17 @@ const L = {
 };
 
 // ---- Sizing -------------------------------------------------------------------
-export function autoSize(c) {
+export function autoSize(c, fontScale = 1) {
   const bullets = asArray(c.bullets);
+  const f = fontScale;
   // 29px left inset: icon chip + gap before the left-aligned title/sublabel.
   const w = Math.max(
     L.minW,
-    Math.ceil(textUnits(c.label) * 6.6 + 48),
-    Math.ceil(textUnits(c.sublabel || '') * 5.2 + 42),
-    ...bullets.map((b) => Math.ceil(textUnits(b) * 4.8 + 36)),
+    Math.ceil(textUnits(c.label) * 6.6 * f + 48),
+    Math.ceil(textUnits(c.sublabel || '') * 5.2 * f + 42),
+    ...bullets.map((b) => Math.ceil(textUnits(b) * 4.8 * f + 36)),
   );
-  const h = bullets.length ? 50 + bullets.length * 14 + (c.tag ? 14 : 6) : L.minH;
+  const h = Math.round(bullets.length ? (50 + bullets.length * 14) * f + (c.tag ? 14 : 6) : L.minH * f);
   return [w, h];
 }
 
@@ -199,7 +200,7 @@ function packGroup(g, sized, shape) {
 // shortest-collision-free ladder and label sampler apply.
 export function routeConnections(arch) {
   const rects = asArray(arch.components).map((c) => {
-    const [w, h] = Array.isArray(c.size) ? c.size : autoSize(c);
+    const [w, h] = Array.isArray(c.size) ? c.size : autoSize(c, Number(arch.meta?.font) > 0 ? Number(arch.meta.font) : 1);
     return { id: c.id, x: c.pos[0], y: c.pos[1], width: w, height: h,
       cx: c.pos[0] + w / 2, cy: c.pos[1] + h / 2 };
   });
@@ -290,14 +291,18 @@ function placeLabel(conn, pts, rects) {
     if (len > bestLen) { bestLen = len; bestSeg = i; }
   }
   const order = [bestSeg, ...pts.slice(0, -1).map((_, i) => i).filter((i) => i !== bestSeg)];
-  for (const i of order) {
-    for (const t of [0.5, 0.35, 0.65, 0.2, 0.8]) {
-      const lx = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t;
-      const ly = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t - 8;
-      const rect = { x: lx - w / 2, y: ly - 10, width: w, height: 14 };
-      if (!rects.some((r) => rectsOverlap(rect, r, -2))) {
-        conn.labelAt = [Math.round(lx), Math.round(ly)];
-        return;
+  // Second loop pushes the label off the segment (above/below) — needed for
+  // short edges between adjacent boxes where no on-segment spot is clear.
+  for (const dy of [-8, -24, 12, -40, 28, -64, 48, -80, 68]) {
+    for (const i of order) {
+      for (const t of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+        const lx = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t;
+        const ly = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t + dy;
+        const rect = { x: lx - w / 2, y: ly - 10, width: w, height: 14 };
+        if (!rects.some((r) => rectsOverlap(rect, r, -2))) {
+          conn.labelAt = [Math.round(lx), Math.round(ly)];
+          return;
+        }
       }
     }
   }
@@ -307,7 +312,7 @@ function placeLabel(conn, pts, rects) {
 export function autoLayout(arch) {
   const sized = new Map(
     asArray(arch.components).map((c) => {
-      const [w, h] = Array.isArray(c.size) ? c.size : autoSize(c);
+      const [w, h] = Array.isArray(c.size) ? c.size : autoSize(c, Number(arch.meta?.font) > 0 ? Number(arch.meta.font) : 1);
       return [c.id, { ...c, width: w, height: h }];
     }),
   );
@@ -355,18 +360,49 @@ export function autoLayout(arch) {
     x += Math.max(...leftRail.map((g) => g.width)) + L.groupGap;
   }
   const leftRailRight = x - L.groupGap / 2;
-  const colRight = new Map();
-  for (const ly of layers) {
+  const flowStartX = x;
+
+  // Column metrics first, then wrap columns into rows so a long layer chain
+  // does not produce an unprintable strip. Target row width derives from the
+  // print aspect (meta.aspect, default 1.6).
+  const aspect = Number(arch.meta?.aspect) > 0 ? Number(arch.meta.aspect) : 1.6;
+  const colsMeta = layers.map((ly) => {
     const col = flowGroups.filter((g) => g.layer === ly);
-    const colW = Math.max(...col.map((g) => g.width));
-    let y = topPad;
-    for (const g of col) {
+    return {
+      ly,
+      col,
+      w: Math.max(...col.map((g) => g.width)),
+      h: col.reduce((a, g) => a + g.height + L.groupGap, -L.groupGap),
+    };
+  });
+  const totalArea = colsMeta.reduce((a, c) => a + c.w * c.h, 0);
+  const naturalW = colsMeta.reduce((a, c) => a + c.w + L.groupGap, 0);
+  const targetW = Math.max(
+    Math.max(...colsMeta.map((c) => c.w)),
+    Math.sqrt(totalArea * aspect) * 1.15,
+  );
+  const wrap = naturalW > targetW * 1.3;
+
+  const colRight = new Map();
+  const rowGapYs = [];
+  let rowY = topPad;
+  let rowMaxH = 0;
+  for (const cm of colsMeta) {
+    if (wrap && x > flowStartX && x + cm.w > flowStartX + targetW) {
+      rowGapYs.push(rowY + rowMaxH + L.groupGap * 0.7);
+      rowY += rowMaxH + L.groupGap * 1.4;
+      rowMaxH = 0;
+      x = flowStartX;
+    }
+    let y = rowY;
+    for (const g of cm.col) {
       g.x = x;
       g.y = y;
       y += g.height + L.groupGap;
     }
-    colRight.set(ly, x + colW);
-    x = x + colW + L.groupGap;
+    rowMaxH = Math.max(rowMaxH, cm.h);
+    colRight.set(cm.ly, x + cm.w);
+    x = x + cm.w + L.groupGap;
   }
   const flowRight = Math.max(L.margin, ...flowGroups.map((g) => g.x + g.width));
   const flowBottom = Math.max(topPad, ...flowGroups.map((g) => g.y + g.height));
@@ -409,7 +445,7 @@ export function autoLayout(arch) {
   for (const ly of layers) vChannels.push(colRight.get(ly) + L.groupGap / 2);
   if (railGroups.length) vChannels.push(railX - L.groupGap / 2);
   // Horizontal: top highway, the flow/data gutter, gaps between stacked groups.
-  const hChannels = [L.topHighwayBase, dataTop - L.groupGap / 2 - 10];
+  const hChannels = [L.topHighwayBase, dataTop - L.groupGap / 2 - 10, ...rowGapYs];
   for (const ly of layers) {
     const col = flowGroups.filter((g) => g.layer === ly).sort((a, b) => a.y - b.y);
     for (let i = 0; i < col.length - 1; i += 1) {
@@ -529,32 +565,10 @@ export function autoLayout(arch) {
       conn.via = finalPts.slice(1, -1);
     }
 
-    // ---- Label placement: sample points on the route until one is clear of boxes.
+    // ---- Label placement: shared sampler (on-segment spots, then pushed off).
     if (conn.label) {
       const pts = [anchor(from, sides[conn.fromSide]), ...conn.via, anchor(to, sides[conn.toSide])];
-      const w = Math.max(30, textUnits(conn.label) * 4.8 + 10);
-      const spots = [];
-      let bestSeg = 0;
-      let bestLen = -1;
-      for (let i = 0; i < pts.length - 1; i += 1) {
-        const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
-        if (len > bestLen) { bestLen = len; bestSeg = i; }
-      }
-      const order = [bestSeg, ...pts.slice(0, -1).map((_, i) => i).filter((i) => i !== bestSeg)];
-      for (const i of order) {
-        for (const t of [0.5, 0.35, 0.65, 0.2, 0.8]) {
-          const lx = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t;
-          const ly = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t - 8;
-          spots.push([lx, ly]);
-        }
-      }
-      for (const [lx, ly] of spots) {
-        const rect = { x: lx - w / 2, y: ly - 10, width: w, height: 14 };
-        if (!rects.some((r) => rectsOverlap(rect, r, -2))) {
-          conn.labelAt = [Math.round(lx), Math.round(ly)];
-          break;
-        }
-      }
+      placeLabel(conn, pts, rects);
     }
   }
 
