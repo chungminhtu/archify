@@ -5,6 +5,13 @@ All notable changes are documented here. Format loosely follows [Keep a Changelo
 ## [Unreleased]
 
 ### Added
+- **Component + boundary icons.** Every architecture component renders a per-type icon chip (monitor/gear/cylinder/shield/arrow/cloud/person) left of a now left-aligned title/sublabel, and boundary labels carry a kind icon — the hero-image card style. Icons are inline SVG `<symbol>`s filled via the existing `t-<type>` accent classes, so they theme-switch with everything else and the output stays self-contained (no icon CDN).
+- **`set theme light|dark`.** Picks the default theme for first paint (template normally falls back to `prefers-color-scheme`); the toolbar toggle and a saved user preference still win afterwards. Schema: `meta.theme`.
+
+### Changed
+- `autoSize()` accounts for the 29px icon inset so left-aligned titles never clip.
+
+### Added
 - **Layout knobs** (adopted from the DHTMLX layout-API survey): `meta.spacing` — a multiplier over every ELK node/edge gap (their `graphPadding` idea, but proportional); `meta.edgeStyle: "direct"` — diagonal polyline connectors (their "direct mode") as an alternative to the default orthogonal routing. In the `.arch` DSL: `set spacing 1.3`, `set edgeStyle direct`, `set aspect 1.4`; the editor's Save .arch persists them.
 
 ### Added

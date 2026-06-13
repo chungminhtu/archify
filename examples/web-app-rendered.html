@@ -520,6 +520,13 @@
             <path d="M 40 0 L 0 0 0 40" class="c-grid" stroke-width="0.5"/>
           </pattern>
         </defs>
+        <symbol id="ai-frontend" viewBox="0 0 12 12"><path d="M1 1.5h10v6.5H1z M4.5 9.5h3V11h-3z"/></symbol>
+        <symbol id="ai-backend" viewBox="0 0 12 12"><path fill-rule="evenodd" d="M5 1h2l.3 1.4 1.2.5 1.2-.8 1.4 1.4-.8 1.2.5 1.2L12 6.2V7l-1.4.3-.5 1.2.8 1.2-1.4 1.4-1.2-.8-1.2.5L7 12H5l-.3-1.4-1.2-.5-1.2.8L.9 9.5l.8-1.2-.5-1.2L0 6.8V6l1.4-.3.5-1.2-.8-1.2L2.5 1.9l1.2.8 1.2-.5L5 1zm1 3.4A1.6 1.6 0 1 0 6 7.6 1.6 1.6 0 0 0 6 4.4z"/></symbol>
+        <symbol id="ai-database" viewBox="0 0 12 12"><path d="M6 .8c2.6 0 4.6.8 4.6 1.9v6.6c0 1.1-2 1.9-4.6 1.9s-4.6-.8-4.6-1.9V2.7C1.4 1.6 3.4.8 6 .8zm4.6 4c-.8.7-2.6 1.1-4.6 1.1S2.2 5.5 1.4 4.8"/></symbol>
+        <symbol id="ai-security" viewBox="0 0 12 12"><path d="M6 .6 10.8 2.5v3.8c0 2.7-2.6 4.5-4.8 5.1C3.8 10.8 1.2 9 1.2 6.3V2.5z"/></symbol>
+        <symbol id="ai-messagebus" viewBox="0 0 12 12"><path d="M.8 3.4h5.4V1.2L10.8 5 6.2 8.8V6.6H.8z M2 9.6h7v1.2H2z"/></symbol>
+        <symbol id="ai-cloud" viewBox="0 0 12 12"><path d="M3.4 9.8a2.6 2.6 0 0 1-.3-5.2 3.2 3.2 0 0 1 6.2-.6 2.4 2.4 0 0 1-.4 4.8z"/></symbol>
+        <symbol id="ai-external" viewBox="0 0 12 12"><path d="M6 1.2a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zM1.4 11c0-2.5 2.1-4 4.6-4s4.6 1.5 4.6 4z"/></symbol>
 
         <!-- Background Grid -->
         <rect width="100%" height="100%" fill="url(#grid)" />
@@ -527,12 +534,14 @@
         <!-- Boundaries (behind everything) -->
         <g data-boundary="0">
         <rect x="220" y="120" width="820" height="400" rx="12" class="c-region" stroke-width="1"/>
-        <text x="228" y="138" class="t-cloud" font-size="9" font-weight="600">AWS Region: us-west-2</text>
+        <use href="#ai-cloud" x="229" y="129" width="10" height="10" class="t-cloud"/>
+        <text x="243" y="138" class="t-cloud" font-size="9" font-weight="600">AWS Region: us-west-2</text>
         </g>
 
         <g data-boundary="1">
         <rect x="430" y="270" width="400" height="110" rx="8" class="c-security-group" stroke-width="1"/>
-        <text x="438" y="288" class="t-security" font-size="9" font-weight="600">sg-api :443/:8000</text>
+        <use href="#ai-security" x="439" y="279" width="10" height="10" class="t-security"/>
+        <text x="453" y="288" class="t-security" font-size="9" font-weight="600">sg-api :443/:8000</text>
         </g>
 
         <!-- Connection paths (before components for correct z-order) -->
@@ -550,73 +559,83 @@
         <g data-comp="users">
         <rect x="40" y="300" width="120" height="60" rx="6" class="c-mask"/>
         <rect x="40" y="300" width="120" height="60" rx="6" class="c-external" stroke-width="1.5"/>
-        <text x="100" y="328" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Users</text>
-        <text x="100" y="344" class="t-muted" font-size="9" text-anchor="middle">Browser / Mobile</text>
+        <use href="#ai-external" x="51" y="319" width="12" height="12" class="t-external"/>
+        <text x="70" y="328" class="t-primary" font-size="11" font-weight="600">Users</text>
+        <text x="70" y="342" class="t-muted" font-size="9">Browser / Mobile</text>
         </g>
 
         <g data-comp="auth">
         <rect x="40" y="110" width="120" height="64" rx="6" class="c-mask"/>
         <rect x="40" y="110" width="120" height="64" rx="6" class="c-security" stroke-width="1.5"/>
-        <text x="100" y="140" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Auth Provider</text>
-        <text x="100" y="156" class="t-muted" font-size="9" text-anchor="middle">OAuth 2.0</text>
+        <use href="#ai-security" x="51" y="131" width="12" height="12" class="t-security"/>
+        <text x="70" y="140" class="t-primary" font-size="11" font-weight="600">Auth Provider</text>
+        <text x="70" y="154" class="t-muted" font-size="9">OAuth 2.0</text>
         <text x="100" y="166" class="t-security" font-size="7" text-anchor="middle">JWT + PKCE</text>
         </g>
 
         <g data-comp="cdn">
         <rect x="250" y="300" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="250" y="300" width="130" height="60" rx="6" class="c-cloud" stroke-width="1.5"/>
-        <text x="315" y="328" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">CloudFront</text>
-        <text x="315" y="344" class="t-muted" font-size="9" text-anchor="middle">CDN</text>
+        <use href="#ai-cloud" x="261" y="319" width="12" height="12" class="t-cloud"/>
+        <text x="280" y="328" class="t-primary" font-size="11" font-weight="600">CloudFront</text>
+        <text x="280" y="342" class="t-muted" font-size="9">CDN</text>
         </g>
 
         <g data-comp="lb">
         <rect x="460" y="300" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="460" y="300" width="130" height="60" rx="6" class="c-cloud" stroke-width="1.5"/>
-        <text x="525" y="328" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Load Balancer</text>
-        <text x="525" y="344" class="t-muted" font-size="9" text-anchor="middle">HTTPS :443</text>
+        <use href="#ai-cloud" x="471" y="319" width="12" height="12" class="t-cloud"/>
+        <text x="490" y="328" class="t-primary" font-size="11" font-weight="600">Load Balancer</text>
+        <text x="490" y="342" class="t-muted" font-size="9">HTTPS :443</text>
         </g>
 
         <g data-comp="api">
         <rect x="670" y="300" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="670" y="300" width="130" height="60" rx="6" class="c-backend" stroke-width="1.5"/>
-        <text x="735" y="328" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">API Server</text>
-        <text x="735" y="344" class="t-muted" font-size="9" text-anchor="middle">FastAPI :8000</text>
+        <use href="#ai-backend" x="681" y="319" width="12" height="12" class="t-backend"/>
+        <text x="700" y="328" class="t-primary" font-size="11" font-weight="600">API Server</text>
+        <text x="700" y="342" class="t-muted" font-size="9">FastAPI :8000</text>
         </g>
 
         <g data-comp="cache">
         <rect x="670" y="150" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="670" y="150" width="130" height="60" rx="6" class="c-database" stroke-width="1.5"/>
-        <text x="735" y="178" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Redis</text>
-        <text x="735" y="194" class="t-muted" font-size="9" text-anchor="middle">cache :6379</text>
+        <use href="#ai-database" x="681" y="169" width="12" height="12" class="t-database"/>
+        <text x="700" y="178" class="t-primary" font-size="11" font-weight="600">Redis</text>
+        <text x="700" y="192" class="t-muted" font-size="9">cache :6379</text>
         </g>
 
         <g data-comp="db">
         <rect x="880" y="300" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="880" y="300" width="130" height="60" rx="6" class="c-database" stroke-width="1.5"/>
-        <text x="945" y="328" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">PostgreSQL</text>
-        <text x="945" y="344" class="t-muted" font-size="9" text-anchor="middle">primary :5432</text>
+        <use href="#ai-database" x="891" y="319" width="12" height="12" class="t-database"/>
+        <text x="910" y="328" class="t-primary" font-size="11" font-weight="600">PostgreSQL</text>
+        <text x="910" y="342" class="t-muted" font-size="9">primary :5432</text>
         </g>
 
         <g data-comp="s3">
         <rect x="250" y="440" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="250" y="440" width="130" height="60" rx="6" class="c-cloud" stroke-width="1.5"/>
-        <text x="315" y="468" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">S3</text>
-        <text x="315" y="484" class="t-muted" font-size="9" text-anchor="middle">static assets</text>
+        <use href="#ai-cloud" x="261" y="459" width="12" height="12" class="t-cloud"/>
+        <text x="280" y="468" class="t-primary" font-size="11" font-weight="600">S3</text>
+        <text x="280" y="482" class="t-muted" font-size="9">static assets</text>
         <text x="315" y="492" class="t-cloud" font-size="7" text-anchor="middle">OAI protected</text>
         </g>
 
         <g data-comp="queue">
         <rect x="670" y="440" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="670" y="440" width="130" height="60" rx="6" class="c-messagebus" stroke-width="1.5"/>
-        <text x="735" y="468" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">SQS</text>
-        <text x="735" y="484" class="t-muted" font-size="9" text-anchor="middle">job queue</text>
+        <use href="#ai-messagebus" x="681" y="459" width="12" height="12" class="t-messagebus"/>
+        <text x="700" y="468" class="t-primary" font-size="11" font-weight="600">SQS</text>
+        <text x="700" y="482" class="t-muted" font-size="9">job queue</text>
         </g>
 
         <g data-comp="worker">
         <rect x="880" y="440" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="880" y="440" width="130" height="60" rx="6" class="c-backend" stroke-width="1.5"/>
-        <text x="945" y="468" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Worker</text>
-        <text x="945" y="484" class="t-muted" font-size="9" text-anchor="middle">async jobs</text>
+        <use href="#ai-backend" x="891" y="459" width="12" height="12" class="t-backend"/>
+        <text x="910" y="468" class="t-primary" font-size="11" font-weight="600">Worker</text>
+        <text x="910" y="482" class="t-muted" font-size="9">async jobs</text>
         </g>
 
         <!-- Connection labels -->
@@ -1049,6 +1068,9 @@
           out.push(ir.meta.subtitle
             ? 'arch "' + ir.meta.title + '" "' + ir.meta.subtitle + '"'
             : 'arch "' + ir.meta.title + '"');
+          ['aspect', 'spacing', 'edgeStyle', 'theme'].forEach(function (k) {
+            if (ir.meta[k] !== undefined) out.push('set ' + k + ' ' + ir.meta[k]);
+          });
           out.push('');
           var grouped = {};
           (ir.boundaries || []).forEach(function (b) {

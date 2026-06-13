@@ -501,7 +501,7 @@
 
     <!-- Main Diagram -->
     <div class="diagram-container">
-      <svg viewBox="0 0 2047 640" role="img" aria-label="Order Platform — auto-layout demo — no pos on any component (architecture diagram)">
+      <svg viewBox="0 0 2072 640" role="img" aria-label="Order Platform — auto-layout demo — no pos on any component (architecture diagram)">
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -520,6 +520,13 @@
             <path d="M 40 0 L 0 0 0 40" class="c-grid" stroke-width="0.5"/>
           </pattern>
         </defs>
+        <symbol id="ai-frontend" viewBox="0 0 12 12"><path d="M1 1.5h10v6.5H1z M4.5 9.5h3V11h-3z"/></symbol>
+        <symbol id="ai-backend" viewBox="0 0 12 12"><path fill-rule="evenodd" d="M5 1h2l.3 1.4 1.2.5 1.2-.8 1.4 1.4-.8 1.2.5 1.2L12 6.2V7l-1.4.3-.5 1.2.8 1.2-1.4 1.4-1.2-.8-1.2.5L7 12H5l-.3-1.4-1.2-.5-1.2.8L.9 9.5l.8-1.2-.5-1.2L0 6.8V6l1.4-.3.5-1.2-.8-1.2L2.5 1.9l1.2.8 1.2-.5L5 1zm1 3.4A1.6 1.6 0 1 0 6 7.6 1.6 1.6 0 0 0 6 4.4z"/></symbol>
+        <symbol id="ai-database" viewBox="0 0 12 12"><path d="M6 .8c2.6 0 4.6.8 4.6 1.9v6.6c0 1.1-2 1.9-4.6 1.9s-4.6-.8-4.6-1.9V2.7C1.4 1.6 3.4.8 6 .8zm4.6 4c-.8.7-2.6 1.1-4.6 1.1S2.2 5.5 1.4 4.8"/></symbol>
+        <symbol id="ai-security" viewBox="0 0 12 12"><path d="M6 .6 10.8 2.5v3.8c0 2.7-2.6 4.5-4.8 5.1C3.8 10.8 1.2 9 1.2 6.3V2.5z"/></symbol>
+        <symbol id="ai-messagebus" viewBox="0 0 12 12"><path d="M.8 3.4h5.4V1.2L10.8 5 6.2 8.8V6.6H.8z M2 9.6h7v1.2H2z"/></symbol>
+        <symbol id="ai-cloud" viewBox="0 0 12 12"><path d="M3.4 9.8a2.6 2.6 0 0 1-.3-5.2 3.2 3.2 0 0 1 6.2-.6 2.4 2.4 0 0 1-.4 4.8z"/></symbol>
+        <symbol id="ai-external" viewBox="0 0 12 12"><path d="M6 1.2a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zM1.4 11c0-2.5 2.1-4 4.6-4s4.6 1.5 4.6 4z"/></symbol>
 
         <!-- Background Grid -->
         <rect width="100%" height="100%" fill="url(#grid)" />
@@ -527,46 +534,51 @@
         <!-- Boundaries (behind everything) -->
         <g data-boundary="0">
         <rect x="371" y="233" width="380" height="148" rx="12" class="c-region" stroke-width="1"/>
-        <text x="379" y="251" class="t-cloud" font-size="9" font-weight="600">EDGE</text>
+        <use href="#ai-cloud" x="380" y="242" width="10" height="10" class="t-cloud"/>
+        <text x="394" y="251" class="t-cloud" font-size="9" font-weight="600">EDGE</text>
         </g>
 
         <g data-boundary="1">
-        <rect x="970" y="231" width="486" height="305" rx="12" class="c-region" stroke-width="1"/>
-        <text x="978" y="249" class="t-cloud" font-size="9" font-weight="600">SERVICES</text>
+        <rect x="970" y="231" width="510" height="305" rx="12" class="c-region" stroke-width="1"/>
+        <use href="#ai-cloud" x="979" y="240" width="10" height="10" class="t-cloud"/>
+        <text x="993" y="249" class="t-cloud" font-size="9" font-weight="600">SERVICES</text>
         </g>
 
         <g data-boundary="2">
-        <rect x="1544" y="86" width="463" height="264" rx="12" class="c-region" stroke-width="1"/>
-        <text x="1552" y="104" class="t-cloud" font-size="9" font-weight="600">DATA PLANE</text>
+        <rect x="1568" y="86" width="464" height="264" rx="12" class="c-region" stroke-width="1"/>
+        <use href="#ai-cloud" x="1577" y="95" width="10" height="10" class="t-cloud"/>
+        <text x="1591" y="104" class="t-cloud" font-size="9" font-weight="600">DATA PLANE</text>
         </g>
 
         <!-- Connection paths (before components for correct z-order) -->
         <path d="M 190 312 L 401 312" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)" data-conn="0"/>
         <path d="M 531 312 L 591 312" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)" data-conn="1"/>
-        <path d="M 721 328 L 754 328 Q 760 328 766 328 L 955 328 Q 961 328 967 328 L 1003 328" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)" data-conn="2"/>
-        <path d="M 1133 352 L 1138.5 352 Q 1144 352 1144 357.5 L 1144 409 Q 1144 415 1150 415 L 1296 415" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="3"/>
-        <path d="M 1133 303 L 1296 303" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="4"/>
-        <path d="M 1133 328 L 1148 328 Q 1154 328 1154 334 L 1154 349 Q 1154 355 1160 355 L 1483 355 Q 1489 355 1489 349 L 1489 280 Q 1489 274 1495 274 L 1574 274" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="5"/>
-        <path d="M 1426 431 L 1459 431 Q 1465 431 1471 431 L 1620.5 431 Q 1623 431 1623 433.5 L 1623 433.5 Q 1623 436 1625.5 436 L 1647 436" class="a-security" stroke-width="1.5" marker-end="url(#arrowhead-security)" data-conn="6"/>
-        <path d="M 1426 399 L 1459 399 Q 1465 399 1471 399 L 1505 399 Q 1511 399 1511 393 L 1511 308 Q 1511 302 1517 302 L 1574 302" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="7"/>
-        <path d="M 1704 288 L 1847 288" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)" data-conn="8"/>
-        <path d="M 1977 288 L 2034 288 Q 2040 288 2040 294 L 2040 590 Q 2040 596 2034 596 L 943 596 Q 937 596 937 590 L 937 480 Q 937 474 943 474 L 1000 474" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)" data-conn="9"/>
-        <path d="M 1134 474 L 1581 474 Q 1587 474 1587 480 L 1587 536 Q 1587 542 1593 542 L 1611 542" class="a-security" stroke-width="1.5" marker-end="url(#arrowhead-security)" data-conn="10"/>
-        <path d="M 721 296 L 754 296 Q 760 296 766 296 L 931 296 Q 937 296 937 290 L 937 164 Q 937 158 943 158 L 1574 158" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="11"/>
+        <path d="M 721 328 L 754 328 Q 760 328 766 328 L 955 328 Q 961 328 967 328 L 1018 328" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)" data-conn="2"/>
+        <path d="M 1148 352 L 1158 352 Q 1164 352 1164 358 L 1164 409 Q 1164 415 1170 415 L 1319 415" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="3"/>
+        <path d="M 1148 303 L 1316 303" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="4"/>
+        <path d="M 1148 328 L 1168 328 Q 1174 328 1174 334 L 1174 349 Q 1174 355 1180 355 L 1507 355 Q 1513 355 1513 349 L 1513 280 Q 1513 274 1519 274 L 1598 274" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="5"/>
+        <path d="M 1449 431 L 1483 431 Q 1489 431 1495 431 L 1644.5 431 Q 1647 431 1647 433.5 L 1647 433.5 Q 1647 436 1649.5 436 L 1671 436" class="a-security" stroke-width="1.5" marker-end="url(#arrowhead-security)" data-conn="6"/>
+        <path d="M 1449 399 L 1483 399 Q 1489 399 1495 399 L 1529 399 Q 1535 399 1535 393 L 1535 308 Q 1535 302 1541 302 L 1598 302" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="7"/>
+        <path d="M 1729 288 L 1872 288" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)" data-conn="8"/>
+        <path d="M 2002 288 L 2059 288 Q 2065 288 2065 294 L 2065 590 Q 2065 596 2059 596 L 943 596 Q 937 596 937 590 L 937 480 Q 937 474 943 474 L 1000 474" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)" data-conn="9"/>
+        <path d="M 1154 474 L 1605 474 Q 1611 474 1611 480 L 1611 536 Q 1611 542 1617 542 L 1635 542" class="a-security" stroke-width="1.5" marker-end="url(#arrowhead-security)" data-conn="10"/>
+        <path d="M 721 296 L 754 296 Q 760 296 766 296 L 931 296 Q 937 296 937 290 L 937 164 Q 937 158 943 158 L 1598 158" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)" data-conn="11"/>
 
         <!-- Components -->
         <g data-comp="users">
         <rect x="60" y="282" width="130" height="60" rx="6" class="c-mask"/>
         <rect x="60" y="282" width="130" height="60" rx="6" class="c-external" stroke-width="1.5"/>
-        <text x="125" y="310" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Users</text>
-        <text x="125" y="326" class="t-muted" font-size="9" text-anchor="middle">Browser / Mobile</text>
+        <use href="#ai-external" x="71" y="301" width="12" height="12" class="t-external"/>
+        <text x="90" y="310" class="t-primary" font-size="11" font-weight="600">Users</text>
+        <text x="90" y="324" class="t-muted" font-size="9">Browser / Mobile</text>
         </g>
 
         <g data-comp="gateway">
         <rect x="401" y="263" width="130" height="98" rx="8" class="c-mask"/>
         <rect x="401" y="263" width="130" height="98" rx="8" class="c-security" stroke-width="1.5"/>
-        <text x="466" y="282" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">API Gateway</text>
-        <text x="466" y="296" class="t-security" font-size="8.5" text-anchor="middle">Kong :8000</text>
+        <use href="#ai-security" x="412" y="273" width="12" height="12" class="t-security"/>
+        <text x="430" y="282" class="t-primary" font-size="11.5" font-weight="600">API Gateway</text>
+        <text x="430" y="296" class="t-security" font-size="8.5">Kong :8000</text>
         <text x="413" y="313" class="t-muted" font-size="8">&#8226; JWT validation</text>
         <text x="413" y="327" class="t-muted" font-size="8">&#8226; Rate limiting</text>
         <text x="413" y="341" class="t-muted" font-size="8">&#8226; Request routing</text>
@@ -575,90 +587,100 @@
         <g data-comp="webapp">
         <rect x="591" y="263" width="130" height="98" rx="8" class="c-mask"/>
         <rect x="591" y="263" width="130" height="98" rx="8" class="c-frontend" stroke-width="1.5"/>
-        <text x="656" y="282" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">Web App</text>
-        <text x="656" y="296" class="t-frontend" font-size="8.5" text-anchor="middle">Next.js :3000</text>
+        <use href="#ai-frontend" x="602" y="273" width="12" height="12" class="t-frontend"/>
+        <text x="620" y="282" class="t-primary" font-size="11.5" font-weight="600">Web App</text>
+        <text x="620" y="296" class="t-frontend" font-size="8.5">Next.js :3000</text>
         <text x="603" y="313" class="t-muted" font-size="8">&#8226; SSR storefront</text>
         <text x="603" y="327" class="t-muted" font-size="8">&#8226; Checkout flow</text>
         <text x="603" y="341" class="t-muted" font-size="8">&#8226; Session handling</text>
         </g>
 
         <g data-comp="orders">
-        <rect x="1003" y="279" width="130" height="98" rx="8" class="c-mask"/>
-        <rect x="1003" y="279" width="130" height="98" rx="8" class="c-backend" stroke-width="1.5"/>
-        <text x="1068" y="298" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">order-svc</text>
-        <text x="1068" y="312" class="t-backend" font-size="8.5" text-anchor="middle">:8081</text>
-        <text x="1015" y="329" class="t-muted" font-size="8">&#8226; Order lifecycle</text>
-        <text x="1015" y="343" class="t-muted" font-size="8">&#8226; Saga orchestration</text>
-        <text x="1015" y="357" class="t-muted" font-size="8">&#8226; Outbox events</text>
+        <rect x="1018" y="279" width="130" height="98" rx="8" class="c-mask"/>
+        <rect x="1018" y="279" width="130" height="98" rx="8" class="c-backend" stroke-width="1.5"/>
+        <use href="#ai-backend" x="1029" y="289" width="12" height="12" class="t-backend"/>
+        <text x="1047" y="298" class="t-primary" font-size="11.5" font-weight="600">order-svc</text>
+        <text x="1047" y="312" class="t-backend" font-size="8.5">:8081</text>
+        <text x="1030" y="329" class="t-muted" font-size="8">&#8226; Order lifecycle</text>
+        <text x="1030" y="343" class="t-muted" font-size="8">&#8226; Saga orchestration</text>
+        <text x="1030" y="357" class="t-muted" font-size="8">&#8226; Outbox events</text>
         </g>
 
         <g data-comp="payments">
-        <rect x="1296" y="366" width="130" height="98" rx="8" class="c-mask"/>
-        <rect x="1296" y="366" width="130" height="98" rx="8" class="c-backend" stroke-width="1.5"/>
-        <text x="1361" y="385" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">payment-svc</text>
-        <text x="1361" y="399" class="t-backend" font-size="8.5" text-anchor="middle">:8082</text>
-        <text x="1308" y="416" class="t-muted" font-size="8">&#8226; PSP integration</text>
-        <text x="1308" y="430" class="t-muted" font-size="8">&#8226; Idempotent charges</text>
-        <text x="1308" y="444" class="t-muted" font-size="8">&#8226; Refund workflow</text>
+        <rect x="1319" y="366" width="130" height="98" rx="8" class="c-mask"/>
+        <rect x="1319" y="366" width="130" height="98" rx="8" class="c-backend" stroke-width="1.5"/>
+        <use href="#ai-backend" x="1330" y="376" width="12" height="12" class="t-backend"/>
+        <text x="1348" y="385" class="t-primary" font-size="11.5" font-weight="600">payment-svc</text>
+        <text x="1348" y="399" class="t-backend" font-size="8.5">:8082</text>
+        <text x="1331" y="416" class="t-muted" font-size="8">&#8226; PSP integration</text>
+        <text x="1331" y="430" class="t-muted" font-size="8">&#8226; Idempotent charges</text>
+        <text x="1331" y="444" class="t-muted" font-size="8">&#8226; Refund workflow</text>
         </g>
 
         <g data-comp="inventory">
-        <rect x="1296" y="261" width="130" height="84" rx="8" class="c-mask"/>
-        <rect x="1296" y="261" width="130" height="84" rx="8" class="c-backend" stroke-width="1.5"/>
-        <text x="1361" y="280" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">inventory-svc</text>
-        <text x="1361" y="294" class="t-backend" font-size="8.5" text-anchor="middle">:8083</text>
-        <text x="1308" y="311" class="t-muted" font-size="8">&#8226; Stock reservation</text>
-        <text x="1308" y="325" class="t-muted" font-size="8">&#8226; Warehouse sync</text>
+        <rect x="1316" y="261" width="134" height="84" rx="8" class="c-mask"/>
+        <rect x="1316" y="261" width="134" height="84" rx="8" class="c-backend" stroke-width="1.5"/>
+        <use href="#ai-backend" x="1327" y="271" width="12" height="12" class="t-backend"/>
+        <text x="1345" y="280" class="t-primary" font-size="11.5" font-weight="600">inventory-svc</text>
+        <text x="1345" y="294" class="t-backend" font-size="8.5">:8083</text>
+        <text x="1328" y="311" class="t-muted" font-size="8">&#8226; Stock reservation</text>
+        <text x="1328" y="325" class="t-muted" font-size="8">&#8226; Warehouse sync</text>
         </g>
 
         <g data-comp="notify">
-        <rect x="1000" y="432" width="134" height="84" rx="8" class="c-mask"/>
-        <rect x="1000" y="432" width="134" height="84" rx="8" class="c-backend" stroke-width="1.5"/>
-        <text x="1067" y="451" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">notification-svc</text>
-        <text x="1067" y="465" class="t-backend" font-size="8.5" text-anchor="middle">:8084</text>
+        <rect x="1000" y="432" width="154" height="84" rx="8" class="c-mask"/>
+        <rect x="1000" y="432" width="154" height="84" rx="8" class="c-backend" stroke-width="1.5"/>
+        <use href="#ai-backend" x="1011" y="442" width="12" height="12" class="t-backend"/>
+        <text x="1029" y="451" class="t-primary" font-size="11.5" font-weight="600">notification-svc</text>
+        <text x="1029" y="465" class="t-backend" font-size="8.5">:8084</text>
         <text x="1012" y="482" class="t-muted" font-size="8">&#8226; Email + push fan-out</text>
         <text x="1012" y="496" class="t-muted" font-size="8">&#8226; Template rendering</text>
         </g>
 
         <g data-comp="postgres">
-        <rect x="1574" y="246" width="130" height="84" rx="8" class="c-mask"/>
-        <rect x="1574" y="246" width="130" height="84" rx="8" class="c-database" stroke-width="1.5"/>
-        <text x="1639" y="265" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">PostgreSQL</text>
-        <text x="1639" y="279" class="t-database" font-size="8.5" text-anchor="middle">primary + replica</text>
-        <text x="1586" y="296" class="t-muted" font-size="8">&#8226; Schema per service</text>
-        <text x="1586" y="310" class="t-muted" font-size="8">&#8226; Outbox tables</text>
+        <rect x="1598" y="246" width="131" height="84" rx="8" class="c-mask"/>
+        <rect x="1598" y="246" width="131" height="84" rx="8" class="c-database" stroke-width="1.5"/>
+        <use href="#ai-database" x="1609" y="256" width="12" height="12" class="t-database"/>
+        <text x="1627" y="265" class="t-primary" font-size="11.5" font-weight="600">PostgreSQL</text>
+        <text x="1627" y="279" class="t-database" font-size="8.5">primary + replica</text>
+        <text x="1610" y="296" class="t-muted" font-size="8">&#8226; Schema per service</text>
+        <text x="1610" y="310" class="t-muted" font-size="8">&#8226; Outbox tables</text>
         </g>
 
         <g data-comp="kafka">
-        <rect x="1847" y="246" width="130" height="84" rx="8" class="c-mask"/>
-        <rect x="1847" y="246" width="130" height="84" rx="8" class="c-messagebus" stroke-width="1.5"/>
-        <text x="1912" y="265" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">Kafka</text>
-        <text x="1912" y="279" class="t-messagebus" font-size="8.5" text-anchor="middle">3 brokers</text>
-        <text x="1859" y="296" class="t-muted" font-size="8">&#8226; CDC via Debezium</text>
-        <text x="1859" y="310" class="t-muted" font-size="8">&#8226; Avro schemas</text>
+        <rect x="1872" y="246" width="130" height="84" rx="8" class="c-mask"/>
+        <rect x="1872" y="246" width="130" height="84" rx="8" class="c-messagebus" stroke-width="1.5"/>
+        <use href="#ai-messagebus" x="1883" y="256" width="12" height="12" class="t-messagebus"/>
+        <text x="1901" y="265" class="t-primary" font-size="11.5" font-weight="600">Kafka</text>
+        <text x="1901" y="279" class="t-messagebus" font-size="8.5">3 brokers</text>
+        <text x="1884" y="296" class="t-muted" font-size="8">&#8226; CDC via Debezium</text>
+        <text x="1884" y="310" class="t-muted" font-size="8">&#8226; Avro schemas</text>
         </g>
 
         <g data-comp="redis">
-        <rect x="1574" y="116" width="130" height="84" rx="8" class="c-mask"/>
-        <rect x="1574" y="116" width="130" height="84" rx="8" class="c-database" stroke-width="1.5"/>
-        <text x="1639" y="135" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">Redis</text>
-        <text x="1639" y="149" class="t-database" font-size="8.5" text-anchor="middle">cache cluster</text>
-        <text x="1586" y="166" class="t-muted" font-size="8">&#8226; Session store</text>
-        <text x="1586" y="180" class="t-muted" font-size="8">&#8226; Idempotency keys</text>
+        <rect x="1598" y="116" width="130" height="84" rx="8" class="c-mask"/>
+        <rect x="1598" y="116" width="130" height="84" rx="8" class="c-database" stroke-width="1.5"/>
+        <use href="#ai-database" x="1609" y="126" width="12" height="12" class="t-database"/>
+        <text x="1627" y="135" class="t-primary" font-size="11.5" font-weight="600">Redis</text>
+        <text x="1627" y="149" class="t-database" font-size="8.5">cache cluster</text>
+        <text x="1610" y="166" class="t-muted" font-size="8">&#8226; Session store</text>
+        <text x="1610" y="180" class="t-muted" font-size="8">&#8226; Idempotency keys</text>
         </g>
 
         <g data-comp="psp">
-        <rect x="1647" y="406" width="130" height="60" rx="6" class="c-mask"/>
-        <rect x="1647" y="406" width="130" height="60" rx="6" class="c-external" stroke-width="1.5"/>
-        <text x="1712" y="434" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Stripe</text>
-        <text x="1712" y="450" class="t-muted" font-size="9" text-anchor="middle">payment provider</text>
+        <rect x="1671" y="406" width="130" height="60" rx="6" class="c-mask"/>
+        <rect x="1671" y="406" width="130" height="60" rx="6" class="c-external" stroke-width="1.5"/>
+        <use href="#ai-external" x="1682" y="425" width="12" height="12" class="t-external"/>
+        <text x="1701" y="434" class="t-primary" font-size="11" font-weight="600">Stripe</text>
+        <text x="1701" y="448" class="t-muted" font-size="9">payment provider</text>
         </g>
 
         <g data-comp="smtp">
-        <rect x="1611" y="512" width="130" height="60" rx="6" class="c-mask"/>
-        <rect x="1611" y="512" width="130" height="60" rx="6" class="c-external" stroke-width="1.5"/>
-        <text x="1676" y="540" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">SES</text>
-        <text x="1676" y="556" class="t-muted" font-size="9" text-anchor="middle">email delivery</text>
+        <rect x="1635" y="512" width="130" height="60" rx="6" class="c-mask"/>
+        <rect x="1635" y="512" width="130" height="60" rx="6" class="c-external" stroke-width="1.5"/>
+        <use href="#ai-external" x="1646" y="531" width="12" height="12" class="t-external"/>
+        <text x="1665" y="540" class="t-primary" font-size="11" font-weight="600">SES</text>
+        <text x="1665" y="554" class="t-muted" font-size="9">email delivery</text>
         </g>
 
         <!-- Connection labels -->
@@ -672,30 +694,30 @@
         <text x="861" y="343" class="t-backend" font-size="8" text-anchor="middle">place order</text>
         </g>
         <g data-connlabel="3">
-        <rect x="1195.6" y="416" width="38.8" height="14" rx="3" class="c-mask"/>
-        <text x="1215" y="426" class="t-muted" font-size="8" text-anchor="middle">charge</text>
+        <rect x="1215.6" y="416" width="38.8" height="14" rx="3" class="c-mask"/>
+        <text x="1235" y="426" class="t-muted" font-size="8" text-anchor="middle">charge</text>
         </g>
         <g data-connlabel="4">
-        <rect x="1193.2" y="304" width="43.6" height="14" rx="3" class="c-mask"/>
-        <text x="1215" y="314" class="t-muted" font-size="8" text-anchor="middle">reserve</text>
+        <rect x="1213.2" y="304" width="43.6" height="14" rx="3" class="c-mask"/>
+        <text x="1235" y="314" class="t-muted" font-size="8" text-anchor="middle">reserve</text>
         </g>
 
         <g data-connlabel="6">
-        <rect x="1534.2" y="436" width="43.6" height="14" rx="3" class="c-mask"/>
-        <text x="1556" y="446" class="t-security" font-size="8" text-anchor="middle">PSP API</text>
+        <rect x="1558.2" y="436" width="43.6" height="14" rx="3" class="c-mask"/>
+        <text x="1580" y="446" class="t-security" font-size="8" text-anchor="middle">PSP API</text>
         </g>
 
         <g data-connlabel="8">
-        <rect x="1761" y="289" width="30" height="14" rx="3" class="c-mask"/>
-        <text x="1776" y="299" class="t-messagebus" font-size="8" text-anchor="middle">CDC</text>
+        <rect x="1786" y="289" width="30" height="14" rx="3" class="c-mask"/>
+        <text x="1801" y="299" class="t-messagebus" font-size="8" text-anchor="middle">CDC</text>
         </g>
         <g data-connlabel="9">
-        <rect x="1534.2" y="601" width="67.6" height="14" rx="3" class="c-mask"/>
-        <text x="1568" y="611" class="t-messagebus" font-size="8" text-anchor="middle">order events</text>
+        <rect x="1558.2" y="601" width="67.6" height="14" rx="3" class="c-mask"/>
+        <text x="1592" y="611" class="t-messagebus" font-size="8" text-anchor="middle">order events</text>
         </g>
         <g data-connlabel="10">
-        <rect x="1534" y="479" width="30" height="14" rx="3" class="c-mask"/>
-        <text x="1549" y="489" class="t-security" font-size="8" text-anchor="middle">send</text>
+        <rect x="1558" y="479" width="30" height="14" rx="3" class="c-mask"/>
+        <text x="1573" y="489" class="t-security" font-size="8" text-anchor="middle">send</text>
         </g>
         <g data-connlabel="11">
         <rect x="960.8" y="137" width="48.4" height="14" rx="3" class="c-mask"/>
@@ -717,7 +739,7 @@
         <rect x="525" y="616" width="14" height="9" rx="2" class="c-messagebus" stroke-width="1"/>
         <text x="545" y="624" class="t-muted" font-size="8">Message bus</text>
       </svg>
-      <script type="application/json" id="archify-ir">{"schema_version":1,"diagram_type":"architecture","meta":{"title":"Order Platform","subtitle":"auto-layout demo — no pos on any component","layout":"auto","output":"microservices-auto.html"},"components":[{"id":"users","type":"external","label":"Users","sublabel":"Browser / Mobile","pos":[60,282],"size":[130,60]},{"id":"gateway","type":"security","label":"API Gateway","sublabel":"Kong :8000","bullets":["JWT validation","Rate limiting","Request routing"],"pos":[401,263],"size":[130,98]},{"id":"webapp","type":"frontend","label":"Web App","sublabel":"Next.js :3000","bullets":["SSR storefront","Checkout flow","Session handling"],"pos":[591,263],"size":[130,98]},{"id":"orders","type":"backend","label":"order-svc","sublabel":":8081","bullets":["Order lifecycle","Saga orchestration","Outbox events"],"pos":[1003,279],"size":[130,98]},{"id":"payments","type":"backend","label":"payment-svc","sublabel":":8082","bullets":["PSP integration","Idempotent charges","Refund workflow"],"pos":[1296,366],"size":[130,98]},{"id":"inventory","type":"backend","label":"inventory-svc","sublabel":":8083","bullets":["Stock reservation","Warehouse sync"],"pos":[1296,261],"size":[130,84]},{"id":"notify","type":"backend","label":"notification-svc","sublabel":":8084","bullets":["Email + push fan-out","Template rendering"],"pos":[1000,432],"size":[134,84]},{"id":"postgres","type":"database","label":"PostgreSQL","sublabel":"primary + replica","bullets":["Schema per service","Outbox tables"],"pos":[1574,246],"size":[130,84]},{"id":"kafka","type":"messagebus","label":"Kafka","sublabel":"3 brokers","bullets":["CDC via Debezium","Avro schemas"],"pos":[1847,246],"size":[130,84]},{"id":"redis","type":"database","label":"Redis","sublabel":"cache cluster","bullets":["Session store","Idempotency keys"],"pos":[1574,116],"size":[130,84]},{"id":"psp","type":"external","label":"Stripe","sublabel":"payment provider","pos":[1647,406],"size":[130,60]},{"id":"smtp","type":"external","label":"SES","sublabel":"email delivery","pos":[1611,512],"size":[130,60]}],"boundaries":[{"kind":"region","label":"EDGE","wraps":["gateway","webapp"]},{"kind":"region","label":"SERVICES","wraps":["orders","payments","inventory","notify"]},{"kind":"region","label":"DATA PLANE","wraps":["postgres","kafka","redis"]}],"connections":[{"from":"users","to":"gateway","label":"HTTPS","variant":"emphasis","points":[[190,312],[401,312]],"fromSide":"right","toSide":"left","labelAt":[276,327]},{"from":"gateway","to":"webapp","variant":"emphasis","points":[[531,312],[591,312]],"fromSide":"right","toSide":"left"},{"from":"webapp","to":"orders","label":"place order","variant":"emphasis","points":[[721,328],[760,328],[961,328],[1003,328]],"fromSide":"right","toSide":"left","labelAt":[861,343]},{"from":"orders","to":"payments","label":"charge","points":[[1133,352],[1144,352],[1144,415],[1296,415]],"fromSide":"right","toSide":"left","labelAt":[1215,426]},{"from":"orders","to":"inventory","label":"reserve","points":[[1133,303],[1296,303]],"fromSide":"right","toSide":"left","labelAt":[1215,314]},{"from":"orders","to":"postgres","points":[[1133,328],[1154,328],[1154,355],[1489,355],[1489,274],[1574,274]],"fromSide":"right","toSide":"left"},{"from":"payments","to":"psp","label":"PSP API","variant":"security","points":[[1426,431],[1465,431],[1623,431],[1623,436],[1647,436]],"fromSide":"right","toSide":"left","labelAt":[1556,446]},{"from":"payments","to":"postgres","points":[[1426,399],[1465,399],[1511,399],[1511,302],[1574,302]],"fromSide":"right","toSide":"left"},{"from":"postgres","to":"kafka","label":"CDC","variant":"dashed","points":[[1704,288],[1847,288]],"fromSide":"right","toSide":"left","labelAt":[1776,299]},{"from":"kafka","to":"notify","label":"order events","variant":"dashed","points":[[1977,288],[2040,288],[2040,596],[937,596],[937,474],[1000,474]],"fromSide":"right","toSide":"left","labelAt":[1568,611]},{"from":"notify","to":"smtp","label":"send","variant":"security","points":[[1134,474],[1587,474],[1587,542],[1611,542]],"fromSide":"right","toSide":"left","labelAt":[1549,489]},{"from":"webapp","to":"redis","label":"sessions","points":[[721,296],[760,296],[937,296],[937,158],[1574,158]],"fromSide":"right","toSide":"left","labelAt":[985,147]}],"cards":[{"title":"Auto layout","dot":"emerald","items":["No component declares pos — the layout engine assigned every coordinate","Groups: boundary membership; bands: flow / data / external rail","Edges routed through component-free gutters with lane spreading"]}]}</script>
+      <script type="application/json" id="archify-ir">{"schema_version":1,"diagram_type":"architecture","meta":{"title":"Order Platform","subtitle":"auto-layout demo — no pos on any component","layout":"auto","output":"microservices-auto.html"},"components":[{"id":"users","type":"external","label":"Users","sublabel":"Browser / Mobile","pos":[60,282],"size":[130,60]},{"id":"gateway","type":"security","label":"API Gateway","sublabel":"Kong :8000","bullets":["JWT validation","Rate limiting","Request routing"],"pos":[401,263],"size":[130,98]},{"id":"webapp","type":"frontend","label":"Web App","sublabel":"Next.js :3000","bullets":["SSR storefront","Checkout flow","Session handling"],"pos":[591,263],"size":[130,98]},{"id":"orders","type":"backend","label":"order-svc","sublabel":":8081","bullets":["Order lifecycle","Saga orchestration","Outbox events"],"pos":[1018,279],"size":[130,98]},{"id":"payments","type":"backend","label":"payment-svc","sublabel":":8082","bullets":["PSP integration","Idempotent charges","Refund workflow"],"pos":[1319,366],"size":[130,98]},{"id":"inventory","type":"backend","label":"inventory-svc","sublabel":":8083","bullets":["Stock reservation","Warehouse sync"],"pos":[1316,261],"size":[134,84]},{"id":"notify","type":"backend","label":"notification-svc","sublabel":":8084","bullets":["Email + push fan-out","Template rendering"],"pos":[1000,432],"size":[154,84]},{"id":"postgres","type":"database","label":"PostgreSQL","sublabel":"primary + replica","bullets":["Schema per service","Outbox tables"],"pos":[1598,246],"size":[131,84]},{"id":"kafka","type":"messagebus","label":"Kafka","sublabel":"3 brokers","bullets":["CDC via Debezium","Avro schemas"],"pos":[1872,246],"size":[130,84]},{"id":"redis","type":"database","label":"Redis","sublabel":"cache cluster","bullets":["Session store","Idempotency keys"],"pos":[1598,116],"size":[130,84]},{"id":"psp","type":"external","label":"Stripe","sublabel":"payment provider","pos":[1671,406],"size":[130,60]},{"id":"smtp","type":"external","label":"SES","sublabel":"email delivery","pos":[1635,512],"size":[130,60]}],"boundaries":[{"kind":"region","label":"EDGE","wraps":["gateway","webapp"]},{"kind":"region","label":"SERVICES","wraps":["orders","payments","inventory","notify"]},{"kind":"region","label":"DATA PLANE","wraps":["postgres","kafka","redis"]}],"connections":[{"from":"users","to":"gateway","label":"HTTPS","variant":"emphasis","points":[[190,312],[401,312]],"fromSide":"right","toSide":"left","labelAt":[276,327]},{"from":"gateway","to":"webapp","variant":"emphasis","points":[[531,312],[591,312]],"fromSide":"right","toSide":"left"},{"from":"webapp","to":"orders","label":"place order","variant":"emphasis","points":[[721,328],[760,328],[961,328],[1018,328]],"fromSide":"right","toSide":"left","labelAt":[861,343]},{"from":"orders","to":"payments","label":"charge","points":[[1148,352],[1164,352],[1164,415],[1319,415]],"fromSide":"right","toSide":"left","labelAt":[1235,426]},{"from":"orders","to":"inventory","label":"reserve","points":[[1148,303],[1316,303]],"fromSide":"right","toSide":"left","labelAt":[1235,314]},{"from":"orders","to":"postgres","points":[[1148,328],[1174,328],[1174,355],[1513,355],[1513,274],[1598,274]],"fromSide":"right","toSide":"left"},{"from":"payments","to":"psp","label":"PSP API","variant":"security","points":[[1449,431],[1489,431],[1647,431],[1647,436],[1671,436]],"fromSide":"right","toSide":"left","labelAt":[1580,446]},{"from":"payments","to":"postgres","points":[[1449,399],[1489,399],[1535,399],[1535,302],[1598,302]],"fromSide":"right","toSide":"left"},{"from":"postgres","to":"kafka","label":"CDC","variant":"dashed","points":[[1729,288],[1872,288]],"fromSide":"right","toSide":"left","labelAt":[1801,299]},{"from":"kafka","to":"notify","label":"order events","variant":"dashed","points":[[2002,288],[2065,288],[2065,596],[937,596],[937,474],[1000,474]],"fromSide":"right","toSide":"left","labelAt":[1592,611]},{"from":"notify","to":"smtp","label":"send","variant":"security","points":[[1154,474],[1611,474],[1611,542],[1635,542]],"fromSide":"right","toSide":"left","labelAt":[1573,489]},{"from":"webapp","to":"redis","label":"sessions","points":[[721,296],[760,296],[937,296],[937,158],[1598,158]],"fromSide":"right","toSide":"left","labelAt":[985,147]}],"cards":[{"title":"Auto layout","dot":"emerald","items":["No component declares pos — the layout engine assigned every coordinate","Groups: boundary membership; bands: flow / data / external rail","Edges routed through component-free gutters with lane spreading"]}]}</script>
       <script>
       (function () {
         var ir = JSON.parse(document.getElementById('archify-ir').textContent);
@@ -1103,6 +1125,9 @@
           out.push(ir.meta.subtitle
             ? 'arch "' + ir.meta.title + '" "' + ir.meta.subtitle + '"'
             : 'arch "' + ir.meta.title + '"');
+          ['aspect', 'spacing', 'edgeStyle', 'theme'].forEach(function (k) {
+            if (ir.meta[k] !== undefined) out.push('set ' + k + ' ' + ir.meta[k]);
+          });
           out.push('');
           var grouped = {};
           (ir.boundaries || []).forEach(function (b) {

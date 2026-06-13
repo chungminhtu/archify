@@ -36,10 +36,11 @@ const L = {
 // ---- Sizing -------------------------------------------------------------------
 export function autoSize(c) {
   const bullets = asArray(c.bullets);
+  // 29px left inset: icon chip + gap before the left-aligned title/sublabel.
   const w = Math.max(
     L.minW,
-    Math.ceil(textUnits(c.label) * 6.6 + 28),
-    Math.ceil(textUnits(c.sublabel || '') * 5.2 + 24),
+    Math.ceil(textUnits(c.label) * 6.6 + 48),
+    Math.ceil(textUnits(c.sublabel || '') * 5.2 + 42),
     ...bullets.map((b) => Math.ceil(textUnits(b) * 4.8 + 36)),
   );
   const h = bullets.length ? 50 + bullets.length * 14 + (c.tag ? 14 : 6) : L.minH;

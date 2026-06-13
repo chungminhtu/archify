@@ -69,6 +69,12 @@
             "orthogonal",
             "direct"
           ]
+        },
+        "theme": {
+          "enum": [
+            "light",
+            "dark"
+          ]
         }
       }
     },

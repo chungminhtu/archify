@@ -231,14 +231,27 @@ function pathFor(conn) {
   return routed;
 }
 
+
+// Inline icon glyphs (solid silhouettes, fill via t-<type> accent classes) —
+// no external icon font/CDN so generated HTML stays self-contained.
+const ICON_DEFS = `        <symbol id="ai-frontend" viewBox="0 0 12 12"><path d="M1 1.5h10v6.5H1z M4.5 9.5h3V11h-3z"/></symbol>
+        <symbol id="ai-backend" viewBox="0 0 12 12"><path fill-rule="evenodd" d="M5 1h2l.3 1.4 1.2.5 1.2-.8 1.4 1.4-.8 1.2.5 1.2L12 6.2V7l-1.4.3-.5 1.2.8 1.2-1.4 1.4-1.2-.8-1.2.5L7 12H5l-.3-1.4-1.2-.5-1.2.8L.9 9.5l.8-1.2-.5-1.2L0 6.8V6l1.4-.3.5-1.2-.8-1.2L2.5 1.9l1.2.8 1.2-.5L5 1zm1 3.4A1.6 1.6 0 1 0 6 7.6 1.6 1.6 0 0 0 6 4.4z"/></symbol>
+        <symbol id="ai-database" viewBox="0 0 12 12"><path d="M6 .8c2.6 0 4.6.8 4.6 1.9v6.6c0 1.1-2 1.9-4.6 1.9s-4.6-.8-4.6-1.9V2.7C1.4 1.6 3.4.8 6 .8zm4.6 4c-.8.7-2.6 1.1-4.6 1.1S2.2 5.5 1.4 4.8"/></symbol>
+        <symbol id="ai-security" viewBox="0 0 12 12"><path d="M6 .6 10.8 2.5v3.8c0 2.7-2.6 4.5-4.8 5.1C3.8 10.8 1.2 9 1.2 6.3V2.5z"/></symbol>
+        <symbol id="ai-messagebus" viewBox="0 0 12 12"><path d="M.8 3.4h5.4V1.2L10.8 5 6.2 8.8V6.6H.8z M2 9.6h7v1.2H2z"/></symbol>
+        <symbol id="ai-cloud" viewBox="0 0 12 12"><path d="M3.4 9.8a2.6 2.6 0 0 1-.3-5.2 3.2 3.2 0 0 1 6.2-.6 2.4 2.4 0 0 1-.4 4.8z"/></symbol>
+        <symbol id="ai-external" viewBox="0 0 12 12"><path d="M6 1.2a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zM1.4 11c0-2.5 2.1-4 4.6-4s4.6 1.5 4.6 4z"/></symbol>`;
+
 // ---- Rendering ---------------------------------------------------------------
 function renderBoundary(b, index) {
   const cls = b.kind === 'security-group' ? 'c-security-group' : 'c-region';
   const labelCls = b.kind === 'security-group' ? 't-security' : 't-cloud';
   const rx = b.kind === 'security-group' ? 8 : 12;
+  const icon = b.kind === 'security-group' ? 'ai-security' : 'ai-cloud';
   return `        <g data-boundary="${index}">
         <rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" rx="${rx}" class="${cls}" stroke-width="1"/>
-        <text x="${b.x + 8}" y="${b.y + 18}" class="${labelCls}" font-size="9" font-weight="600">${esc(b.label)}</text>
+        <use href="#${icon}" x="${b.x + 9}" y="${b.y + 9}" width="10" height="10" class="${labelCls}"/>
+        <text x="${b.x + 23}" y="${b.y + 18}" class="${labelCls}" font-size="9" font-weight="600">${esc(b.label)}</text>
         </g>`;
 }
 
@@ -275,29 +288,31 @@ function renderComponent(c) {
   if (bullets.length) return renderFeatureComponent(c, fill, accent, bullets);
   const hasSub = c.sublabel != null && c.sublabel !== '';
   const labelY = hasSub ? c.y + c.height / 2 - 2 : c.y + c.height / 2 + 4;
+  const tx = c.x + 30;
   const sub = hasSub
-    ? `\n        <text x="${cx}" y="${c.y + c.height / 2 + 14}" class="t-muted" font-size="9" text-anchor="middle">${esc(c.sublabel)}</text>`
+    ? `\n        <text x="${tx}" y="${c.y + c.height / 2 + 12}" class="t-muted" font-size="9">${esc(c.sublabel)}</text>`
     : '';
   const tag = c.tag
     ? `\n        <text x="${cx}" y="${c.y + c.height - 8}" class="${accent}" font-size="7" text-anchor="middle">${esc(c.tag)}</text>`
     : '';
   return `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="6" class="c-mask"/>
         <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="6" class="${fill}" stroke-width="1.5"/>
-        <text x="${cx}" y="${labelY}" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">${esc(c.label)}</text>${sub}${tag}`;
+        <use href="#ai-${esc(c.type)}" x="${c.x + 11}" y="${c.y + c.height / 2 - 11}" width="12" height="12" class="${accent}"/>
+        <text x="${tx}" y="${labelY}" class="t-primary" font-size="11" font-weight="600">${esc(c.label)}</text>${sub}${tag}`;
 }
 
 // Feature-card variant: title + accent sublabel + left-aligned bullet list.
 // Used whenever a component declares `bullets` — turns the box from a plain
 // node into a capability showcase.
 function renderFeatureComponent(c, fill, accent, bullets) {
-  const cx = c.cx;
   const parts = [
     `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="8" class="c-mask"/>`,
     `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="8" class="${fill}" stroke-width="1.5"/>`,
-    `        <text x="${cx}" y="${c.y + 19}" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">${esc(c.label)}</text>`,
+    `        <use href="#ai-${esc(c.type)}" x="${c.x + 11}" y="${c.y + 10}" width="12" height="12" class="${accent}"/>`,
+    `        <text x="${c.x + 29}" y="${c.y + 19}" class="t-primary" font-size="11.5" font-weight="600">${esc(c.label)}</text>`,
   ];
   if (c.sublabel) {
-    parts.push(`        <text x="${cx}" y="${c.y + 33}" class="${accent}" font-size="8.5" text-anchor="middle">${esc(c.sublabel)}</text>`);
+    parts.push(`        <text x="${c.x + 29}" y="${c.y + 33}" class="${accent}" font-size="8.5">${esc(c.sublabel)}</text>`);
   }
   let by = c.y + 50;
   for (const b of bullets) {
@@ -305,7 +320,7 @@ function renderFeatureComponent(c, fill, accent, bullets) {
     by += 14;
   }
   if (c.tag) {
-    parts.push(`        <text x="${cx}" y="${c.y + c.height - 7}" class="${accent}" font-size="7" text-anchor="middle">${esc(c.tag)}</text>`);
+    parts.push(`        <text x="${c.cx}" y="${c.y + c.height - 7}" class="${accent}" font-size="7" text-anchor="middle">${esc(c.tag)}</text>`);
   }
   return parts.join('\n');
 }
@@ -335,6 +350,7 @@ function renderLegend() {
 function renderSvg() {
   return `      <svg viewBox="0 0 ${viewBox[0]} ${viewBox[1]}" ${svgRootAttrs(arch.meta, 'architecture diagram')}>
 ${renderDefinitions()}
+${ICON_DEFS}
 
         <!-- Background Grid -->
         <rect width="100%" height="100%" fill="url(#grid)" />
@@ -368,3 +384,14 @@ writeDiagram({
   svg: renderSvg() + editorBlock(irForEditor),
   cards: arch.cards,
 });
+
+// meta.theme picks the default theme for first paint; the toolbar toggle and
+// a saved user preference still win afterwards.
+if (arch.meta?.theme === 'light' || arch.meta?.theme === 'dark') {
+  const fs = await import('node:fs');
+  let html = fs.readFileSync(outPath, 'utf8');
+  html = html.replace('<html lang="en" data-theme="dark">', `<html lang="en" data-theme="${arch.meta.theme}">`);
+  html = html.split("window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'")
+    .join(`'${arch.meta.theme}'`);
+  fs.writeFileSync(outPath, html);
+}
