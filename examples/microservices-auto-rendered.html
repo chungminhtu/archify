@@ -1054,98 +1054,114 @@
           return Math.hypot(p.x - (a[0] + t * dx), p.y - (a[1] + t * dy));
         }
 
-        svg.addEventListener('pointerdown', function (evt) {
-          if (!editing) return;
-          var p = svgPoint(evt);
+        // Pointer model ported from Excalidraw (packages/excalidraw App.tsx):
+        // a pointerDownState captures the hit + origin but commits to NOTHING
+        // until the pointer travels past DRAGGING_THRESHOLD, so a click never
+        // becomes an accidental nudge and double-click stays a pure click.
+        var DRAGGING_THRESHOLD = 10; // px, Excalidraw @excalidraw/common constants
+        var DOUBLE_CLICK_MS = 350;
+        var pds = null; // pointerDownState
+        var lastUp = 0, lastUpHit = null, lastUpPos = null;
 
+        function hitTest(evt, p) {
           var hit = evt.target.closest('path[data-connhit]');
-          if (hit) {
-            var ci = Number(hit.getAttribute('data-connhit'));
-            var conn = ir.connections[ci];
+          if (hit) return { kind: 'edge', ci: Number(hit.getAttribute('data-connhit')) };
+          var g = evt.target.closest('g[data-comp]');
+          if (g) return { kind: 'comp', id: g.getAttribute('data-comp') };
+          var bg = evt.target.closest('g[data-boundary]');
+          if (bg) {
+            // Group frame is grabbable only near its dashed border / label;
+            // the interior is free canvas (selection works inside groups).
+            var onFrame = evt.target.tagName === 'text';
+            if (!onFrame) {
+              var fr = bg.querySelector('rect');
+              var fx = +fr.getAttribute('x'), fy = +fr.getAttribute('y');
+              var fw = +fr.getAttribute('width'), fh = +fr.getAttribute('height');
+              onFrame = Math.min(Math.abs(p.x - fx), Math.abs(p.x - (fx + fw)),
+                                 Math.abs(p.y - fy), Math.abs(p.y - (fy + fh))) < 14;
+            }
+            if (onFrame) return { kind: 'boundary', bi: Number(bg.getAttribute('data-boundary')) };
+          }
+          return { kind: 'canvas' };
+        }
+
+        // Lazily promote a pointerDownState into an active drag once the
+        // threshold is crossed (Excalidraw's onPointerMove dragStarted gate).
+        function beginDrag(p) {
+          var h = pds.hit;
+          if (h.kind === 'edge') {
+            var conn = ir.connections[h.ci];
             var pts = normalize((conn.points || []).map(function (q) { return [q[0], q[1]]; }));
-            if (pts.length < 2) return;
+            if (pts.length < 2) return false;
             if (pts.length === 2) {
-              // Straight arrow: grow a bend pair so the middle can slide.
               var mx = (pts[0][0] + pts[1][0]) / 2, my = (pts[0][1] + pts[1][1]) / 2;
               pts = pts[0][1] === pts[1][1]
                 ? [pts[0], [mx, pts[0][1]], [mx, pts[1][1]], pts[1]]
                 : [pts[0], [pts[0][0], my], [pts[1][0], my], pts[1]];
             }
-            // Nearest interior segment (never the two stubs touching the boxes).
             var seg = 1, dist = Infinity;
             for (var k = 1; k < pts.length - 2; k += 1) {
-              var d = distToSeg(p, pts[k], pts[k + 1]);
+              var d = distToSeg(pds.origin, pts[k], pts[k + 1]);
               if (d < dist) { dist = d; seg = k; }
             }
             var vertical = pts[seg][0] === pts[seg + 1][0];
-            drag = { kind: 'edge', ci: ci, pts: pts, seg: seg, vertical: vertical,
-                     s0: vertical ? pts[seg][0] : pts[seg][1], sx: p.x, sy: p.y };
-            svg.setPointerCapture(evt.pointerId);
-            evt.preventDefault();
-            return;
-          }
-
-          var g = evt.target.closest('g[data-comp]');
-          if (g) {
-            var id = g.getAttribute('data-comp');
-            // A drag on a selected component moves the whole selection.
-            var ids = selection.indexOf(id) !== -1 ? selection.slice() : [id];
-            if (ids.length === 1 && selection.length) setSelection([]);
-            drag = { kind: 'comp', ids: ids, sx: p.x, sy: p.y, starts: {},
+            drag = { kind: 'edge', ci: h.ci, pts: pts, seg: seg, vertical: vertical,
+                     s0: vertical ? pts[seg][0] : pts[seg][1], sx: pds.origin.x, sy: pds.origin.y };
+          } else if (h.kind === 'comp' || h.kind === 'boundary') {
+            var ids;
+            if (h.kind === 'boundary') ids = (ir.boundaries[h.bi].wraps || []).filter(function (x) { return comps[x]; });
+            else ids = selection.indexOf(h.id) !== -1 ? selection.slice() : [h.id];
+            drag = { kind: 'comp', ids: ids, sx: pds.origin.x, sy: pds.origin.y, starts: {},
                      boundaries: ids.map(function (x) { return ownerOf[x]; })
                        .filter(function (v, i, a) { return v !== undefined && a.indexOf(v) === i; }) };
             ids.forEach(function (x) { drag.starts[x] = [comps[x].pos[0], comps[x].pos[1]]; });
           } else {
-            var bg = evt.target.closest('g[data-boundary]');
-            // Group drag only when grabbing the dashed frame itself (within
-            // 14px of the border) or the group label; the inner area is free
-            // canvas so rubber-band selection works inside groups too.
-            var onFrame = false;
-            if (bg) {
-              if (evt.target.tagName === 'text') onFrame = true;
-              else {
-                var fr = bg.querySelector('rect');
-                var fx = +fr.getAttribute('x'), fy = +fr.getAttribute('y');
-                var fw = +fr.getAttribute('width'), fh = +fr.getAttribute('height');
-                var edge = Math.min(
-                  Math.abs(p.x - fx), Math.abs(p.x - (fx + fw)),
-                  Math.abs(p.y - fy), Math.abs(p.y - (fy + fh)));
-                onFrame = edge < 14;
-              }
-            }
-            if (bg && onFrame) {
-              var bi = Number(bg.getAttribute('data-boundary'));
-              var bids = (ir.boundaries[bi].wraps || []).filter(function (x) { return comps[x]; });
-              drag = { kind: 'comp', ids: bids, sx: p.x, sy: p.y, starts: {}, boundaries: [bi] };
-              bids.forEach(function (x) { drag.starts[x] = [comps[x].pos[0], comps[x].pos[1]]; });
-            } else {
-              // Empty canvas: rubber-band selection of components (arrows are
-              // intentionally not selectable — they follow their endpoints).
-              setSelection([]);
-              var band = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-              band.setAttribute('fill', 'rgba(59,130,246,0.08)');
-              band.setAttribute('stroke', '#3b82f6');
-              band.setAttribute('stroke-dasharray', '4,3');
-              svg.appendChild(band);
-              drag = { kind: 'marquee', x0: p.x, y0: p.y, el: band };
-            }
+            var band = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            band.setAttribute('fill', 'rgba(59,130,246,0.08)');
+            band.setAttribute('stroke', '#3b82f6');
+            band.setAttribute('stroke-dasharray', '4,3');
+            svg.appendChild(band);
+            drag = { kind: 'marquee', x0: pds.origin.x, y0: pds.origin.y, el: band };
           }
-          svg.setPointerCapture(evt.pointerId);
           svg.style.cursor = 'grabbing';
+          return true;
+        }
+
+        svg.addEventListener('pointerdown', function (evt) {
+          if (!editing) return;
+          var p = svgPoint(evt);
+          var hit = hitTest(evt, p);
+          // Double-click: two clicks within the window on the same hit target
+          // and within a few px (compare the hit-test result, not evt.target —
+          // pointer capture retargets captured events to the svg).
+          var sameHit = lastUpHit && lastUpHit.kind === hit.kind &&
+            lastUpHit.id === hit.id && lastUpHit.ci === hit.ci && lastUpHit.bi === hit.bi;
+          var near = lastUpPos && Math.hypot(p.x - lastUpPos.x, p.y - lastUpPos.y) < 12;
+          if (Date.now() - lastUp < DOUBLE_CLICK_MS && sameHit && near) {
+            lastUp = 0;
+            handleDouble(evt);
+            evt.preventDefault();
+            return;
+          }
+          pds = { origin: p, hit: hit, started: false };
+          svg.setPointerCapture(evt.pointerId);
           evt.preventDefault();
         });
 
         svg.addEventListener('pointermove', function (evt) {
-          if (!drag) return;
+          if (!pds && !drag) return;
           var p = svgPoint(evt);
+          if (pds && !drag) {
+            if (Math.hypot(p.x - pds.origin.x, p.y - pds.origin.y) < DRAGGING_THRESHOLD) return;
+            if (pds.hit.kind === 'canvas' || pds.hit.kind === 'boundary') setSelection([]);
+            if (!beginDrag(p)) { pds = null; return; }
+          }
           if (drag.kind === 'edge') {
             var delta = drag.vertical ? p.x - drag.sx : p.y - drag.sy;
             var v = Math.round((drag.s0 + delta) / SNAP) * SNAP;
             var pts = drag.pts;
             if (drag.vertical) { pts[drag.seg][0] = v; pts[drag.seg + 1][0] = v; }
             else { pts[drag.seg][1] = v; pts[drag.seg + 1][1] = v; }
-            // Endpoints follow along their box border so the stubs stay
-            // orthogonal and attached.
             var conn = ir.connections[drag.ci];
             pts[0] = attach(rectOf(comps[conn.from]), pts[1]);
             pts[pts.length - 1] = attach(rectOf(comps[conn.to]), pts[pts.length - 2]);
@@ -1153,6 +1169,7 @@
             return;
           }
           if (drag.kind === 'marquee') {
+            drag.cur = p;
             var x = Math.min(drag.x0, p.x), y = Math.min(drag.y0, p.y);
             drag.el.setAttribute('x', x);
             drag.el.setAttribute('y', y);
@@ -1170,23 +1187,35 @@
           (drag.boundaries || []).forEach(updateBoundary);
           redrawEdges(drag.ids);
         });
-        svg.addEventListener('pointerup', function () {
+
+        svg.addEventListener('pointerup', function (evt) {
           if (drag && drag.kind === 'marquee') {
             var bx = +drag.el.getAttribute('x') || 0;
             var by = +drag.el.getAttribute('y') || 0;
             var bw = +drag.el.getAttribute('width') || 0;
             var bh = +drag.el.getAttribute('height') || 0;
+            // Excalidraw directional select: drag-right = fully-enclosed,
+            // drag-left = touch/intersect (issue #692).
+            var enclose = drag.cur && drag.cur.x >= drag.x0;
             drag.el.remove();
-            if (bw > 6 && bh > 6) {
-              setSelection(ir.components.filter(function (c) {
-                return c.pos[0] < bx + bw && bx < c.pos[0] + c.size[0] &&
-                       c.pos[1] < by + bh && by < c.pos[1] + c.size[1];
-              }).map(function (c) { return c.id; }));
-            }
+            setSelection(ir.components.filter(function (c) {
+              if (c.hidden) return false;
+              if (enclose) {
+                return c.pos[0] >= bx && c.pos[1] >= by &&
+                       c.pos[0] + c.size[0] <= bx + bw && c.pos[1] + c.size[1] <= by + bh;
+              }
+              return c.pos[0] < bx + bw && bx < c.pos[0] + c.size[0] &&
+                     c.pos[1] < by + bh && by < c.pos[1] + c.size[1];
+            }).map(function (c) { return c.id; }));
           } else if (drag && drag.kind === 'comp') {
             paintOverlaps();
+          } else if (pds && !drag) {
+            // No drag started — a plain click. Clear selection on empty canvas.
+            if (pds.hit.kind === 'canvas') setSelection([]);
           }
+          if (pds) { lastUp = Date.now(); lastUpHit = pds.hit; lastUpPos = pds.origin; }
           drag = null;
+          pds = null;
           if (editing) svg.style.cursor = 'grab';
         });
 
@@ -1394,24 +1423,6 @@
             });
           }
         }
-
-        // Manual double-tap detection: pointer capture during drag swallows the
-        // native dblclick, so track two quick pointerdowns on the same target.
-        var lastTap = 0, lastTarget = null;
-        svg.addEventListener('pointerdown', function (evt) {
-          if (!editing) return;
-          var now = Date.now();
-          var tgt = evt.target;
-          if (now - lastTap < 350 && tgt === lastTarget) {
-            lastTap = 0;
-            drag = null;
-            evt.stopPropagation(); // suppress the drag pointerdown
-            handleDouble(evt);
-          } else {
-            lastTap = now;
-            lastTarget = tgt;
-          }
-        }, true); // capture phase: runs before the drag pointerdown
 
         // ---- Save: serialize IR back to .arch DSL with pins ---------------------
         var ARROW = { emphasis: '==>', dashed: '-.->', security: '~~>' };

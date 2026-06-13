@@ -4,6 +4,9 @@ All notable changes are documented here. Format loosely follows [Keep a Changelo
 
 ## [Unreleased]
 
+### Changed
+- **Editor pointer model ported from Excalidraw** (`packages/excalidraw` App pointer handling) instead of the hand-rolled version. A `pointerDownState` captures the hit + origin but commits to nothing until the pointer travels past `DRAGGING_THRESHOLD` (10px, Excalidraw's constant), so a click never becomes an accidental nudge. Double-click is detected by comparing successive hit-test results within a 350ms window (not raw `evt.target`, which pointer-capture retargets to the svg) — replaces the brittle capture-phase tap hack. Marquee selection is now directional like Excalidraw (issue #692): drag-right requires full enclosure, drag-left selects on touch/intersect. Hidden components are excluded from selection.
+
 ### Added
 - **Embedded title + subtitle.** The diagram title/subtitle now render inside the SVG (negative-y band, no content shift), so PNG/SVG export carries them — previously they lived in the HTML chrome and were cropped out of exports. The legend already lived in-SVG.
 - **Double-click element editor.** In edit mode, double-clicking a component, connection, or group opens an inline dialog: edit title/sublabel, a multiline feature-bullet textarea (one bullet per line), permission, and a Visible toggle. Boxes re-size and boundaries restretch live. Inline **markdown** — `**bold**`, `*italic*`, `` `code` `` — renders as styled `<tspan>`s (the canonical SVG idiom; no heavyweight md library needed). Edits serialize into `.arch`.
