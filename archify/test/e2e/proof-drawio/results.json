@@ -1,10 +1,10 @@
 {
   "arch": "Diagram Canvas — draw.io-style freeform editor (Phase 1 MVP)",
-  "generatedAt": "2026-06-13T15:07:19.876Z",
+  "generatedAt": "2026-06-13T15:09:43.776Z",
   "nodeVersion": "v23.6.0",
   "browserVersion": "Chromium (headless)",
-  "total": 17,
-  "passed": 17,
+  "total": 24,
+  "passed": 24,
   "failed": 0,
   "fatal": null,
   "features": [
@@ -157,6 +157,62 @@
         }
       ],
       "shot": "test/e2e/proof-drawio/shots/dw-phase2.png"
+    },
+    {
+      "key": "dw-export-xml",
+      "name": "Exports valid draw.io mxGraphModel XML",
+      "checks": [
+        {
+          "name": "export is an mxfile/mxGraphModel document",
+          "ok": true,
+          "detail": "len=1505"
+        },
+        {
+          "name": "export contains vertex + edge mxCells",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": null
+    },
+    {
+      "key": "dw-roundtrip",
+      "name": "model -> .drawio XML -> model preserves shapes/edges/style",
+      "checks": [
+        {
+          "name": "shape + edge counts survive the round-trip",
+          "ok": true,
+          "detail": "4/3 -> 4/3"
+        }
+      ],
+      "shot": null
+    },
+    {
+      "key": "dw-import-xml",
+      "name": "Imports a hand-written draw.io mxGraphModel and maps shapes",
+      "checks": [
+        {
+          "name": "3 shapes + 1 edge imported",
+          "ok": true,
+          "detail": "3/1"
+        },
+        {
+          "name": "styles mapped to shape types (rounded/diamond/cylinder)",
+          "ok": true,
+          "detail": "rounded,diamond,cylinder"
+        },
+        {
+          "name": "fillColor imported from style",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "imported diagram rendered on the canvas",
+          "ok": true,
+          "detail": "drawn=3"
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-import.png"
     },
     {
       "key": "dw-noerror",

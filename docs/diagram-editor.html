@@ -1431,8 +1431,84 @@
     inp.click();
   }
 
+  // ---- .drawio (mxGraphModel XML) interop ------------------------------------
+  var TYPE_STYLE = { rect: '', rounded: 'rounded=1;', ellipse: 'ellipse;', diamond: 'rhombus;', cylinder: 'shape=cylinder3;', hexagon: 'shape=hexagon;', parallelogram: 'shape=parallelogram;', cloud: 'shape=cloud;', note: 'shape=note;', actor: 'shape=actor;', text: 'text;html=1;' };
+  function xmlEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function styleFor(s) {
+    var st = TYPE_STYLE[s.type] || '';
+    if (s.fill) st += 'fillColor=' + s.fill + ';';
+    if (s.stroke) st += 'strokeColor=' + s.stroke + ';';
+    if (s.fontColor) st += 'fontColor=' + s.fontColor + ';';
+    if (s.lineWidth) st += 'strokeWidth=' + s.lineWidth + ';';
+    if (s.dashed) st += 'dashed=1;';
+    return st + 'whiteSpace=wrap;html=1;';
+  }
+  function toDrawioXml() {
+    var cells = '<mxCell id="0"/><mxCell id="1" parent="0"/>';
+    model.shapes.forEach(function (s) {
+      cells += '<mxCell id="' + s.id + '" value="' + xmlEsc(s.label) + '" style="' + styleFor(s) + '" vertex="1" parent="1"><mxGeometry x="' + Math.round(s.x) + '" y="' + Math.round(s.y) + '" width="' + Math.round(s.w) + '" height="' + Math.round(s.h) + '" as="geometry"/></mxCell>';
+    });
+    model.edges.forEach(function (e) {
+      cells += '<mxCell id="' + e.id + '" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="' + e.from + '" target="' + e.to + '"><mxGeometry relative="1" as="geometry"/></mxCell>';
+    });
+    return '<mxfile host="archify"><diagram name="Page-1"><mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0"><root>' + cells + '</root></mxGraphModel></diagram></mxfile>';
+  }
+  function styleType(st) {
+    st = st || '';
+    if (/shape=cylinder/.test(st)) return 'cylinder';
+    if (/shape=hexagon/.test(st)) return 'hexagon';
+    if (/shape=parallelogram/.test(st)) return 'parallelogram';
+    if (/shape=cloud/.test(st)) return 'cloud';
+    if (/shape=note/.test(st)) return 'note';
+    if (/shape=actor/.test(st)) return 'actor';
+    if (/rhombus/.test(st)) return 'diamond';
+    if (/ellipse/.test(st)) return 'ellipse';
+    if (/(^|;)text[;=]/.test(st)) return 'text';
+    if (/rounded=1/.test(st)) return 'rounded';
+    return 'rect';
+  }
+  function styleVal(st, key) { var m = (st || '').match(new RegExp(key + '=([^;]+)')); return m ? m[1] : null; }
+  function fromDrawioXml(text) {
+    if (text.indexOf('<mxGraphModel') === -1) throw new Error('compressed .drawio not supported — export uncompressed XML');
+    var doc = new DOMParser().parseFromString(text, 'text/xml');
+    var cells = [].slice.call(doc.getElementsByTagName('mxCell'));
+    var shapes = [], edges = [], seq = 1000;
+    cells.forEach(function (c) {
+      if (c.getAttribute('vertex') === '1') {
+        var g = c.getElementsByTagName('mxGeometry')[0]; if (!g) return;
+        var st = c.getAttribute('style') || '';
+        var s = { id: c.getAttribute('id') || ('s' + (seq++)), type: styleType(st), x: +g.getAttribute('x') || 0, y: +g.getAttribute('y') || 0, w: +g.getAttribute('width') || 120, h: +g.getAttribute('height') || 60, label: (c.getAttribute('value') || '').replace(/<[^>]+>/g, '') };
+        var fc = styleVal(st, 'fillColor'); if (fc) s.fill = fc;
+        var sc = styleVal(st, 'strokeColor'); if (sc) s.stroke = sc;
+        var fo = styleVal(st, 'fontColor'); if (fo) s.fontColor = fo;
+        var sw = styleVal(st, 'strokeWidth'); if (sw) s.lineWidth = +sw;
+        if (/dashed=1/.test(st)) s.dashed = true;
+        shapes.push(s);
+      } else if (c.getAttribute('edge') === '1') {
+        edges.push({ id: c.getAttribute('id') || ('e' + (seq++)), from: c.getAttribute('source'), to: c.getAttribute('target') });
+      }
+    });
+    var have = {}; shapes.forEach(function (s) { have[s.id] = 1; });
+    edges = edges.filter(function (e) { return have[e.from] && have[e.to]; });
+    return { shapes: shapes, edges: edges, seq: seq };
+  }
+  function exportDrawio() {
+    var blob = new Blob([toDrawioXml()], { type: 'application/xml' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'diagram.drawio'; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function importDrawio() {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.drawio,.xml,application/xml,text/xml';
+    inp.addEventListener('change', function () {
+      var f = inp.files[0]; if (!f) return; var r = new FileReader();
+      r.onload = function () { try { var mm = fromDrawioXml(r.result); model = { shapes: mm.shapes, edges: mm.edges, seq: mm.seq }; sel = []; commit(); } catch (err) { status.className = 'dw-status err'; status.textContent = 'Import failed: ' + err.message; } };
+      r.readAsText(f);
+    });
+    inp.click();
+  }
+  tbBtn('Import .drawio', importDrawio); tbBtn('Export .drawio', exportDrawio);
+
   // expose for e2e
-  window.__dw = { model: function () { return model; }, addShape: addShape, sel: function () { return sel; }, render: render };
+  window.__dw = { model: function () { return model; }, addShape: addShape, sel: function () { return sel; }, render: render, toXml: toDrawioXml, fromXml: function (t) { var mm = fromDrawioXml(t); model = { shapes: mm.shapes, edges: mm.edges, seq: mm.seq }; sel = []; commit(); return mm; } };
 
   // seed a tiny starter so the canvas isn't blank
   model.shapes.push({ id: uid('s'), type: 'rounded', x: 160, y: 140, w: 130, h: 60, label: 'Client' });

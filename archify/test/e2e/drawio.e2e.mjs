@@ -197,6 +197,46 @@ feature('dw-guide', 'Dragging a shape near another shows an alignment guide');
   current.shot = path.join(shotDir, 'dw-phase2.png');
 }
 
+// === 11. export to .drawio (mxGraphModel) XML ================================
+feature('dw-export-xml', 'Exports valid draw.io mxGraphModel XML');
+{
+  const xml = await page.evaluate(() => window.__dw.toXml());
+  check('export is an mxfile/mxGraphModel document', /<mxfile/.test(xml) && /<mxGraphModel/.test(xml) && /<\/root><\/mxGraphModel>/.test(xml), 'len=' + xml.length);
+  check('export contains vertex + edge mxCells', /vertex="1"/.test(xml) && /edge="1"/.test(xml), '');
+}
+
+// === 12. round-trip model -> .drawio -> model ================================
+feature('dw-roundtrip', 'model -> .drawio XML -> model preserves shapes/edges/style');
+{
+  const before = await m();
+  const xml = await page.evaluate(() => window.__dw.toXml());
+  const rt = await page.evaluate((x) => window.__dw.fromXml(x), xml);
+  check('shape + edge counts survive the round-trip', rt.shapes.length === before.shapes.length && rt.edges.length === before.edges.length,
+    before.shapes.length + '/' + before.edges.length + ' -> ' + rt.shapes.length + '/' + rt.edges.length);
+}
+
+// === 13. import real draw.io XML =============================================
+feature('dw-import-xml', 'Imports a hand-written draw.io mxGraphModel and maps shapes');
+{
+  const sample = '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>'
+    + '<mxCell id="n1" value="Start" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" vertex="1" parent="1"><mxGeometry x="80" y="80" width="120" height="60" as="geometry"/></mxCell>'
+    + '<mxCell id="n2" value="Decide" style="rhombus;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="80" y="220" width="120" height="80" as="geometry"/></mxCell>'
+    + '<mxCell id="n3" value="DB" style="shape=cylinder3;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="320" y="220" width="90" height="80" as="geometry"/></mxCell>'
+    + '<mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="n1" target="n2"><mxGeometry relative="1" as="geometry"/></mxCell>'
+    + '</root></mxGraphModel>';
+  await page.evaluate((x) => window.__dw.fromXml(x), sample);
+  await page.waitForTimeout(150);
+  const mod = await m();
+  const t = (id) => (mod.shapes.find((s) => s.id === id) || {}).type;
+  check('3 shapes + 1 edge imported', mod.shapes.length === 3 && mod.edges.length === 1, mod.shapes.length + '/' + mod.edges.length);
+  check('styles mapped to shape types (rounded/diamond/cylinder)', t('n1') === 'rounded' && t('n2') === 'diamond' && t('n3') === 'cylinder', t('n1') + ',' + t('n2') + ',' + t('n3'));
+  check('fillColor imported from style', (mod.shapes.find((s) => s.id === 'n1') || {}).fill === '#dae8fc', '');
+  const drawn = await page.evaluate(() => document.querySelectorAll('.dw-shapes g[data-shape]').length);
+  check('imported diagram rendered on the canvas', drawn === 3, 'drawn=' + drawn);
+  await page.locator('.dw-wrap').screenshot({ path: path.join(shotDir, 'dw-import.png') });
+  current.shot = path.join(shotDir, 'dw-import.png');
+}
+
 feature('dw-noerror', 'No uncaught page errors');
 check('zero uncaught page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 current.shot = path.join(shotDir, 'dw-connect.png');

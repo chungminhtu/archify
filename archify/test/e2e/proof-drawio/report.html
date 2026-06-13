@@ -45,11 +45,11 @@
   <p class="sub">Every result below was produced by driving the real editor UI in a headless browser. Screenshots are the actual frames captured during the run.</p>
 
   <div class="hero">
-    <div class="score pass">17/17</div>
+    <div class="score pass">24/24</div>
     <div class="meta">
-      <div><b>ALL CHECKS PASSED</b> across <b>11</b> features</div>
+      <div><b>ALL CHECKS PASSED</b> across <b>14</b> features</div>
       <div>source: <code>Diagram Canvas — draw.io-style freeform editor (Phase 1 MVP)</code></div>
-      <div>generated: <b>2026-06-13T15:07:19.876Z</b></div>
+      <div>generated: <b>2026-06-13T15:09:43.776Z</b></div>
       <div>engine: <b>Chromium (headless)</b> · Node <b>v23.6.0</b></div>
       <div>reproduce: <code>ARCH=Diagram Canvas — draw.io-style freeform editor (Phase 1 MVP) node test/e2e/editor.e2e.mjs &amp;&amp; node test/e2e/make-report.mjs</code></div>
     </div>
@@ -174,6 +174,40 @@
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
+      <h3>Exports valid draw.io mxGraphModel XML</h3>
+      <span class="hkey">dw-export-xml</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">export is an mxfile/mxGraphModel document</span><span class="cdetail">len=1505</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">export contains vertex + edge mxCells</span></li></ul>
+    <p class="noshot">no screenshot</p>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>model -&gt; .drawio XML -&gt; model preserves shapes/edges/style</h3>
+      <span class="hkey">dw-roundtrip</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shape + edge counts survive the round-trip</span><span class="cdetail">4/3 -&gt; 4/3</span></li></ul>
+    <p class="noshot">no screenshot</p>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Imports a hand-written draw.io mxGraphModel and maps shapes</h3>
+      <span class="hkey">dw-import-xml</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">3 shapes + 1 edge imported</span><span class="cdetail">3/1</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">styles mapped to shape types (rounded/diamond/cylinder)</span><span class="cdetail">rounded,diamond,cylinder</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">fillColor imported from style</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">imported diagram rendered on the canvas</span><span class="cdetail">drawn=3</span></li></ul>
+    <a class="shot" href="shots/dw-import.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-import.png" alt="dw-import-xml screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
       <h3>No uncaught page errors</h3>
       <span class="hkey">dw-noerror</span>
     </header>
@@ -195,6 +229,9 @@
 <tr class="ok"><td>dw-zorder</td><td>✅ proven</td><td><code>dw-zorder</code></td><td class="dim">shape moved to end of z-order (front)</td></tr>
 <tr class="ok"><td>dw-group</td><td>✅ proven</td><td><code>dw-group</code></td><td class="dim">both shapes share a groupId; clicking one grouped shape selects the whole group</td></tr>
 <tr class="ok"><td>dw-guide</td><td>✅ proven</td><td><code>dw-guide</code></td><td class="dim">a magenta alignment guide is shown mid-drag; the guide clears after drop</td></tr>
+<tr class="ok"><td>dw-export-xml</td><td>✅ proven</td><td><code>dw-export-xml</code></td><td class="dim">export is an mxfile/mxGraphModel document; export contains vertex + edge mxCells</td></tr>
+<tr class="ok"><td>dw-roundtrip</td><td>✅ proven</td><td><code>dw-roundtrip</code></td><td class="dim">shape + edge counts survive the round-trip</td></tr>
+<tr class="ok"><td>dw-import-xml</td><td>✅ proven</td><td><code>dw-import-xml</code></td><td class="dim">3 shapes + 1 edge imported; styles mapped to shape types (rounded/diamond/cylinder); fillColor imported from style; imported diagram rendered on the canvas</td></tr>
 <tr class="ok"><td>dw-noerror</td><td>✅ proven</td><td><code>dw-noerror</code></td><td class="dim">zero uncaught page errors</td></tr></tbody>
   </table>
 </div></body></html>
