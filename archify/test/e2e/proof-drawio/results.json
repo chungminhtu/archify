@@ -1,10 +1,10 @@
 {
-  "arch": "Diagram Canvas — draw.io-style freeform editor (Phase 1 MVP)",
-  "generatedAt": "2026-06-13T15:09:43.776Z",
+  "arch": "Diagram Canvas — draw.io-style editor (full feature proof)",
+  "generatedAt": "2026-06-13T15:49:50.350Z",
   "nodeVersion": "v23.6.0",
   "browserVersion": "Chromium (headless)",
-  "total": 24,
-  "passed": 24,
+  "total": 43,
+  "passed": 43,
   "failed": 0,
   "fatal": null,
   "features": [
@@ -13,12 +13,12 @@
       "name": "Editor shell: palette + canvas + starter diagram",
       "checks": [
         {
-          "name": "shape palette present (11 shapes)",
+          "name": "11-shape palette present",
           "ok": true,
           "detail": "palette=11"
         },
         {
-          "name": "canvas has starter shapes + connectors",
+          "name": "starter shapes + connectors drawn",
           "ok": true,
           "detail": "{\"pal\":11,\"shapes\":3,\"edges\":2,\"dw\":\"object\"}"
         }
@@ -27,169 +27,345 @@
     },
     {
       "key": "dw-add",
-      "name": "Clicking a palette shape adds it to the canvas",
+      "name": "Palette click adds a shape",
       "checks": [
         {
-          "name": "palette click added a shape",
+          "name": "shape added",
           "ok": true,
-          "detail": "3 -> 4"
+          "detail": "3->4"
         },
         {
-          "name": "added shape is the chosen type",
+          "name": "correct type",
           "ok": true,
-          "detail": "diamond"
+          "detail": "hexagon"
         }
       ],
-      "shot": null
+      "shot": "test/e2e/proof-drawio/shots/dw-add.png"
     },
     {
       "key": "dw-move",
-      "name": "Dragging a shape moves it on the canvas",
+      "name": "Dragging a shape moves it",
       "checks": [
         {
-          "name": "shape position changed after drag",
+          "name": "position changed",
           "ok": true,
-          "detail": "dx=220 dy=150"
+          "detail": "d=220,150"
         }
       ],
-      "shot": null
+      "shot": "test/e2e/proof-drawio/shots/dw-move.png"
+    },
+    {
+      "key": "dw-resize",
+      "name": "Corner handle resizes the shape",
+      "checks": [
+        {
+          "name": "width or height grew",
+          "ok": true,
+          "detail": "w=230 h=130"
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-resize.png"
     },
     {
       "key": "dw-connect",
-      "name": "Dragging from a shape port to another shape creates a connector",
+      "name": "Port-drag creates an orthogonal connector",
       "checks": [
         {
-          "name": "a new connector was created",
+          "name": "connector created",
           "ok": true,
-          "detail": "2 -> 3"
+          "detail": "0->1"
         }
       ],
       "shot": "test/e2e/proof-drawio/shots/dw-connect.png"
     },
     {
       "key": "dw-label",
-      "name": "Double-click edits a shape label",
+      "name": "Double-click edits a label",
       "checks": [
         {
-          "name": "inline label editor opened",
+          "name": "inline editor opened",
           "ok": true,
           "detail": ""
         },
         {
-          "name": "label updated to typed text",
+          "name": "label updated",
           "ok": true,
-          "detail": "Renamed Node"
+          "detail": ""
         }
       ],
-      "shot": null
+      "shot": "test/e2e/proof-drawio/shots/dw-label.png"
     },
     {
       "key": "dw-delete-undo",
-      "name": "Delete removes the selected shape; undo restores it",
+      "name": "Delete removes; Undo restores",
       "checks": [
         {
-          "name": "Delete removed the selected shape",
+          "name": "deleted",
           "ok": true,
-          "detail": "4 -> 3"
+          "detail": ""
         },
         {
-          "name": "Undo restored the shape",
+          "name": "undo restored",
           "ok": true,
-          "detail": "3 -> 4"
+          "detail": ""
         }
       ],
-      "shot": null
+      "shot": "test/e2e/proof-drawio/shots/dw-delete-undo.png"
     },
     {
       "key": "dw-style",
-      "name": "Style panel changes the selected shape fill",
+      "name": "Style panel sets fill color",
       "checks": [
         {
-          "name": "selected shape fill updated from the panel",
+          "name": "fill applied",
           "ok": true,
-          "detail": "fill=#ffcc00"
+          "detail": ""
         }
       ],
-      "shot": null
+      "shot": "test/e2e/proof-drawio/shots/dw-style.png"
     },
     {
       "key": "dw-zorder",
-      "name": "Bring-to-front reorders the shape to the top",
+      "name": "Bring to Front reorders to top",
       "checks": [
         {
-          "name": "shape moved to end of z-order (front)",
+          "name": "moved to front",
           "ok": true,
-          "detail": "last=s1"
+          "detail": ""
         }
       ],
-      "shot": null
+      "shot": "test/e2e/proof-drawio/shots/dw-zorder.png"
+    },
+    {
+      "key": "dw-zstep",
+      "name": "Send Backward moves one step down",
+      "checks": [
+        {
+          "name": "shape moved one step back",
+          "ok": true,
+          "detail": "idx=1"
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-zstep.png"
     },
     {
       "key": "dw-group",
-      "name": "Grouping two shapes; selecting one selects the group",
+      "name": "Group: selecting a member selects the group",
       "checks": [
         {
-          "name": "both shapes share a groupId",
+          "name": "shared groupId",
           "ok": true,
-          "detail": "g=g8"
+          "detail": ""
         },
         {
-          "name": "clicking one grouped shape selects the whole group",
+          "name": "clicking member selects group",
           "ok": true,
-          "detail": "selected=2"
+          "detail": ""
         }
       ],
-      "shot": null
+      "shot": "test/e2e/proof-drawio/shots/dw-group.png"
     },
     {
       "key": "dw-guide",
-      "name": "Dragging a shape near another shows an alignment guide",
+      "name": "Dragging near another shape shows an alignment guide",
       "checks": [
         {
-          "name": "a magenta alignment guide is shown mid-drag",
+          "name": "magenta guide shown mid-drag",
           "ok": true,
           "detail": ""
         },
         {
-          "name": "the guide clears after drop",
+          "name": "guide cleared on drop",
           "ok": true,
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-phase2.png"
+      "shot": "test/e2e/proof-drawio/shots/dw-guide.png"
+    },
+    {
+      "key": "dw-zoom",
+      "name": "Zoom in/out/fit/reset change the scale",
+      "checks": [
+        {
+          "name": "zoom in increases scale",
+          "ok": true,
+          "detail": "1->1.2"
+        },
+        {
+          "name": "reset returns to 1",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "fit produces a finite positive scale",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-zoom.png"
+    },
+    {
+      "key": "dw-grid",
+      "name": "Grid can be toggled off and on",
+      "checks": [
+        {
+          "name": "grid state flips",
+          "ok": true,
+          "detail": "true->false"
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-grid.png"
+    },
+    {
+      "key": "dw-duplicate",
+      "name": "Duplicate (Ctrl+D) clones the selection",
+      "checks": [
+        {
+          "name": "a clone was added",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-duplicate.png"
+    },
+    {
+      "key": "dw-nudge",
+      "name": "Arrow keys nudge the selected shape",
+      "checks": [
+        {
+          "name": "shape x increased by 2",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-nudge.png"
+    },
+    {
+      "key": "dw-selall",
+      "name": "Ctrl+A selects all shapes",
+      "checks": [
+        {
+          "name": "all shapes selected",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-selall.png"
+    },
+    {
+      "key": "dw-clipboard",
+      "name": "Copy + Paste adds copies",
+      "checks": [
+        {
+          "name": "two pasted shapes added",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-clipboard.png"
+    },
+    {
+      "key": "dw-align",
+      "name": "Align left puts selected shapes at the same x",
+      "checks": [
+        {
+          "name": "all x equal after align-left",
+          "ok": true,
+          "detail": "160,160,160"
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-align.png"
+    },
+    {
+      "key": "dw-distribute",
+      "name": "Distribute horizontally equalizes spacing",
+      "checks": [
+        {
+          "name": "equal gaps after distribute",
+          "ok": true,
+          "detail": "gaps=300,300"
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-distribute.png"
+    },
+    {
+      "key": "dw-rotate",
+      "name": "Rotate sets a rotation transform",
+      "checks": [
+        {
+          "name": "rotation stored",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "rotate transform rendered",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-rotate.png"
+    },
+    {
+      "key": "dw-autosize",
+      "name": "Autosize fits the shape width to its label",
+      "checks": [
+        {
+          "name": "width grew to fit label",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-autosize.png"
+    },
+    {
+      "key": "dw-context",
+      "name": "Right-click opens a context menu that acts on the shape",
+      "checks": [
+        {
+          "name": "context menu shown",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "menu action (Duplicate) worked",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-context.png"
     },
     {
       "key": "dw-export-xml",
       "name": "Exports valid draw.io mxGraphModel XML",
       "checks": [
         {
-          "name": "export is an mxfile/mxGraphModel document",
+          "name": "mxfile/mxGraphModel document",
           "ok": true,
-          "detail": "len=1505"
+          "detail": ""
         },
         {
-          "name": "export contains vertex + edge mxCells",
+          "name": "has vertex mxCells with geometry",
           "ok": true,
           "detail": ""
         }
       ],
-      "shot": null
+      "shot": "test/e2e/proof-drawio/shots/dw-export-xml.png"
     },
     {
       "key": "dw-roundtrip",
-      "name": "model -> .drawio XML -> model preserves shapes/edges/style",
+      "name": "model -> .drawio -> model preserves shapes/edges",
       "checks": [
         {
-          "name": "shape + edge counts survive the round-trip",
+          "name": "counts preserved",
           "ok": true,
-          "detail": "4/3 -> 4/3"
+          "detail": "4/0 -> 4/0"
         }
       ],
-      "shot": null
+      "shot": "test/e2e/proof-drawio/shots/dw-roundtrip.png"
     },
     {
       "key": "dw-import-xml",
-      "name": "Imports a hand-written draw.io mxGraphModel and maps shapes",
+      "name": "Imports hand-written draw.io XML, mapping shapes",
       "checks": [
         {
           "name": "3 shapes + 1 edge imported",
@@ -197,26 +373,43 @@
           "detail": "3/1"
         },
         {
-          "name": "styles mapped to shape types (rounded/diamond/cylinder)",
+          "name": "styles mapped to types",
           "ok": true,
           "detail": "rounded,diamond,cylinder"
         },
         {
-          "name": "fillColor imported from style",
+          "name": "fillColor imported",
           "ok": true,
           "detail": ""
         },
         {
-          "name": "imported diagram rendered on the canvas",
+          "name": "rendered on canvas",
           "ok": true,
-          "detail": "drawn=3"
+          "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-import.png"
+      "shot": "test/e2e/proof-drawio/shots/dw-import-xml.png"
+    },
+    {
+      "key": "dw-label-safe",
+      "name": "Import keeps literal angle brackets, strips only real HTML tags",
+      "checks": [
+        {
+          "name": "literal \"List<T> item\" preserved",
+          "ok": true,
+          "detail": "List<T> item"
+        },
+        {
+          "name": "real HTML tags stripped to \"Hi there\"",
+          "ok": true,
+          "detail": "Hi there"
+        }
+      ],
+      "shot": "test/e2e/proof-drawio/shots/dw-label-safe.png"
     },
     {
       "key": "dw-noerror",
-      "name": "No uncaught page errors",
+      "name": "No uncaught page errors across the whole session",
       "checks": [
         {
           "name": "zero uncaught page errors",
@@ -224,7 +417,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-connect.png"
+      "shot": "test/e2e/proof-drawio/shots/dw-noerror.png"
     }
   ]
 }

@@ -45,13 +45,13 @@
   <p class="sub">Every result below was produced by driving the real editor UI in a headless browser. Screenshots are the actual frames captured during the run.</p>
 
   <div class="hero">
-    <div class="score pass">24/24</div>
+    <div class="score pass">43/43</div>
     <div class="meta">
-      <div><b>ALL CHECKS PASSED</b> across <b>14</b> features</div>
-      <div>source: <code>Diagram Canvas — draw.io-style freeform editor (Phase 1 MVP)</code></div>
-      <div>generated: <b>2026-06-13T15:09:43.776Z</b></div>
+      <div><b>ALL CHECKS PASSED</b> across <b>28</b> features</div>
+      <div>source: <code>Diagram Canvas — draw.io-style editor (full feature proof)</code></div>
+      <div>generated: <b>2026-06-13T15:49:50.350Z</b></div>
       <div>engine: <b>Chromium (headless)</b> · Node <b>v23.6.0</b></div>
-      <div>reproduce: <code>ARCH=Diagram Canvas — draw.io-style freeform editor (Phase 1 MVP) node test/e2e/editor.e2e.mjs &amp;&amp; node test/e2e/make-report.mjs</code></div>
+      <div>reproduce: <code>ARCH=Diagram Canvas — draw.io-style editor (full feature proof) node test/e2e/editor.e2e.mjs &amp;&amp; node test/e2e/make-report.mjs</code></div>
     </div>
   </div>
 
@@ -71,104 +71,238 @@
       <h3>Editor shell: palette + canvas + starter diagram</h3>
       <span class="hkey">dw-shell</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shape palette present (11 shapes)</span><span class="cdetail">palette=11</span></li>
-<li class="ok"><span class="tick">✓</span><span class="cname">canvas has starter shapes + connectors</span><span class="cdetail">{"pal":11,"shapes":3,"edges":2,"dw":"object"}</span></li></ul>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">11-shape palette present</span><span class="cdetail">palette=11</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">starter shapes + connectors drawn</span><span class="cdetail">{"pal":11,"shapes":3,"edges":2,"dw":"object"}</span></li></ul>
     <a class="shot" href="shots/dw-shell.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-shell.png" alt="dw-shell screenshot"></a>
   </section>
 
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
-      <h3>Clicking a palette shape adds it to the canvas</h3>
+      <h3>Palette click adds a shape</h3>
       <span class="hkey">dw-add</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">palette click added a shape</span><span class="cdetail">3 -&gt; 4</span></li>
-<li class="ok"><span class="tick">✓</span><span class="cname">added shape is the chosen type</span><span class="cdetail">diamond</span></li></ul>
-    <p class="noshot">no screenshot</p>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shape added</span><span class="cdetail">3-&gt;4</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">correct type</span><span class="cdetail">hexagon</span></li></ul>
+    <a class="shot" href="shots/dw-add.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-add.png" alt="dw-add screenshot"></a>
   </section>
 
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
-      <h3>Dragging a shape moves it on the canvas</h3>
+      <h3>Dragging a shape moves it</h3>
       <span class="hkey">dw-move</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shape position changed after drag</span><span class="cdetail">dx=220 dy=150</span></li></ul>
-    <p class="noshot">no screenshot</p>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">position changed</span><span class="cdetail">d=220,150</span></li></ul>
+    <a class="shot" href="shots/dw-move.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-move.png" alt="dw-move screenshot"></a>
   </section>
 
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
-      <h3>Dragging from a shape port to another shape creates a connector</h3>
+      <h3>Corner handle resizes the shape</h3>
+      <span class="hkey">dw-resize</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">width or height grew</span><span class="cdetail">w=230 h=130</span></li></ul>
+    <a class="shot" href="shots/dw-resize.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-resize.png" alt="dw-resize screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Port-drag creates an orthogonal connector</h3>
       <span class="hkey">dw-connect</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">a new connector was created</span><span class="cdetail">2 -&gt; 3</span></li></ul>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">connector created</span><span class="cdetail">0-&gt;1</span></li></ul>
     <a class="shot" href="shots/dw-connect.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-connect.png" alt="dw-connect screenshot"></a>
   </section>
 
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
-      <h3>Double-click edits a shape label</h3>
+      <h3>Double-click edits a label</h3>
       <span class="hkey">dw-label</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">inline label editor opened</span></li>
-<li class="ok"><span class="tick">✓</span><span class="cname">label updated to typed text</span><span class="cdetail">Renamed Node</span></li></ul>
-    <p class="noshot">no screenshot</p>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">inline editor opened</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">label updated</span></li></ul>
+    <a class="shot" href="shots/dw-label.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-label.png" alt="dw-label screenshot"></a>
   </section>
 
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
-      <h3>Delete removes the selected shape; undo restores it</h3>
+      <h3>Delete removes; Undo restores</h3>
       <span class="hkey">dw-delete-undo</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">Delete removed the selected shape</span><span class="cdetail">4 -&gt; 3</span></li>
-<li class="ok"><span class="tick">✓</span><span class="cname">Undo restored the shape</span><span class="cdetail">3 -&gt; 4</span></li></ul>
-    <p class="noshot">no screenshot</p>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">deleted</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">undo restored</span></li></ul>
+    <a class="shot" href="shots/dw-delete-undo.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-delete-undo.png" alt="dw-delete-undo screenshot"></a>
   </section>
 
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
-      <h3>Style panel changes the selected shape fill</h3>
+      <h3>Style panel sets fill color</h3>
       <span class="hkey">dw-style</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">selected shape fill updated from the panel</span><span class="cdetail">fill=#ffcc00</span></li></ul>
-    <p class="noshot">no screenshot</p>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">fill applied</span></li></ul>
+    <a class="shot" href="shots/dw-style.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-style.png" alt="dw-style screenshot"></a>
   </section>
 
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
-      <h3>Bring-to-front reorders the shape to the top</h3>
+      <h3>Bring to Front reorders to top</h3>
       <span class="hkey">dw-zorder</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shape moved to end of z-order (front)</span><span class="cdetail">last=s1</span></li></ul>
-    <p class="noshot">no screenshot</p>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">moved to front</span></li></ul>
+    <a class="shot" href="shots/dw-zorder.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-zorder.png" alt="dw-zorder screenshot"></a>
   </section>
 
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
-      <h3>Grouping two shapes; selecting one selects the group</h3>
+      <h3>Send Backward moves one step down</h3>
+      <span class="hkey">dw-zstep</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shape moved one step back</span><span class="cdetail">idx=1</span></li></ul>
+    <a class="shot" href="shots/dw-zstep.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-zstep.png" alt="dw-zstep screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Group: selecting a member selects the group</h3>
       <span class="hkey">dw-group</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">both shapes share a groupId</span><span class="cdetail">g=g8</span></li>
-<li class="ok"><span class="tick">✓</span><span class="cname">clicking one grouped shape selects the whole group</span><span class="cdetail">selected=2</span></li></ul>
-    <p class="noshot">no screenshot</p>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shared groupId</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">clicking member selects group</span></li></ul>
+    <a class="shot" href="shots/dw-group.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-group.png" alt="dw-group screenshot"></a>
   </section>
 
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
-      <h3>Dragging a shape near another shows an alignment guide</h3>
+      <h3>Dragging near another shape shows an alignment guide</h3>
       <span class="hkey">dw-guide</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">a magenta alignment guide is shown mid-drag</span></li>
-<li class="ok"><span class="tick">✓</span><span class="cname">the guide clears after drop</span></li></ul>
-    <a class="shot" href="shots/dw-phase2.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-phase2.png" alt="dw-guide screenshot"></a>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">magenta guide shown mid-drag</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">guide cleared on drop</span></li></ul>
+    <a class="shot" href="shots/dw-guide.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-guide.png" alt="dw-guide screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Zoom in/out/fit/reset change the scale</h3>
+      <span class="hkey">dw-zoom</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">zoom in increases scale</span><span class="cdetail">1-&gt;1.2</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">reset returns to 1</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">fit produces a finite positive scale</span></li></ul>
+    <a class="shot" href="shots/dw-zoom.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-zoom.png" alt="dw-zoom screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Grid can be toggled off and on</h3>
+      <span class="hkey">dw-grid</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">grid state flips</span><span class="cdetail">true-&gt;false</span></li></ul>
+    <a class="shot" href="shots/dw-grid.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-grid.png" alt="dw-grid screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Duplicate (Ctrl+D) clones the selection</h3>
+      <span class="hkey">dw-duplicate</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">a clone was added</span></li></ul>
+    <a class="shot" href="shots/dw-duplicate.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-duplicate.png" alt="dw-duplicate screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Arrow keys nudge the selected shape</h3>
+      <span class="hkey">dw-nudge</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shape x increased by 2</span></li></ul>
+    <a class="shot" href="shots/dw-nudge.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-nudge.png" alt="dw-nudge screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Ctrl+A selects all shapes</h3>
+      <span class="hkey">dw-selall</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">all shapes selected</span></li></ul>
+    <a class="shot" href="shots/dw-selall.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-selall.png" alt="dw-selall screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Copy + Paste adds copies</h3>
+      <span class="hkey">dw-clipboard</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">two pasted shapes added</span></li></ul>
+    <a class="shot" href="shots/dw-clipboard.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-clipboard.png" alt="dw-clipboard screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Align left puts selected shapes at the same x</h3>
+      <span class="hkey">dw-align</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">all x equal after align-left</span><span class="cdetail">160,160,160</span></li></ul>
+    <a class="shot" href="shots/dw-align.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-align.png" alt="dw-align screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Distribute horizontally equalizes spacing</h3>
+      <span class="hkey">dw-distribute</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">equal gaps after distribute</span><span class="cdetail">gaps=300,300</span></li></ul>
+    <a class="shot" href="shots/dw-distribute.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-distribute.png" alt="dw-distribute screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Rotate sets a rotation transform</h3>
+      <span class="hkey">dw-rotate</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">rotation stored</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">rotate transform rendered</span></li></ul>
+    <a class="shot" href="shots/dw-rotate.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-rotate.png" alt="dw-rotate screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Autosize fits the shape width to its label</h3>
+      <span class="hkey">dw-autosize</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">width grew to fit label</span></li></ul>
+    <a class="shot" href="shots/dw-autosize.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-autosize.png" alt="dw-autosize screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Right-click opens a context menu that acts on the shape</h3>
+      <span class="hkey">dw-context</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">context menu shown</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">menu action (Duplicate) worked</span></li></ul>
+    <a class="shot" href="shots/dw-context.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-context.png" alt="dw-context screenshot"></a>
   </section>
 
   <section class="card pass">
@@ -177,61 +311,86 @@
       <h3>Exports valid draw.io mxGraphModel XML</h3>
       <span class="hkey">dw-export-xml</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">export is an mxfile/mxGraphModel document</span><span class="cdetail">len=1505</span></li>
-<li class="ok"><span class="tick">✓</span><span class="cname">export contains vertex + edge mxCells</span></li></ul>
-    <p class="noshot">no screenshot</p>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">mxfile/mxGraphModel document</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">has vertex mxCells with geometry</span></li></ul>
+    <a class="shot" href="shots/dw-export-xml.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-export-xml.png" alt="dw-export-xml screenshot"></a>
   </section>
 
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
-      <h3>model -&gt; .drawio XML -&gt; model preserves shapes/edges/style</h3>
+      <h3>model -&gt; .drawio -&gt; model preserves shapes/edges</h3>
       <span class="hkey">dw-roundtrip</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shape + edge counts survive the round-trip</span><span class="cdetail">4/3 -&gt; 4/3</span></li></ul>
-    <p class="noshot">no screenshot</p>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">counts preserved</span><span class="cdetail">4/0 -&gt; 4/0</span></li></ul>
+    <a class="shot" href="shots/dw-roundtrip.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-roundtrip.png" alt="dw-roundtrip screenshot"></a>
   </section>
 
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
-      <h3>Imports a hand-written draw.io mxGraphModel and maps shapes</h3>
+      <h3>Imports hand-written draw.io XML, mapping shapes</h3>
       <span class="hkey">dw-import-xml</span>
     </header>
     <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">3 shapes + 1 edge imported</span><span class="cdetail">3/1</span></li>
-<li class="ok"><span class="tick">✓</span><span class="cname">styles mapped to shape types (rounded/diamond/cylinder)</span><span class="cdetail">rounded,diamond,cylinder</span></li>
-<li class="ok"><span class="tick">✓</span><span class="cname">fillColor imported from style</span></li>
-<li class="ok"><span class="tick">✓</span><span class="cname">imported diagram rendered on the canvas</span><span class="cdetail">drawn=3</span></li></ul>
-    <a class="shot" href="shots/dw-import.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-import.png" alt="dw-import-xml screenshot"></a>
+<li class="ok"><span class="tick">✓</span><span class="cname">styles mapped to types</span><span class="cdetail">rounded,diamond,cylinder</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">fillColor imported</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">rendered on canvas</span></li></ul>
+    <a class="shot" href="shots/dw-import-xml.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-import-xml.png" alt="dw-import-xml screenshot"></a>
   </section>
 
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
-      <h3>No uncaught page errors</h3>
+      <h3>Import keeps literal angle brackets, strips only real HTML tags</h3>
+      <span class="hkey">dw-label-safe</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">literal "List&lt;T&gt; item" preserved</span><span class="cdetail">List&lt;T&gt; item</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">real HTML tags stripped to "Hi there"</span><span class="cdetail">Hi there</span></li></ul>
+    <a class="shot" href="shots/dw-label-safe.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-label-safe.png" alt="dw-label-safe screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>No uncaught page errors across the whole session</h3>
       <span class="hkey">dw-noerror</span>
     </header>
     <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">zero uncaught page errors</span></li></ul>
-    <a class="shot" href="shots/dw-connect.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-connect.png" alt="dw-noerror screenshot"></a>
+    <a class="shot" href="shots/dw-noerror.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-noerror.png" alt="dw-noerror screenshot"></a>
   </section>
   </div>
 
   <h2>Handoff feature table — proven by test</h2>
   <table>
     <thead><tr><th>Editor feature (HANDOFF wording)</th><th>Status</th><th>Test key</th><th>Assertions</th></tr></thead>
-    <tbody><tr class="ok"><td>dw-shell</td><td>✅ proven</td><td><code>dw-shell</code></td><td class="dim">shape palette present (11 shapes); canvas has starter shapes + connectors</td></tr>
-<tr class="ok"><td>dw-add</td><td>✅ proven</td><td><code>dw-add</code></td><td class="dim">palette click added a shape; added shape is the chosen type</td></tr>
-<tr class="ok"><td>dw-move</td><td>✅ proven</td><td><code>dw-move</code></td><td class="dim">shape position changed after drag</td></tr>
-<tr class="ok"><td>dw-connect</td><td>✅ proven</td><td><code>dw-connect</code></td><td class="dim">a new connector was created</td></tr>
-<tr class="ok"><td>dw-label</td><td>✅ proven</td><td><code>dw-label</code></td><td class="dim">inline label editor opened; label updated to typed text</td></tr>
-<tr class="ok"><td>dw-delete-undo</td><td>✅ proven</td><td><code>dw-delete-undo</code></td><td class="dim">Delete removed the selected shape; Undo restored the shape</td></tr>
-<tr class="ok"><td>dw-style</td><td>✅ proven</td><td><code>dw-style</code></td><td class="dim">selected shape fill updated from the panel</td></tr>
-<tr class="ok"><td>dw-zorder</td><td>✅ proven</td><td><code>dw-zorder</code></td><td class="dim">shape moved to end of z-order (front)</td></tr>
-<tr class="ok"><td>dw-group</td><td>✅ proven</td><td><code>dw-group</code></td><td class="dim">both shapes share a groupId; clicking one grouped shape selects the whole group</td></tr>
-<tr class="ok"><td>dw-guide</td><td>✅ proven</td><td><code>dw-guide</code></td><td class="dim">a magenta alignment guide is shown mid-drag; the guide clears after drop</td></tr>
-<tr class="ok"><td>dw-export-xml</td><td>✅ proven</td><td><code>dw-export-xml</code></td><td class="dim">export is an mxfile/mxGraphModel document; export contains vertex + edge mxCells</td></tr>
-<tr class="ok"><td>dw-roundtrip</td><td>✅ proven</td><td><code>dw-roundtrip</code></td><td class="dim">shape + edge counts survive the round-trip</td></tr>
-<tr class="ok"><td>dw-import-xml</td><td>✅ proven</td><td><code>dw-import-xml</code></td><td class="dim">3 shapes + 1 edge imported; styles mapped to shape types (rounded/diamond/cylinder); fillColor imported from style; imported diagram rendered on the canvas</td></tr>
+    <tbody><tr class="ok"><td>dw-shell</td><td>✅ proven</td><td><code>dw-shell</code></td><td class="dim">11-shape palette present; starter shapes + connectors drawn</td></tr>
+<tr class="ok"><td>dw-add</td><td>✅ proven</td><td><code>dw-add</code></td><td class="dim">shape added; correct type</td></tr>
+<tr class="ok"><td>dw-move</td><td>✅ proven</td><td><code>dw-move</code></td><td class="dim">position changed</td></tr>
+<tr class="ok"><td>dw-resize</td><td>✅ proven</td><td><code>dw-resize</code></td><td class="dim">width or height grew</td></tr>
+<tr class="ok"><td>dw-connect</td><td>✅ proven</td><td><code>dw-connect</code></td><td class="dim">connector created</td></tr>
+<tr class="ok"><td>dw-label</td><td>✅ proven</td><td><code>dw-label</code></td><td class="dim">inline editor opened; label updated</td></tr>
+<tr class="ok"><td>dw-delete-undo</td><td>✅ proven</td><td><code>dw-delete-undo</code></td><td class="dim">deleted; undo restored</td></tr>
+<tr class="ok"><td>dw-style</td><td>✅ proven</td><td><code>dw-style</code></td><td class="dim">fill applied</td></tr>
+<tr class="ok"><td>dw-zorder</td><td>✅ proven</td><td><code>dw-zorder</code></td><td class="dim">moved to front</td></tr>
+<tr class="ok"><td>dw-zstep</td><td>✅ proven</td><td><code>dw-zstep</code></td><td class="dim">shape moved one step back</td></tr>
+<tr class="ok"><td>dw-group</td><td>✅ proven</td><td><code>dw-group</code></td><td class="dim">shared groupId; clicking member selects group</td></tr>
+<tr class="ok"><td>dw-guide</td><td>✅ proven</td><td><code>dw-guide</code></td><td class="dim">magenta guide shown mid-drag; guide cleared on drop</td></tr>
+<tr class="ok"><td>dw-zoom</td><td>✅ proven</td><td><code>dw-zoom</code></td><td class="dim">zoom in increases scale; reset returns to 1; fit produces a finite positive scale</td></tr>
+<tr class="ok"><td>dw-grid</td><td>✅ proven</td><td><code>dw-grid</code></td><td class="dim">grid state flips</td></tr>
+<tr class="ok"><td>dw-duplicate</td><td>✅ proven</td><td><code>dw-duplicate</code></td><td class="dim">a clone was added</td></tr>
+<tr class="ok"><td>dw-nudge</td><td>✅ proven</td><td><code>dw-nudge</code></td><td class="dim">shape x increased by 2</td></tr>
+<tr class="ok"><td>dw-selall</td><td>✅ proven</td><td><code>dw-selall</code></td><td class="dim">all shapes selected</td></tr>
+<tr class="ok"><td>dw-clipboard</td><td>✅ proven</td><td><code>dw-clipboard</code></td><td class="dim">two pasted shapes added</td></tr>
+<tr class="ok"><td>dw-align</td><td>✅ proven</td><td><code>dw-align</code></td><td class="dim">all x equal after align-left</td></tr>
+<tr class="ok"><td>dw-distribute</td><td>✅ proven</td><td><code>dw-distribute</code></td><td class="dim">equal gaps after distribute</td></tr>
+<tr class="ok"><td>dw-rotate</td><td>✅ proven</td><td><code>dw-rotate</code></td><td class="dim">rotation stored; rotate transform rendered</td></tr>
+<tr class="ok"><td>dw-autosize</td><td>✅ proven</td><td><code>dw-autosize</code></td><td class="dim">width grew to fit label</td></tr>
+<tr class="ok"><td>dw-context</td><td>✅ proven</td><td><code>dw-context</code></td><td class="dim">context menu shown; menu action (Duplicate) worked</td></tr>
+<tr class="ok"><td>dw-export-xml</td><td>✅ proven</td><td><code>dw-export-xml</code></td><td class="dim">mxfile/mxGraphModel document; has vertex mxCells with geometry</td></tr>
+<tr class="ok"><td>dw-roundtrip</td><td>✅ proven</td><td><code>dw-roundtrip</code></td><td class="dim">counts preserved</td></tr>
+<tr class="ok"><td>dw-import-xml</td><td>✅ proven</td><td><code>dw-import-xml</code></td><td class="dim">3 shapes + 1 edge imported; styles mapped to types; fillColor imported; rendered on canvas</td></tr>
+<tr class="ok"><td>dw-label-safe</td><td>✅ proven</td><td><code>dw-label-safe</code></td><td class="dim">literal "List&lt;T&gt; item" preserved; real HTML tags stripped to "Hi there"</td></tr>
 <tr class="ok"><td>dw-noerror</td><td>✅ proven</td><td><code>dw-noerror</code></td><td class="dim">zero uncaught page errors</td></tr></tbody>
   </table>
 </div></body></html>
