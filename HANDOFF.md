@@ -3,6 +3,31 @@
 Paste-ready context to continue in a new chat. Last updated after the
 "single-vs-double click at pointerup" drag fix (commit `e5ddb82`).
 
+---
+
+## GOAL (the mission): make the in-browser EDITOR self-sufficient
+
+Everything must be doable LIVE in the editor (open the HTML, edit, save) —
+NOT by hand-editing `.arch` text and re-rendering. The editor already does:
+drag boxes/groups/arrows, marquee multi-select, double-click dialog (text /
+multiline / markdown / hide toggle), animation play-pause, exact Save-back.
+
+What's MISSING to reach the goal (editor-only focus):
+
+1. **Live size controls in the toolbar** — font size, line/arrow thickness,
+   icon size, border thickness. Today these ONLY exist as `.arch` `set font /
+   set stroke / set icon / set border` text → require re-render. The user wants
+   interactive controls (sliders or +/- buttons) that update the SVG live and
+   persist into Save .arch. THIS IS THE NEXT TASK.
+2. **In-browser `.arch` import** — load a `.arch` file into an open editor and
+   redraw (for editor-saved = fully-pinned files, no layout engine needed;
+   client-side parse + redraw).
+3. **Drag → true auto re-layout** in the browser (currently drag only re-routes
+   edges; full re-layout needs ELK in-browser or an unpin+re-render path).
+
+Out of scope for now: sequence-diagram mode, the vds-diagram dual output.
+Focus = editor features above, in that priority order.
+
 ## 1. What this project is
 
 Forked `github.com/tt-a1i/archify` (a zero-dependency HTML+SVG diagram
