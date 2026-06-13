@@ -401,6 +401,9 @@ export function editorBlock(arch) {
           out.push(ir.meta.subtitle
             ? 'arch "' + ir.meta.title + '" "' + ir.meta.subtitle + '"'
             : 'arch "' + ir.meta.title + '"');
+          ['aspect', 'spacing', 'edgeStyle'].forEach(function (k) {
+            if (ir.meta[k] !== undefined) out.push('set ' + k + ' ' + ir.meta[k]);
+          });
           out.push('');
           var grouped = {};
           (ir.boundaries || []).forEach(function (b) {

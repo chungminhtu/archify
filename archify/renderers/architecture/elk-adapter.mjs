@@ -133,6 +133,15 @@ export async function elkLayout(arch) {
   });
 
   const aspect = Number(arch.meta?.aspect) > 0 ? Number(arch.meta.aspect) : DEFAULT_ASPECT;
+  // Spacing multiplier (DHTMLX-style graphPadding knob): scales every node/
+  // edge gap. edgeStyle "direct" switches to diagonal polyline connectors
+  // (DHTMLX "direct mode"); default stays orthogonal.
+  const spacing = Number(arch.meta?.spacing) > 0 ? Number(arch.meta.spacing) : 1;
+  const styleOptions = { ...ROOT_OPTIONS };
+  for (const key of Object.keys(styleOptions)) {
+    if (/spacing/i.test(key)) styleOptions[key] = String(Math.round(Number(styleOptions[key]) * spacing));
+  }
+  if (arch.meta?.edgeStyle === 'direct') styleOptions['elk.edgeRouting'] = 'POLYLINE';
   // Aspect tuning: run plain layered layouts (edges stay shortest) with
   // progressively narrower group grids; keep the result whose width:height
   // ratio lands closest to the print target. JSON-clone the graph per attempt
@@ -141,7 +150,7 @@ export async function elkLayout(arch) {
     const { children, dummyEdges } = buildGraph(groupAspect);
     const g = JSON.parse(JSON.stringify({
       id: 'root',
-      layoutOptions: ROOT_OPTIONS,
+      layoutOptions: styleOptions,
       children,
       edges: [...edges, ...dummyEdges],
     }));

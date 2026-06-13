@@ -5,6 +5,9 @@ All notable changes are documented here. Format loosely follows [Keep a Changelo
 ## [Unreleased]
 
 ### Added
+- **Layout knobs** (adopted from the DHTMLX layout-API survey): `meta.spacing` — a multiplier over every ELK node/edge gap (their `graphPadding` idea, but proportional); `meta.edgeStyle: "direct"` — diagonal polyline connectors (their "direct mode") as an alternative to the default orthogonal routing. In the `.arch` DSL: `set spacing 1.3`, `set edgeStyle direct`, `set aspect 1.4`; the editor's Save .arch persists them.
+
+### Added
 - **Draggable arrows.** In edit mode every connection gets a wide invisible hit path; grab any interior segment and slide it perpendicular to its direction (a straight arrow grows a bend pair first). Endpoints re-anchor along their box border so stubs stay orthogonal and attached. ELK's collinear duplicate bend points are normalized before segment ops.
 - **Edge route pins in `.arch`.** Connections accept a full polyline pin — `a ==> b : label [perm: x] @ x1,y1 x2,y2 ...` — and "Save .arch" writes every edge's current geometry, so a re-render reproduces dragged arrow shapes exactly (byte-deterministic). Delete the pin to hand the edge back to the router.
 - **Collision-aware live re-routing.** The editor's post-drag router now runs the same shortest-collision-free candidate ladder as the CLI (arrows are repelled by all component boxes with a 6px margin) instead of naive center mid-routing; pinned-route labels still get a sampled clear spot on re-render.

@@ -80,6 +80,14 @@ export function parse(text, { output } = {}) {
       continue;
     }
 
+    // set aspect|spacing|edgeStyle <value> — layout knobs
+    m = line.match(/^set\s+(aspect|spacing|edgeStyle)\s+(\S+)$/);
+    if (m) {
+      arch.meta[m[1]] = m[1] === 'edgeStyle' ? m[2] : Number(m[2]);
+      if (m[1] !== 'edgeStyle' && !(arch.meta[m[1]] > 0)) { fail(`${m[1]} must be a positive number`); }
+      continue;
+    }
+
     // group / secgroup
     m = line.match(/^(group|secgroup)\s+"([^"]+)"\s*\{$/);
     if (m) {
@@ -175,6 +183,9 @@ export function serialize(arch) {
   out.push(arch.meta.subtitle
     ? `arch "${arch.meta.title}" "${arch.meta.subtitle}"`
     : `arch "${arch.meta.title}"`);
+  for (const k of ['aspect', 'spacing', 'edgeStyle']) {
+    if (arch.meta[k] !== undefined) out.push(`set ${k} ${arch.meta[k]}`);
+  }
   out.push('');
   const grouped = new Set();
   for (const b of arch.boundaries || []) {

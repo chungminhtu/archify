@@ -59,6 +59,16 @@
         "aspect": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "spacing": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "edgeStyle": {
+          "enum": [
+            "orthogonal",
+            "direct"
+          ]
         }
       }
     },
