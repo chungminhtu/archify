@@ -1,0 +1,3055 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="generator" content="archify 2.6.0">
+  <title>Diagram Studio Diagram</title>
+  <script>
+    // Resolve the theme before first paint so light-preference users don't
+    // see a dark flash. The toolbar script below re-applies with UI state.
+    (function () {
+      try {
+        var theme = null;
+        try {
+          var param = new URLSearchParams(window.location.search).get('theme');
+          if (param === 'light' || param === 'dark') theme = param;
+        } catch (_) {}
+        if (!theme) {
+          try { theme = localStorage.getItem('archify-theme'); } catch (_) {}
+        }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (_) {}
+    })();
+  </script>
+  <!-- Async font load: a blackholed network must not block first paint.
+       The body font stack falls back to system monospace until it lands. -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  </noscript>
+  <style>
+    /* ==========================================================
+       THEME VARIABLES — switch by toggling [data-theme] on <html>
+       ========================================================== */
+    :root,
+    [data-theme="dark"] {
+      --bg: #020617;
+      --grid: #1e293b;
+      --text: #ffffff;
+      --text-muted: #94a3b8;
+      --text-dim: #475569;
+      /* UI chrome (menu hints, footer) needs more contrast than SVG .t-dim accents */
+      --text-faint: #7d8da1;
+
+      --panel: rgba(15, 23, 42, 0.5);
+      --panel-border: #1e293b;
+      --lane-fill: rgba(15, 23, 42, 0.22);
+      --lane-stroke: #334155;
+
+      --arrow: #64748b;
+      --arrow-emphasis: #34d399;
+
+      /* Opaque mask color used behind semi-transparent component fills
+         so the arrows drawn underneath are properly hidden. */
+      --mask: #0f172a;
+
+      --frontend-fill:    rgba(8, 51, 68, 0.4);
+      --frontend-stroke:  #22d3ee;
+      --backend-fill:     rgba(6, 78, 59, 0.4);
+      --backend-stroke:   #34d399;
+      --database-fill:    rgba(76, 29, 149, 0.4);
+      --database-stroke:  #a78bfa;
+      --cloud-fill:       rgba(120, 53, 15, 0.3);
+      --cloud-stroke:     #fbbf24;
+      --security-fill:    rgba(136, 19, 55, 0.4);
+      --security-stroke:  #fb7185;
+      --messagebus-fill:  rgba(251, 146, 60, 0.3);
+      --messagebus-stroke:#fb923c;
+      --external-fill:    rgba(30, 41, 59, 0.5);
+      --external-stroke:  #94a3b8;
+
+      --toolbar-bg:       rgba(15, 23, 42, 0.8);
+      --toolbar-border:   #334155;
+      --toolbar-text:     #e2e8f0;
+      --toolbar-hover:    rgba(15, 23, 42, 0.95);
+      --toolbar-menu-bg:  #0f172a;
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --grid: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --text-dim: #94a3b8;
+      --text-faint: #64748b;
+
+      --panel: #ffffff;
+      --panel-border: #e2e8f0;
+      --lane-fill: rgba(248, 250, 252, 0.65);
+      --lane-stroke: #cbd5e1;
+
+      --arrow: #94a3b8;
+      --arrow-emphasis: #059669;
+
+      --mask: #ffffff;
+
+      --frontend-fill:    rgba(34, 211, 238, 0.15);
+      --frontend-stroke:  #0891b2;
+      --backend-fill:     rgba(52, 211, 153, 0.18);
+      --backend-stroke:   #059669;
+      --database-fill:    rgba(167, 139, 250, 0.2);
+      --database-stroke:  #7c3aed;
+      --cloud-fill:       rgba(251, 191, 36, 0.18);
+      --cloud-stroke:     #d97706;
+      --security-fill:    rgba(251, 113, 133, 0.15);
+      --security-stroke:  #e11d48;
+      --messagebus-fill:  rgba(251, 146, 60, 0.15);
+      --messagebus-stroke:#ea580c;
+      --external-fill:    rgba(148, 163, 184, 0.18);
+      --external-stroke:  #64748b;
+
+      --toolbar-bg:       rgba(255, 255, 255, 0.92);
+      --toolbar-border:   #cbd5e1;
+      --toolbar-text:     #334155;
+      --toolbar-hover:    #ffffff;
+      --toolbar-menu-bg:  #ffffff;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'Noto Sans Mono CJK SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', monospace;
+      background: var(--bg);
+      min-height: 100vh;
+      padding: 2rem;
+      color: var(--text);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    .header { margin-bottom: 2rem; }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .pulse-dot {
+      width: 12px;
+      height: 12px;
+      background: var(--frontend-stroke);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      margin-left: 1.75rem;
+    }
+
+    .diagram-container {
+      background: var(--panel);
+      border-radius: 1rem;
+      border: 1px solid var(--panel-border);
+      padding: 1.5rem;
+      overflow-x: auto;
+    }
+
+    svg {
+      width: 100%;
+      min-width: min(900px, 100%);
+      display: block;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+
+    .card {
+      background: var(--panel);
+      border-radius: 0.75rem;
+      border: 1px solid var(--panel-border);
+      padding: 1.25rem;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .card-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .card-dot.cyan     { background: var(--frontend-stroke); }
+    .card-dot.emerald  { background: var(--backend-stroke); }
+    .card-dot.violet   { background: var(--database-stroke); }
+    .card-dot.amber    { background: var(--cloud-stroke); }
+    .card-dot.rose     { background: var(--security-stroke); }
+    .card-dot.orange   { background: var(--messagebus-stroke); }
+    .card-dot.slate    { background: var(--external-stroke); }
+
+    .card h3 { font-size: 0.875rem; font-weight: 600; color: var(--text); }
+
+    .card ul {
+      list-style: none;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    .card li { margin-bottom: 0.375rem; }
+
+    .footer {
+      text-align: center;
+      margin-top: 1.5rem;
+      color: var(--text-faint);
+      font-size: 0.75rem;
+    }
+
+    /* ==========================================================
+       Print stylesheet — hide interactive controls, force light,
+       drop the grid so the diagram doesn't waste ink, use landscape
+       so wide diagrams fit, pack summary cards into 2 columns to
+       avoid an orphan card on a trailing page.
+       ========================================================== */
+    @page { size: landscape; margin: 1.5cm; }
+
+    @media print {
+      /* Force the FULL light palette — including component fills/strokes and
+         lane/arrow colors — so printing from dark theme doesn't put neon
+         strokes and translucent dark fills on white paper. */
+      :root, [data-theme="dark"], [data-theme="light"] {
+        --bg: #ffffff;
+        --grid: transparent;
+        --panel: #ffffff;
+        --panel-border: #e2e8f0;
+        --text: #0f172a;
+        --text-muted: #475569;
+        --text-dim: #94a3b8;
+        --text-faint: #64748b;
+        --mask: #ffffff;
+        --lane-fill: rgba(248, 250, 252, 0.65);
+        --lane-stroke: #cbd5e1;
+        --arrow: #94a3b8;
+        --arrow-emphasis: #059669;
+        --frontend-fill:    rgba(34, 211, 238, 0.15);
+        --frontend-stroke:  #0891b2;
+        --backend-fill:     rgba(52, 211, 153, 0.18);
+        --backend-stroke:   #059669;
+        --database-fill:    rgba(167, 139, 250, 0.2);
+        --database-stroke:  #7c3aed;
+        --cloud-fill:       rgba(251, 191, 36, 0.18);
+        --cloud-stroke:     #d97706;
+        --security-fill:    rgba(251, 113, 133, 0.15);
+        --security-stroke:  #e11d48;
+        --messagebus-fill:  rgba(251, 146, 60, 0.15);
+        --messagebus-stroke:#ea580c;
+        --external-fill:    rgba(148, 163, 184, 0.18);
+        --external-stroke:  #64748b;
+      }
+      body { background: #ffffff !important; padding: 0; }
+      .container { max-width: none; }
+      .toolbar, .archify-toast, .no-print { display: none !important; }
+      .diagram-container, .card { box-shadow: none; border-color: #e2e8f0; }
+      .cards { grid-template-columns: 1fr 1fr; }
+      /* Ensure elements break sensibly across pages */
+      .card { break-inside: avoid; page-break-inside: avoid; }
+      .diagram-container { break-inside: avoid; page-break-inside: avoid; }
+      h1, .subtitle { color: #0f172a; }
+    }
+
+    /* ==========================================================
+       TOOLBAR (theme toggle + export menu)
+       ========================================================== */
+    .toolbar {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      display: flex;
+      gap: 0.5rem;
+      z-index: 100;
+    }
+    .toolbar button {
+      background: var(--toolbar-bg);
+      color: var(--toolbar-text);
+      border: 1px solid var(--toolbar-border);
+      padding: 0.5rem 0.875rem;
+      border-radius: 0.5rem;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background 0.15s, border-color 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+    }
+    .toolbar button:hover {
+      background: var(--toolbar-hover);
+      border-color: var(--arrow);
+    }
+    .toolbar button:focus-visible {
+      outline: 2px solid var(--frontend-stroke);
+      outline-offset: 2px;
+    }
+    .toolbar .export-wrap { position: relative; }
+    .toolbar .export-menu {
+      position: absolute;
+      top: calc(100% + 0.375rem);
+      right: 0;
+      background: var(--toolbar-menu-bg);
+      border: 1px solid var(--toolbar-border);
+      border-radius: 0.5rem;
+      padding: 0.375rem;
+      min-width: 160px;
+      display: none;
+      flex-direction: column;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+    }
+    .toolbar .export-menu.open { display: flex; }
+    .toolbar .export-menu button {
+      background: transparent;
+      border: 0;
+      justify-content: space-between;
+      width: 100%;
+      text-align: left;
+      padding: 0.5rem 0.75rem;
+    }
+    .toolbar .export-menu button:hover {
+      background: var(--toolbar-hover);
+    }
+    .toolbar .export-menu .hint {
+      color: var(--text-faint);
+      font-size: 0.625rem;
+    }
+    .toolbar .export-menu hr {
+      border: 0;
+      border-top: 1px solid var(--toolbar-border);
+      margin: 0.25rem 0.375rem;
+      opacity: 0.5;
+    }
+
+    /* Toast — brief feedback for actions like "copied" */
+    .archify-toast {
+      position: fixed;
+      top: 1rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: var(--toolbar-menu-bg);
+      color: var(--text);
+      border: 1px solid var(--toolbar-border);
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      font-family: inherit;
+      font-size: 0.75rem;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 200;
+      pointer-events: none;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+    }
+    .archify-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 1rem; }
+      .toolbar {
+        position: static;
+        justify-content: flex-end;
+        margin-bottom: 1rem;
+      }
+      .header { margin-bottom: 1.25rem; }
+      .header-row {
+        gap: 0.75rem;
+        align-items: flex-start;
+      }
+      h1 {
+        font-size: 1.25rem;
+        line-height: 1.25;
+      }
+      .subtitle {
+        margin-left: 0;
+        font-size: 0.8125rem;
+        line-height: 1.55;
+      }
+      .diagram-container {
+        padding: 0.75rem;
+        border-radius: 0.75rem;
+      }
+      .cards {
+        grid-template-columns: 1fr;
+        margin-top: 1rem;
+      }
+    }
+
+    /* ==========================================================
+       SVG SEMANTIC CLASSES — use these instead of inline fill/stroke
+       ========================================================== */
+    .c-grid       { stroke: var(--grid); fill: none; }
+    .c-mask       { fill: var(--mask); stroke: none; }
+
+    .c-frontend   { fill: var(--frontend-fill);   stroke: var(--frontend-stroke); }
+    .c-backend    { fill: var(--backend-fill);    stroke: var(--backend-stroke); }
+    .c-database   { fill: var(--database-fill);   stroke: var(--database-stroke); }
+    .c-cloud      { fill: var(--cloud-fill);      stroke: var(--cloud-stroke); }
+    .c-security   { fill: var(--security-fill);   stroke: var(--security-stroke); }
+    .c-messagebus { fill: var(--messagebus-fill); stroke: var(--messagebus-stroke); }
+    .c-external   { fill: var(--external-fill);   stroke: var(--external-stroke); }
+
+    /* Text helpers */
+    .t-primary { fill: var(--text); }
+    .t-muted   { fill: var(--text-muted); }
+    .t-dim     { fill: var(--text-dim); }
+    .t-frontend   { fill: var(--frontend-stroke); }
+    .t-backend    { fill: var(--backend-stroke); }
+    .t-database   { fill: var(--database-stroke); }
+    .t-cloud      { fill: var(--cloud-stroke); }
+    .t-security   { fill: var(--security-stroke); }
+    .t-messagebus { fill: var(--messagebus-stroke); }
+    .t-external   { fill: var(--external-stroke); }
+
+    /* Arrows */
+    .a-default   { stroke: var(--arrow); fill: none; }
+    .a-emphasis  { stroke: var(--arrow-emphasis); fill: none; }
+    .a-security  { stroke: var(--security-stroke); fill: none; stroke-dasharray: 5,5; }
+    .a-dashed    { stroke: var(--database-stroke); fill: none; stroke-dasharray: 4,4; }
+
+    /* Arrowhead markers reference these */
+    .m-default   { fill: var(--arrow); }
+    .m-emphasis  { fill: var(--arrow-emphasis); }
+    .m-security  { fill: var(--security-stroke); }
+    .m-dashed    { fill: var(--database-stroke); }
+
+    /* Dashed boundary variants */
+    .c-security-group { fill: transparent; stroke: var(--security-stroke); stroke-dasharray: 4,4; }
+    .c-region         { fill: rgba(251, 191, 36, 0.05); stroke: var(--cloud-stroke); stroke-dasharray: 8,4; }
+    .c-lane           { fill: var(--lane-fill); stroke: var(--lane-stroke); stroke-dasharray: 6,6; }
+  </style>
+</head>
+<body>
+  <!-- Toolbar: theme toggle + export menu (present on every generated diagram)
+       Keyboard: T toggles theme, E opens export menu (when no input focused) -->
+  <div class="toolbar" role="toolbar" aria-label="Diagram actions">
+    <button id="btn-theme" type="button"
+            title="Toggle theme (T)"
+            aria-label="Toggle color theme"
+            aria-pressed="false">
+      <span id="theme-icon" aria-hidden="true">&#9790;</span>
+      <span id="theme-label">Dark</span>
+    </button>
+    <div class="export-wrap">
+      <button id="btn-export" type="button"
+              title="Export diagram (E)"
+              aria-label="Export diagram"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="export-menu">
+        Export <span aria-hidden="true">&#9662;</span>
+      </button>
+      <div class="export-menu" id="export-menu" role="menu" aria-label="Export">
+        <button data-action="copy"  type="button" role="menuitem" tabindex="-1">Copy to clipboard <span class="hint">PNG</span></button>
+        <hr role="separator">
+        <button data-format="png"   type="button" role="menuitem" tabindex="-1">Download PNG</button>
+        <button data-format="jpeg"  type="button" role="menuitem" tabindex="-1">Download JPEG</button>
+        <button data-format="webp"  type="button" role="menuitem" tabindex="-1">Download WebP</button>
+        <hr role="separator">
+        <button data-format="svg"   type="button" role="menuitem" tabindex="-1">Download SVG <span class="hint">vector</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-row">
+        <div class="pulse-dot"></div>
+        <h1>Diagram Studio</h1>
+      </div>
+      <p class="subtitle">paste .arch or .seq — edits render live</p>
+    </div>
+
+    <!-- Main Diagram -->
+    <div class="diagram-container">
+      <svg viewBox="0 0 10 10" aria-hidden="true"></svg>
+    </div>
+
+    <div class="cards"></div>
+
+    <!-- Footer -->
+    <p class="footer">
+      Diagram Studio &bull; Built with Archify<span class="no-print"> &bull; <kbd>T</kbd> theme &bull; <kbd>E</kbd> export</span>
+    </p>
+  </div>
+
+  <script>
+    /* ============================================================
+       Theme toggle — persists to localStorage, respects system pref
+       ============================================================ */
+    var Archify = {};
+
+    Archify.theme = (function () {
+      var STORAGE_KEY = 'archify-theme';
+      var html = document.documentElement;
+      var btn = document.getElementById('btn-theme');
+      var icon = document.getElementById('theme-icon');
+      var label = document.getElementById('theme-label');
+
+      // localStorage can throw (blocked cookies, sandboxed iframes); the whole
+      // script element dies on an uncaught error, so guard every access.
+      function readStored() {
+        try { return localStorage.getItem(STORAGE_KEY); } catch (_) { return null; }
+      }
+      function writeStored(value) {
+        try { localStorage.setItem(STORAGE_KEY, value); } catch (_) {}
+      }
+      function urlOverride() {
+        // URL param wins (useful for deterministic screenshots / share links)
+        try {
+          var param = new URLSearchParams(window.location.search).get('theme');
+          if (param === 'light' || param === 'dark') return param;
+        } catch (_) {}
+        return null;
+      }
+
+      function resolveInitial() {
+        var fromUrl = urlOverride();
+        if (fromUrl) return fromUrl;
+        var saved = readStored();
+        if (saved === 'light' || saved === 'dark') return saved;
+        return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+
+      function apply(theme) {
+        html.setAttribute('data-theme', theme);
+        icon.textContent = theme === 'dark' ? '\u263E' : '\u263C';
+        label.textContent = theme === 'dark' ? 'Dark' : 'Light';
+        btn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+      }
+
+      function toggle() {
+        var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        apply(next);
+        writeStored(next);
+      }
+
+      apply(resolveInitial());
+      btn.addEventListener('click', toggle);
+
+      // Follow live OS theme changes while the user has no explicit preference.
+      try {
+        var media = window.matchMedia('(prefers-color-scheme: light)');
+        var onChange = function (e) {
+          var saved = readStored();
+          if (urlOverride() || saved === 'light' || saved === 'dark') return;
+          apply(e.matches ? 'light' : 'dark');
+        };
+        if (media.addEventListener) media.addEventListener('change', onChange);
+        else if (media.addListener) media.addListener(onChange);
+      } catch (_) {}
+
+      return { toggle: toggle };
+    })();
+
+    /* ============================================================
+       Export — PNG / JPEG / WebP / SVG (download) and Copy PNG (clipboard)
+
+       Raster exports are always rendered at 4x source resolution for
+       maximum sharpness. The trick: we set the serialized SVG's
+       `width`/`height` to viewBox * 4 so the browser rasterizes the
+       vectors at that resolution natively. drawImage then draws at
+       the image's natural size (no upscaling = no blur).
+
+       JPEG/WebP paint the current theme's background explicitly since
+       those formats have no alpha channel.
+       ============================================================ */
+    (function () {
+      var RASTER_SCALE = 4;
+
+      function diagramFilename() {
+        var title = (document.title || 'diagram')
+          .replace(/\s+Architecture(\s+Diagram)?$/i, '')
+          .replace(/\s+Diagram$/i, '')
+          .trim();
+        return title.replace(/[^a-z0-9_\-]+/gi, '-')
+                    .toLowerCase()
+                    .replace(/^-+|-+$/g, '') || 'diagram';
+      }
+
+      function currentBg() {
+        return getComputedStyle(document.body).backgroundColor || '#ffffff';
+      }
+
+      /**
+       * Serialize the main SVG into a standalone document.
+       *
+       * Two modes:
+       * - Default (opts.autoTheme=false) — locks the serialized SVG to the
+       *   viewer's current theme. Used by the raster pipeline
+       *   (PNG/JPEG/WebP/clipboard) because canvas rasterization needs
+       *   deterministic colors; a raster cannot react to
+       *   prefers-color-scheme after encoding.
+       * - autoTheme=true — emits BOTH dark and light variable sets plus a
+       *   `@media (prefers-color-scheme)` rule so the resulting SVG
+       *   self-themes when embedded in GitHub READMEs or other hosts that
+       *   expose a color scheme. Used for "Download SVG".
+       */
+      function serializeSvg(scale, opts) {
+        // scale: integer multiplier for intrinsic SVG pixel dimensions used by
+        // the raster path. Defaults to 1 (natural size) for SVG download.
+        scale = scale || 1;
+        opts = opts || {};
+        var autoTheme = opts.autoTheme === true;
+
+        var svg = document.querySelector('.diagram-container svg');
+        var clone = svg.cloneNode(true);
+
+        var vb = svg.viewBox.baseVal;
+        // Scale width/height so the browser rasterizes the vectors at target
+        // resolution directly. viewBox stays unchanged so coordinates don't
+        // shift. This is the key to sharp rasters — do NOT scale later via
+        // canvas upscaling.
+        clone.setAttribute('width', vb.width * scale);
+        clone.setAttribute('height', vb.height * scale);
+        clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+
+        // Only the SVG-relevant rules: semantic classes, markers, and the
+        // theme variable blocks. Toolbar/cards/print CSS can never apply
+        // inside a standalone SVG and would only bloat the export.
+        var hostStyle = (function () {
+          var out = [];
+          Array.prototype.forEach.call(document.styleSheets, function (sheet) {
+            var rules;
+            try { rules = sheet.cssRules; } catch (_) { return; } // cross-origin
+            if (!rules) return;
+            Array.prototype.forEach.call(rules, function (rule) {
+              if (rule.type !== 1) return; // plain style rules only
+              var sel = rule.selectorText || '';
+              if (/(^|,)\s*(svg|:root|\[data-theme|\.c-|\.t-|\.a-|\.m-)/.test(sel)) {
+                out.push(rule.cssText);
+              }
+            });
+          });
+          return out.join('\n');
+        })();
+
+        // Derive the variable list from the stylesheet so newly added theme
+        // variables can never be missed by the export pipeline again
+        // (--lane-fill/--lane-stroke once were).
+        var varNames = (function () {
+          var seen = {};
+          var names = [];
+          (hostStyle.match(/--[a-zA-Z0-9-]+(?=\s*:)/g) || []).forEach(function (n) {
+            if (!seen[n]) { seen[n] = true; names.push(n); }
+          });
+          return names;
+        })();
+
+        // Resolve the full variable set for a given data-theme via an
+        // off-DOM probe, independent of what the viewer is currently set to.
+        function resolveVars(themeAttr) {
+          var probe = document.createElement('div');
+          probe.setAttribute('data-theme', themeAttr);
+          probe.style.cssText = 'position:absolute;width:0;height:0;visibility:hidden;';
+          document.body.appendChild(probe);
+          try {
+            var c = getComputedStyle(probe);
+            return varNames.map(function (n) {
+              return n + ': ' + c.getPropertyValue(n).trim() + ';';
+            }).join(' ');
+          } finally {
+            document.body.removeChild(probe);
+          }
+        }
+
+        // Prepend a local()-only @font-face block for each weight so that the
+        // sandboxed image-rendering context used during PNG/JPEG/WebP export
+        // can find JetBrains Mono if the user has it installed locally, and
+        // falls through cleanly to the monospace stack otherwise. The usual
+        // Google-Fonts <link> in the host document is unreachable from the
+        // serialized SVG, so url()-sourced faces would just hang.
+        var fontFallback = [400, 500, 600, 700].map(function (w) {
+          return "@font-face { font-family: 'JetBrains Mono'; font-weight: " + w +
+                 "; src: local('JetBrains Mono'), local('JetBrainsMono-Regular'); }";
+        }).join('\n');
+
+        var style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+        var bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        bgRect.setAttribute('width', '100%');
+        bgRect.setAttribute('height', '100%');
+
+        if (autoTheme) {
+          // Dual-theme SVG. Dark is the default (so hosts without
+          // prefers-color-scheme still render), light swaps in via media
+          // query, and svg[data-theme="..."] still lets downstream
+          // consumers force a specific theme.
+          var darkVars = resolveVars('dark');
+          var lightVars = resolveVars('light');
+
+          style.textContent =
+            fontFallback + "\n" +
+            "svg { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'Noto Sans Mono CJK SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', monospace; }\n" +
+            hostStyle + "\n" +
+            ":root, svg { " + darkVars + " }\n" +
+            "@media (prefers-color-scheme: light) { :root, svg { " + lightVars + " } }\n" +
+            "svg[data-theme=\"light\"] { " + lightVars + " }\n" +
+            "svg[data-theme=\"dark\"] { " + darkVars + " }\n" +
+            "rect.c-bg-rect { fill: var(--bg); }\n";
+
+          // Don't lock the serialized SVG to the viewer's current theme.
+          clone.removeAttribute('data-theme');
+          // Background follows the CSS variable, not a fixed color, so it
+          // swaps with the media query.
+          bgRect.setAttribute('class', 'c-bg-rect');
+        } else {
+          // Raster path: lock to the viewer's current theme.
+          var theme = document.documentElement.getAttribute('data-theme') || 'dark';
+          var themeHost = document.querySelector('[data-theme="' + theme + '"]') || document.documentElement;
+          var computed = getComputedStyle(themeHost);
+          var vars = varNames.map(function (n) {
+            return n + ': ' + computed.getPropertyValue(n).trim() + ';';
+          }).join(' ');
+
+          // IMPORTANT: inject the resolved variables AFTER hostStyle,
+          // otherwise hostStyle's ":root, [data-theme=\"dark\"] { ... }" rule
+          // overrides our chosen theme via later-in-cascade equal-specificity.
+          // Keep this order.
+          style.textContent =
+            fontFallback + "\n" +
+            "svg { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'Noto Sans Mono CJK SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', monospace; }\n" +
+            hostStyle + "\n" +
+            ":root, svg { " + vars + " }\n";
+
+          bgRect.setAttribute('fill', computed.getPropertyValue('--bg').trim() || '#ffffff');
+        }
+
+        clone.insertBefore(style, clone.firstChild);
+        clone.insertBefore(bgRect, style.nextSibling);
+
+        return {
+          svgString: new XMLSerializer().serializeToString(clone),
+          width: vb.width * scale,
+          height: vb.height * scale
+        };
+      }
+
+      function download(blob, filename) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+
+      // Conservative upper bound on total canvas pixels. Older Safari on iOS
+      // silently produces a blank canvas above ~16 Mpx; Chrome / Firefox /
+      // desktop Safari are far higher but start failing on memory-constrained
+      // devices. We pick the largest integer scale in {4,3,2,1} whose target
+      // pixel count fits under this cap.
+      var MAX_CANVAS_PIXELS = 16 * 1024 * 1024;
+
+      function pickSafeScale(vbW, vbH) {
+        for (var s = RASTER_SCALE; s >= 1; s--) {
+          if (vbW * s * vbH * s <= MAX_CANVAS_PIXELS) return s;
+        }
+        return 1;
+      }
+
+      function rasterize(format) {
+        // Serialize at a safe scale (RASTER_SCALE=4 by default, reduced if the
+        // resulting canvas would exceed MAX_CANVAS_PIXELS). The SVG itself is
+        // rasterized at target resolution natively; drawImage draws at natural
+        // size — no upsampling blur.
+        var svg = document.querySelector('.diagram-container svg');
+        var vb = svg.viewBox.baseVal;
+        var scale = pickSafeScale(vb.width, vb.height);
+        var data = serializeSvg(scale);
+        var svgBlob = new Blob([data.svgString], { type: 'image/svg+xml;charset=utf-8' });
+        var svgUrl = URL.createObjectURL(svgBlob);
+
+        return new Promise(function (resolve, reject) {
+          var img = new Image();
+          img.onload = function () {
+            var canvas = document.createElement('canvas');
+            canvas.width = data.width;
+            canvas.height = data.height;
+            var ctx = canvas.getContext('2d');
+            if (format === 'jpeg') {
+              ctx.fillStyle = currentBg();
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            // Draw at natural size — SVG was already rasterized at target res.
+            ctx.drawImage(img, 0, 0);
+            URL.revokeObjectURL(svgUrl);
+            var mime = format === 'jpeg' ? 'image/jpeg' :
+                       format === 'webp' ? 'image/webp' : 'image/png';
+            var quality = format === 'png' ? undefined : 0.95;
+            canvas.toBlob(function (blob) {
+              if (!blob) reject(new Error('toBlob returned null for ' + format));
+              else resolve(blob);
+            }, mime, quality);
+          };
+          img.onerror = function (e) {
+            URL.revokeObjectURL(svgUrl);
+            reject(e);
+          };
+          img.src = svgUrl;
+        });
+      }
+
+      var menu = document.getElementById('export-menu');
+      var btn = document.getElementById('btn-export');
+      var items = function () {
+        return Array.prototype.slice.call(menu.querySelectorAll('button[role="menuitem"]'));
+      };
+
+      // ---- Clipboard support ----------------------------------------------
+      function canCopyImage() {
+        return typeof ClipboardItem !== 'undefined' &&
+               navigator.clipboard &&
+               typeof navigator.clipboard.write === 'function';
+      }
+
+      // ---- Raster format detection ----------------------------------------
+      // canvas.toBlob('image/webp') silently returns a PNG on browsers without
+      // WebP encoding (older Safari), so detect explicitly.
+      function supports(format) {
+        if (format === 'svg' || format === 'png') return true;
+        var mime = format === 'jpeg' ? 'image/jpeg' : 'image/webp';
+        try {
+          var c = document.createElement('canvas');
+          c.width = c.height = 2;
+          return c.toDataURL(mime).indexOf('data:' + mime) === 0;
+        } catch (_) { return false; }
+      }
+
+      // Gray out unsupported items.
+      items().forEach(function (it) {
+        if (it.dataset.format && !supports(it.dataset.format)) {
+          it.disabled = true;
+          it.title = 'Not supported by this browser';
+          it.style.opacity = '0.5';
+        }
+        if (it.dataset.action === 'copy' && !canCopyImage()) {
+          it.disabled = true;
+          it.title = 'Clipboard image write not supported by this browser';
+          it.style.opacity = '0.5';
+        }
+      });
+
+      // ---- Toast ----------------------------------------------------------
+      // A live region only announces CHANGES to an existing node, so the toast
+      // element is created once up front and updated in place.
+      var toastEl = document.createElement('div');
+      toastEl.className = 'archify-toast';
+      toastEl.setAttribute('role', 'status');
+      document.body.appendChild(toastEl);
+      var toastTimer = null;
+
+      function toast(msg) {
+        toastEl.textContent = '';
+        requestAnimationFrame(function () {
+          toastEl.textContent = msg;
+          toastEl.classList.add('show');
+        });
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1500);
+      }
+
+      function open(focusLast) {
+        menu.classList.add('open');
+        btn.setAttribute('aria-expanded', 'true');
+        var available = items().filter(function (i) { return !i.disabled; });
+        var target = focusLast ? available[available.length - 1] : available[0];
+        if (target) target.focus();
+      }
+      function close(focusTrigger) {
+        menu.classList.remove('open');
+        btn.setAttribute('aria-expanded', 'false');
+        if (focusTrigger) btn.focus();
+      }
+      function isOpen() { return menu.classList.contains('open'); }
+
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (isOpen()) close(false);
+        else open();
+      });
+      // APG menu-button pattern: ArrowDown/ArrowUp on the trigger opens the menu.
+      btn.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (!isOpen()) open(e.key === 'ArrowUp');
+        }
+      });
+      document.addEventListener('click', function (e) {
+        if (!menu.contains(e.target) && e.target !== btn) close(false);
+      });
+
+      // Keyboard navigation inside the menu.
+      //   Menu items: Up/Down, Home/End.
+      //   Esc closes + returns focus to trigger; Tab closes.
+      menu.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
+        if (e.key === 'Tab')    { close(false); return; }
+
+        var available = items().filter(function (i) { return !i.disabled; });
+        var current = available.indexOf(document.activeElement);
+        switch (e.key) {
+          case 'ArrowDown':
+            e.preventDefault();
+            if (available.length) available[(current + 1 + available.length) % available.length].focus();
+            break;
+          case 'ArrowUp':
+            e.preventDefault();
+            if (available.length) available[(current - 1 + available.length) % available.length].focus();
+            break;
+          case 'Home':
+            e.preventDefault();
+            if (available[0]) available[0].focus();
+            break;
+          case 'End':
+            e.preventDefault();
+            if (available.length) available[available.length - 1].focus();
+            break;
+        }
+      });
+
+      function runExport(format) {
+        var base = diagramFilename();
+        close(true);
+        return (format === 'svg'
+          ? Promise.resolve(serializeSvg(1, { autoTheme: true })).then(function (d) {
+              download(new Blob([d.svgString], { type: 'image/svg+xml;charset=utf-8' }), base + '.svg');
+            })
+          : rasterize(format).then(function (blob) {
+              download(blob, base + '.' + format);
+            })
+        ).catch(function (err) {
+          console.error(err);
+          alert('Export failed: ' + (err && err.message ? err.message : format));
+        });
+      }
+
+      function runCopy() {
+        close(true);
+        if (!canCopyImage()) {
+          alert('Clipboard image write not supported in this browser.');
+          return;
+        }
+        // WebKit requires ClipboardItem to be constructed synchronously inside
+        // the user gesture — pass the pending Promise<Blob> as the item value.
+        // Browsers that reject promise values throw synchronously; fall back
+        // to awaiting the blob first (works in Chromium/Firefox).
+        var blobPromise = rasterize('png');
+        var writePromise;
+        try {
+          writePromise = navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
+        } catch (_) {
+          writePromise = blobPromise.then(function (blob) {
+            return navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          });
+        }
+        return writePromise.then(function () {
+          toast('Copied PNG to clipboard');
+        }).catch(function (err) {
+          console.error(err);
+          alert('Copy failed: ' + (err && err.message ? err.message : 'unknown'));
+        });
+      }
+
+      menu.addEventListener('click', function (e) {
+        var copyBtn = e.target.closest('button[data-action="copy"]');
+        if (copyBtn && !copyBtn.disabled) { runCopy(); return; }
+
+        var formatBtn = e.target.closest('button[data-format]');
+        if (formatBtn && !formatBtn.disabled) { runExport(formatBtn.dataset.format); }
+      });
+
+      Archify.exportMenu = { open: open, close: close, isOpen: isOpen, run: runExport };
+
+      // Auto-open on page load for demo/screenshot purposes: ?openExport=1
+      // Wait for fonts (so the menu doesn't flash before typography lands)
+      // and paint before opening. Fallback timeout for browsers without the
+      // Font Loading API.
+      try {
+        if (new URLSearchParams(window.location.search).get('openExport') === '1') {
+          var openWhenReady = function () {
+            requestAnimationFrame(function () { requestAnimationFrame(open); });
+          };
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(openWhenReady);
+          } else {
+            setTimeout(openWhenReady, 200);
+          }
+        }
+      } catch (_) {}
+    })();
+
+    /* ============================================================
+       Global keyboard shortcuts
+         T -> toggle theme
+         E -> open export menu
+       Ignored when focus is inside an input/textarea/contenteditable.
+       ============================================================ */
+    document.addEventListener('keydown', function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === 't' || e.key === 'T') {
+        e.preventDefault();
+        Archify.theme.toggle();
+      } else if (e.key === 'e' || e.key === 'E') {
+        e.preventDefault();
+        if (!Archify.exportMenu.isOpen()) Archify.exportMenu.open();
+      }
+    });
+  </script>
+
+      <script>window.ARCH = (function () {
+const ESCAPE_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ESCAPE_MAP[c]);
+}
+
+function renderDefinitions() {
+  return `        <\!-- Definitions -->
+        <defs>
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-default" />
+          </marker>
+          <marker id="arrowhead-emphasis" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-emphasis" />
+          </marker>
+          <marker id="arrowhead-security" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-security" />
+          </marker>
+          <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" class="m-dashed" />
+          </marker>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" class="c-grid" stroke-width="0.5"/>
+          </pattern>
+        </defs>`;
+}
+
+function renderCards(cards) {
+  const list = Array.isArray(cards) ? cards : [];
+  return `    <\!-- Info Cards -->
+    <div class="cards">
+${list.map((card) => `      <div class="card">
+        <div class="card-header">
+          <div class="card-dot ${esc(card.dot)}"></div>
+          <h3>${esc(card.title)}</h3>
+        </div>
+        <ul>
+${card.items.map((item) => `          <li>&bull; ${esc(item)}</li>`).join('\n')}
+        </ul>
+      </div>`).join('\n\n')}
+    </div>`;
+}
+
+const SVG_SLOT_RE = /      <\!-- ARCHIFY:SVG_SLOT_START -->[\s\S]*?      <\!-- ARCHIFY:SVG_SLOT_END -->/;
+const CARDS_SLOT_RE = /    <\!-- ARCHIFY:CARDS_SLOT_START -->[\s\S]*?    <\!-- ARCHIFY:CARDS_SLOT_END -->/;
+
+const TEMPLATE_PLACEHOLDERS = [
+  '<title>[PROJECT NAME] Architecture Diagram</title>',
+  '<h1>[PROJECT NAME] Architecture</h1>',
+  '<p class="subtitle">[Subtitle description]</p>',
+  '[Project Name] &bull; [Additional metadata]',
+];
+
+// `footer` is injected as raw HTML so callers can embed <kbd> hints;
+// pass only trusted strings here, never user input.
+function applyTemplate(template, { title, subtitle, footer, svg, cards }) {
+  if (!SVG_SLOT_RE.test(template)) {
+    throw new Error('applyTemplate: template missing ARCHIFY:SVG_SLOT sentinel');
+  }
+  if (!CARDS_SLOT_RE.test(template)) {
+    throw new Error('applyTemplate: template missing ARCHIFY:CARDS_SLOT sentinel');
+  }
+  for (const ph of TEMPLATE_PLACEHOLDERS) {
+    if (!template.includes(ph)) {
+      throw new Error(`applyTemplate: template missing placeholder ${JSON.stringify(ph)}`);
+    }
+  }
+  // Function replacers: a literal `$&`, `$'`, `$\`` or `$$` in titles, labels,
+  // or rendered SVG must not be interpreted as a replacement pattern.
+  return template
+    .replace(TEMPLATE_PLACEHOLDERS[0], () => `<title>${esc(title)} Diagram</title>`)
+    .replace(TEMPLATE_PLACEHOLDERS[1], () => `<h1>${esc(title)}</h1>`)
+    .replace(TEMPLATE_PLACEHOLDERS[2], () => `<p class="subtitle">${esc(subtitle ?? '')}</p>`)
+    .replace(SVG_SLOT_RE, () => svg)
+    .replace(CARDS_SLOT_RE, () => cards)
+    .replace(TEMPLATE_PLACEHOLDERS[3], () => footer);
+}
+
+// CJK and other fullwidth glyphs render at roughly twice the advance width of
+// ASCII in the monospace stacks the template uses. Includes the supplementary
+// CJK extensions and emoji, which also render double-width.
+const FULLWIDTH_RE = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦　-〿\u{1F000}-\u{1FAFF}\u{20000}-\u{3FFFD}]/u;
+
+function textUnits(text) {
+  let units = 0;
+  for (const ch of String(text ?? '')) units += FULLWIDTH_RE.test(ch) ? 2 : 1;
+  return units;
+}
+
+
+// Geometry helpers shared by all typed renderers. Every function here is
+// pure; renderers own their layout tables and pass measured rects
+// ({x, y, width, height, cx, cy}) in.
+
+// In degraded mode (no ajv) a type-wrong top-level field reaches the renderer.
+// Coerce non-arrays to [] so the module-level Maps build without throwing and
+// the friendly validator checks (which run later) report the real problem.
+function asArray(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+// A computed coordinate must be a finite number; NaN/undefined would silently
+// write `<rect x="NaN">` into the output. Used by the validators as a backstop.
+function isFinitePoint(...coords) {
+  return coords.every((c) => Number.isFinite(c));
+}
+
+function rectsOverlap(a, b, gap = 0) {
+  return !(
+    a.x + a.width + gap <= b.x ||
+    b.x + b.width + gap <= a.x ||
+    a.y + a.height + gap <= b.y ||
+    b.y + b.height + gap <= a.y
+  );
+}
+
+function anchor(rect, side) {
+  switch (side) {
+    case 'left': return [rect.x, rect.cy];
+    case 'right': return [rect.x + rect.width, rect.cy];
+    case 'top': return [rect.cx, rect.y];
+    case 'bottom': return [rect.cx, rect.y + rect.height];
+    default:
+      return [rect.x + rect.width, rect.cy];
+  }
+}
+
+function defaultFromSide(from, to) {
+  if (to.cx < from.cx) return 'left';
+  if (to.cx > from.cx) return 'right';
+  if (to.cy > from.cy) return 'bottom';
+  return 'top';
+}
+
+function defaultToSide(from, to) {
+  if (to.cx < from.cx) return 'right';
+  if (to.cx > from.cx) return 'left';
+  if (to.cy > from.cy) return 'top';
+  return 'bottom';
+}
+
+function chosenSide(side, fallback) {
+  return side && side !== 'auto' ? side : fallback;
+}
+
+function polylinePath(points) {
+  return points.map(([x, y], index) => `${index === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
+}
+
+function roundedPath(points, radius) {
+  if (points.length < 3 || radius <= 0) {
+    return polylinePath(points);
+  }
+
+  const commands = [`M ${points[0][0]} ${points[0][1]}`];
+  for (let i = 1; i < points.length - 1; i += 1) {
+    const [px, py] = points[i - 1];
+    const [cx, cy] = points[i];
+    const [nx, ny] = points[i + 1];
+    const prevLen = Math.hypot(cx - px, cy - py);
+    const nextLen = Math.hypot(nx - cx, ny - cy);
+    const r = Math.min(radius, prevLen / 2, nextLen / 2);
+    if (r < 1) {
+      commands.push(`L ${cx} ${cy}`);
+      continue;
+    }
+    const before = [cx - ((cx - px) / prevLen) * r, cy - ((cy - py) / prevLen) * r];
+    const after = [cx + ((nx - cx) / nextLen) * r, cy + ((ny - cy) / nextLen) * r];
+    commands.push(`L ${before[0]} ${before[1]}`);
+    commands.push(`Q ${cx} ${cy} ${after[0]} ${after[1]}`);
+  }
+  const [endX, endY] = points[points.length - 1];
+  commands.push(`L ${endX} ${endY}`);
+  return commands.join(' ');
+}
+
+// Shared by edges/flows/transitions: all carry the same optional
+// labelAt/labelDx/labelDy/labelSegment knobs.
+function labelPoint(item, points) {
+  if (item.labelAt) return item.labelAt;
+  if (points.length === 2) {
+    return [
+      (points[0][0] + points[1][0]) / 2 + (item.labelDx || 0),
+      points[0][1] - 10 + (item.labelDy || 0)
+    ];
+  }
+  const segmentIndex = Math.min(points.length - 2, Math.max(0, item.labelSegment ?? 1));
+  const a = points[segmentIndex];
+  const b = points[segmentIndex + 1];
+  return [(a[0] + b[0]) / 2 + (item.labelDx || 0), (a[1] + b[1]) / 2 - 10 + (item.labelDy || 0)];
+}
+
+const componentFill = {
+  frontend: 'c-frontend',
+  backend: 'c-backend',
+  database: 'c-database',
+  cloud: 'c-cloud',
+  security: 'c-security',
+  messagebus: 'c-messagebus',
+  external: 'c-external'
+};
+
+const componentText = {
+  frontend: 't-frontend',
+  backend: 't-backend',
+  database: 't-database',
+  cloud: 't-cloud',
+  security: 't-security',
+  messagebus: 't-messagebus',
+  external: 't-external'
+};
+
+const arrowClassMap = {
+  default: ['a-default', 'arrowhead'],
+  emphasis: ['a-emphasis', 'arrowhead-emphasis'],
+  security: ['a-security', 'arrowhead-security'],
+  dashed: ['a-dashed', 'arrowhead-dashed']
+};
+
+// Label accent per edge variant. Workflow colors dashed (async trace) labels
+// like the trace store it points at; the other renderers use the bus color.
+function variantAccent(variant, { dashed = 't-messagebus' } = {}) {
+  return variant === 'security'
+    ? 't-security'
+    : variant === 'emphasis'
+      ? 't-backend'
+      : variant === 'dashed'
+        ? dashed
+        : 't-muted';
+}
+
+
+// .arch — a minimal text DSL for architecture diagrams.
+//
+// Mermaid/C4 cover topology but have no first-class permission/auth notion;
+// .arch edges and components carry one. Grammar (line-based, # comments):
+//
+//   arch "Title" ("subtitle")?
+//
+//   group "EDGE PLANE" {            region boundary
+//   secgroup "SAFETY" {             security-group boundary
+//     backend iam "iam-svc" (":50051") [bullet | bullet | bullet] {perm: admin} @ 320,420
+//   }
+//
+//   a --> b : label [perm: scope]   default arrow
+//   a ==> b : label                 emphasis (hot path)
+//   a -.-> b : label                dashed (async)
+//   a ~~> b : label                 security
+//
+//   card rose "Hard invariants" [item | item | item]
+//
+// Component line: <type> <id> "Label" ("sublabel")? ([bullets])? ({perm: ...})? (@ x,y)?
+// `@ x,y` is a position pin — written back by the drag editor so a re-render
+// reproduces the edited layout exactly.
+//
+// parse() returns standard architecture IR; serialize() is its inverse and is
+// what the in-browser editor uses to save edits back to source.
+
+const TYPES = new Set(['external', 'frontend', 'backend', 'database', 'cloud', 'security', 'messagebus']);
+const ARROWS = [
+  ['==>', 'emphasis'],
+  ['-.->', 'dashed'],
+  ['~~>', 'security'],
+  ['-->', 'default'],
+];
+
+function stripComment(line) {
+  // Respect # inside quoted strings.
+  let out = '';
+  let inStr = false;
+  for (const ch of line) {
+    if (ch === '"') inStr = !inStr;
+    if (ch === '#' && !inStr) break;
+    out += ch;
+  }
+  return out.trim();
+}
+
+// Component lines parse right-to-left: position pin, then any number of
+// {perm: ...} / {icon: ...} attribute braces, bullets, sublabel, head.
+function parseComponent(line) {
+  let rest = line;
+  const c = {};
+  let m = rest.match(/\s+@\s*(-?\d+)\s*,\s*(-?\d+)$/);
+  if (m) { c.pos = [Number(m[1]), Number(m[2])]; rest = rest.slice(0, m.index); }
+  for (;;) {
+    m = rest.match(/\s+\{hide\}$/);
+    if (m) { c.hidden = true; rest = rest.slice(0, m.index); continue; }
+    m = rest.match(/\s+\{(perm|icon):\s*([^}]*)\}$/);
+    if (!m) break;
+    if (m[1] === 'perm') c.tag = `perm: ${m[2].trim()}`;
+    else c.icon = m[2].trim();
+    rest = rest.slice(0, m.index);
+  }
+  m = rest.match(/\s+\[([^\]]*)\]$/);
+  if (m) { c.bullets = m[1].split('|').map((x) => x.trim()).filter(Boolean); rest = rest.slice(0, m.index); }
+  m = rest.match(/\s+\("([^"]*)"\)$/) || rest.match(/\s+\(([^()]*)\)$/);
+  if (m) { c.sublabel = m[1]; rest = rest.slice(0, m.index); }
+  m = rest.match(/^(\w+)\s+([A-Za-z0-9_-]+)\s+"([^"]+)"$/);
+  if (!m) return null;
+  c.type = m[1];
+  c.id = m[2];
+  c.label = m[3];
+  return c;
+}
+
+function parse(text, { output } = {}) {
+  const arch = {
+    schema_version: 1,
+    diagram_type: 'architecture',
+    meta: { title: 'Architecture', layout: 'auto' },
+    components: [],
+    boundaries: [],
+    connections: [],
+    cards: [],
+  };
+  if (output) arch.meta.output = output;
+  let currentGroup = null;
+  const errors = [];
+
+  const lines = text.split('\n');
+  for (let n = 0; n < lines.length; n += 1) {
+    const line = stripComment(lines[n]);
+    if (!line) continue;
+    const fail = (msg) => errors.push(`line ${n + 1}: ${msg} — "${line}"`);
+
+    // arch "Title" "subtitle"?
+    let m = line.match(/^arch\s+"([^"]+)"(?:\s+"([^"]*)")?$/);
+    if (m) {
+      arch.meta.title = m[1];
+      if (m[2]) arch.meta.subtitle = m[2];
+      continue;
+    }
+
+    // set aspect|spacing|edgeStyle <value> — layout knobs
+    m = line.match(/^set\s+(aspect|spacing|edgeStyle|theme|font|stroke|animate|icon|border)\s+(\S+)$/);
+    if (m) {
+      arch.meta[m[1]] = m[1] === 'animate' ? m[2] === 'on'
+        : (m[1] === 'edgeStyle' || m[1] === 'theme') ? m[2] : Number(m[2]);
+      if (m[1] !== 'edgeStyle' && m[1] !== 'theme' && m[1] !== 'animate' && !(arch.meta[m[1]] > 0)) { fail(`${m[1]} must be a positive number`); }
+      continue;
+    }
+
+    // group / secgroup
+    m = line.match(/^(group|secgroup)\s+"([^"]+)"\s*\{$/);
+    if (m) {
+      if (currentGroup) { fail('nested groups are not supported'); continue; }
+      currentGroup = { kind: m[1] === 'secgroup' ? 'security-group' : 'region', label: m[2], wraps: [] };
+      arch.boundaries.push(currentGroup);
+      continue;
+    }
+    if (line === '}') {
+      if (!currentGroup) { fail('unmatched "}"'); continue; }
+      currentGroup = null;
+      continue;
+    }
+
+    // card
+    m = line.match(/^card\s+(?:(\w+)\s+)?"([^"]+)"\s+\[([^\]]*)\]$/);
+    if (m) {
+      arch.cards.push({
+        title: m[2],
+        dot: m[1] || 'emerald',
+        items: m[3].split('|').map((s) => s.trim()).filter(Boolean),
+      });
+      continue;
+    }
+
+    // connection: a ARROW b (: label)? ([perm: ...])?
+    const arrow = ARROWS.find(([sym]) => line.includes(` ${sym} `));
+    if (arrow) {
+      const [sym, variant] = arrow;
+      m = line.match(new RegExp(
+        `^([A-Za-z0-9_-]+)\\s+${sym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+([A-Za-z0-9_-]+)` +
+        '(?:\\s*:\\s*([^\\[@]+?))?' +
+        '(?:\\s*\\[perm:\\s*([^\\]]*)\\])?' +
+        '(?:\\s*(\\{hide\\}))?' +
+        '(?:\\s*@\\s*((?:-?\\d+,-?\\d+\\s*)+))?$',
+      ));
+      if (!m) { fail('bad connection syntax'); continue; }
+      const conn = { from: m[1], to: m[2] };
+      if (variant !== 'default') conn.variant = variant;
+      if (m[3]) conn.label = m[3].trim();
+      if (m[4]) conn.perm = m[4].trim();
+      if (m[5]) conn.hidden = true;
+      if (m[6]) {
+        // Pinned route: full polyline including both endpoints, written back
+        // by the drag editor so edge shapes survive a re-render exactly.
+        conn.points = m[6].trim().split(/\s+/).map((pair) => pair.split(',').map(Number));
+        if (conn.points.length < 2) { fail('route pin needs at least 2 points'); continue; }
+      }
+      arch.connections.push(conn);
+      continue;
+    }
+
+    // component
+    const c = parseComponent(line);
+    if (c && TYPES.has(c.type)) {
+      const ordered = { id: c.id, type: c.type, label: c.label };
+      if (c.sublabel !== undefined) ordered.sublabel = c.sublabel;
+      if (c.bullets) ordered.bullets = c.bullets;
+      if (c.tag) ordered.tag = c.tag;
+      if (c.icon) ordered.icon = c.icon;
+      if (c.hidden) ordered.hidden = true;
+      if (c.pos) ordered.pos = c.pos;
+      arch.components.push(ordered);
+      if (currentGroup) currentGroup.wraps.push(c.id);
+      continue;
+    }
+    if (c) { fail(`unknown component type "${c.type}" (use ${[...TYPES].join('/')})`); continue; }
+    fail('unrecognized syntax');
+  }
+
+  if (currentGroup) errors.push(`group "${currentGroup.label}" is never closed — add "}"`);
+  if (errors.length) {
+    throw new Error(`.arch parse failed:\n- ${errors.join('\n- ')}`);
+  }
+  // A fully pinned file renders exactly as saved; any unpinned component
+  // re-enters auto layout.
+  if (arch.components.length && arch.components.every((c) => Array.isArray(c.pos))) {
+    arch.meta.layout = 'manual';
+  }
+  return arch;
+}
+
+// ---- Inverse: IR -> .arch text ---------------------------------------------------
+const VARIANT_ARROW = { emphasis: '==>', dashed: '-.->', security: '~~>', default: '-->' };
+
+function componentLine(c, indent) {
+  let s = `${indent}${c.type} ${c.id} "${c.label}"`;
+  if (c.sublabel) s += ` ("${c.sublabel}")`;
+  if (Array.isArray(c.bullets) && c.bullets.length) s += ` [${c.bullets.join(' | ')}]`;
+  if (c.tag && c.tag.startsWith('perm: ')) s += ` {perm: ${c.tag.slice(6)}}`;
+  if (c.icon) s += ` {icon: ${c.icon}}`;
+  if (c.hidden) s += ' {hide}';
+  if (Array.isArray(c.pos)) s += ` @ ${Math.round(c.pos[0])},${Math.round(c.pos[1])}`;
+  return s;
+}
+
+function serialize(arch) {
+  const out = [];
+  out.push(arch.meta.subtitle
+    ? `arch "${arch.meta.title}" "${arch.meta.subtitle}"`
+    : `arch "${arch.meta.title}"`);
+  for (const k of ['aspect', 'spacing', 'edgeStyle', 'theme', 'font', 'stroke', 'icon', 'border']) {
+    if (arch.meta[k] !== undefined) out.push(`set ${k} ${arch.meta[k]}`);
+  }
+  if (arch.meta.animate !== undefined) out.push(`set animate ${arch.meta.animate ? 'on' : 'off'}`);
+  out.push('');
+  const grouped = new Set();
+  for (const b of arch.boundaries || []) {
+    out.push(`${b.kind === 'security-group' ? 'secgroup' : 'group'} "${b.label}" {`);
+    for (const id of b.wraps) {
+      const c = (arch.components || []).find((x) => x.id === id);
+      if (!c) continue;
+      grouped.add(id);
+      out.push(componentLine(c, '  '));
+    }
+    out.push('}');
+    out.push('');
+  }
+  for (const c of arch.components || []) {
+    if (!grouped.has(c.id)) out.push(componentLine(c, ''));
+  }
+  out.push('');
+  for (const conn of arch.connections || []) {
+    let s = `${conn.from} ${VARIANT_ARROW[conn.variant || 'default']} ${conn.to}`;
+    if (conn.label) s += ` : ${conn.label}`;
+    if (conn.perm) s += ` [perm: ${conn.perm}]`;
+    if (conn.hidden) s += ' {hide}';
+    if (Array.isArray(conn.points)) {
+      s += ` @ ${conn.points.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' ')}`;
+    }
+    out.push(s);
+  }
+  if ((arch.cards || []).length) out.push('');
+  for (const card of arch.cards || []) {
+    out.push(`card ${card.dot || 'emerald'} "${card.title}" [${(card.items || []).join(' | ')}]`);
+  }
+  return `${out.join('\n')}\n`;
+}
+
+
+// Automatic layout for architecture diagrams.
+//
+// Given components WITHOUT pos (or meta.layout === "auto"), this module:
+//   1. sizes each component from its label / sublabel / bullets,
+//   2. groups components by boundary membership and classifies each group
+//      into a band: flow (left→right layers), data (bottom band) or
+//      external rail (right column),
+//   3. layers the flow groups by longest path over the group-level
+//      connection graph (cycles broken on DFS back-edges),
+//   4. packs each group into a near-square grid (single row for the data
+//      band, single column for the external rail),
+//   5. routes every connection orthogonally through the component-free
+//      gutters between groups, picking the first collision-free candidate
+//      from a route-family ladder and spreading parallel edges across
+//      lanes inside each gutter,
+//   6. places connection labels at a sampled collision-free point on the
+//      chosen route.
+//
+// The output is plain archify IR: pos/size on components, via/fromSide/
+// toSide/labelAt on connections. The normal validator still runs after.
+
+
+
+
+const L = {
+  minW: 130,
+  minH: 60,
+  gapX: 50, // gap between cells inside a group
+  gapY: 44,
+  groupGap: 100, // gutter between groups — edges route here
+  margin: 40,
+  topHighwayBase: 26, // y of the first lane of the top edge highway
+  laneStep: 12,
+};
+
+// ---- Sizing -------------------------------------------------------------------
+function autoSize(c, fontScale = 1) {
+  const bullets = asArray(c.bullets);
+  const f = fontScale;
+  // 29px left inset: icon chip + gap before the left-aligned title/sublabel.
+  const w = Math.max(
+    L.minW,
+    Math.ceil(textUnits(c.label) * 6.6 * f + 48),
+    Math.ceil(textUnits(c.sublabel || '') * 5.2 * f + 42),
+    ...bullets.map((b) => Math.ceil(textUnits(b) * 4.8 * f + 36)),
+  );
+  const h = Math.round(bullets.length ? (50 + bullets.length * 14) * f + (c.tag ? 14 : 6) : L.minH * f);
+  return [w, h];
+}
+
+// ---- Small helpers ------------------------------------------------------------
+const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+
+function segmentHitsRect([x1, y1], [x2, y2], r, pad = 6) {
+  const bx1 = r.x - pad;
+  const by1 = r.y - pad;
+  const bx2 = r.x + r.width + pad;
+  const by2 = r.y + r.height + pad;
+  if (x1 === x2) {
+    if (x1 <= bx1 || x1 >= bx2) return false;
+    const [lo, hi] = y1 < y2 ? [y1, y2] : [y2, y1];
+    return lo < by2 && hi > by1;
+  }
+  if (y1 === y2) {
+    if (y1 <= by1 || y1 >= by2) return false;
+    const [lo, hi] = x1 < x2 ? [x1, x2] : [x2, x1];
+    return lo < bx2 && hi > bx1;
+  }
+  // Diagonal fallback segments are only emitted as a last resort; treat a
+  // bounding-box intersection as a hit so the ladder prefers orthogonal routes.
+  const [lox, hix] = x1 < x2 ? [x1, x2] : [x2, x1];
+  const [loy, hiy] = y1 < y2 ? [y1, y2] : [y2, y1];
+  return lox < bx2 && hix > bx1 && loy < by2 && hiy > by1;
+}
+
+function routeCollides(points, rects, skip) {
+  for (let i = 0; i < points.length - 1; i += 1) {
+    for (const r of rects) {
+      if (skip.has(r.id)) continue;
+      if (segmentHitsRect(points[i], points[i + 1], r)) return r.id;
+    }
+  }
+  return null;
+}
+
+// ---- Grid-based orthogonal A* router (obstacle-avoiding fallback) ------------
+// When the candidate ladder finds no collision-free route family, search a grid
+// built from every box's inflated edges (+ centers) for the shortest orthogonal
+// path that never crosses a non-endpoint box. Same approach draw.io / libavoid
+// use for obstacle routing: nodes = grid intersections, edges = clear segments,
+// A* with a per-bend penalty. Returns a border-anchor → border-anchor polyline
+// [[x,y]...], or null when both boxes are fully enclosed.
+class MinHeap {
+  constructor() { this.a = []; }
+  size() { return this.a.length; }
+  push(e) {
+    const a = this.a; a.push(e); let i = a.length - 1;
+    while (i > 0) { const p = (i - 1) >> 1; if (a[p].f <= a[i].f) break; [a[p], a[i]] = [a[i], a[p]]; i = p; }
+  }
+  pop() {
+    const a = this.a; const top = a[0]; const last = a.pop();
+    if (a.length) {
+      a[0] = last; let i = 0; const n = a.length;
+      for (;;) { let l = 2 * i + 1; const r = l + 1; let s = i;
+        if (l < n && a[l].f < a[s].f) s = l;
+        if (r < n && a[r].f < a[s].f) s = r;
+        if (s === i) break; [a[s], a[i]] = [a[i], a[s]]; i = s; }
+    }
+    return top;
+  }
+}
+
+function sideOf(p, r) {
+  if (Math.abs(p[0] - r.x) < 0.6) return 'left';
+  if (Math.abs(p[0] - (r.x + r.width)) < 0.6) return 'right';
+  if (Math.abs(p[1] - r.y) < 0.6) return 'top';
+  return 'bottom';
+}
+
+function orthogonalRoute(from, to, rects, opts = {}) {
+  const m = opts.margin != null ? opts.margin : 10;
+  const bend = opts.bend != null ? opts.bend : 14;
+  const skip = new Set([from.id, to.id]);
+  const obstacles = [];
+  const xsSet = new Set();
+  const ysSet = new Set();
+  for (const r of rects) {
+    const x1 = r.x - m, y1 = r.y - m, x2 = r.x + r.width + m, y2 = r.y + r.height + m;
+    if (!skip.has(r.id)) obstacles.push({ x1, y1, x2, y2 });
+    xsSet.add(x1); xsSet.add(x2); xsSet.add(r.x + r.width / 2);
+    ysSet.add(y1); ysSet.add(y2); ysSet.add(r.y + r.height / 2);
+  }
+  const xs = [...xsSet].sort((a, b) => a - b);
+  const ys = [...ysSet].sort((a, b) => a - b);
+  const nx = xs.length;
+  const ny = ys.length;
+  const xPos = new Map(xs.map((v, i) => [v, i]));
+  const yPos = new Map(ys.map((v, i) => [v, i]));
+
+  const segBlocked = (ax, ay, bx, by) => {
+    for (let k = 0; k < obstacles.length; k += 1) {
+      const o = obstacles[k];
+      if (ax === bx) {
+        if (ax <= o.x1 || ax >= o.x2) continue;
+        const lo = ay < by ? ay : by; const hi = ay < by ? by : ay;
+        if (lo < o.y2 && hi > o.y1) return true;
+      } else {
+        if (ay <= o.y1 || ay >= o.y2) continue;
+        const lo = ax < bx ? ax : bx; const hi = ax < bx ? bx : ax;
+        if (lo < o.x2 && hi > o.x1) return true;
+      }
+    }
+    return false;
+  };
+  const ptInside = (x, y) => {
+    for (let k = 0; k < obstacles.length; k += 1) {
+      const o = obstacles[k];
+      if (x > o.x1 && x < o.x2 && y > o.y1 && y < o.y2) return true;
+    }
+    return false;
+  };
+
+  // Side stubs: [gridX, gridY, anchorX, anchorY, dir]  dir 0=horizontal,1=vertical.
+  const fcx = from.x + from.width / 2; const fcy = from.y + from.height / 2;
+  const tcx = to.x + to.width / 2; const tcy = to.y + to.height / 2;
+  const onGrid = (s) => xPos.has(s[0]) && yPos.has(s[1]) && !ptInside(s[0], s[1]);
+  const starts = [
+    [from.x + from.width + m, fcy, from.x + from.width, fcy, 0],
+    [from.x - m, fcy, from.x, fcy, 0],
+    [fcx, from.y - m, fcx, from.y, 1],
+    [fcx, from.y + from.height + m, fcx, from.y + from.height, 1],
+  ].filter(onGrid);
+  const goals = [
+    [to.x + to.width + m, tcy, to.x + to.width, tcy, 0],
+    [to.x - m, tcy, to.x, tcy, 0],
+    [tcx, to.y - m, tcx, to.y, 1],
+    [tcx, to.y + to.height + m, tcx, to.y + to.height, 1],
+  ].filter(onGrid);
+  if (!starts.length || !goals.length) return null;
+
+  const goalAnchor = new Map(); // "ix,iy" -> [anchorX, anchorY]
+  for (const g of goals) goalAnchor.set(xPos.get(g[0]) + ',' + yPos.get(g[1]), [g[2], g[3]]);
+  const goalPts = goals.map((g) => [g[0], g[1]]);
+  const h = (x, y) => {
+    let best = Infinity;
+    for (const gp of goalPts) { const d = Math.abs(x - gp[0]) + Math.abs(y - gp[1]); if (d < best) best = d; }
+    return best;
+  };
+
+  const sid = (ix, iy, d) => (iy * nx + ix) * 2 + d;
+  const gScore = new Map();
+  const came = new Map();
+  const heap = new MinHeap();
+  for (const s of starts) {
+    const ix = xPos.get(s[0]); const iy = yPos.get(s[1]); const d = s[4];
+    const id = sid(ix, iy, d);
+    gScore.set(id, 0);
+    came.set(id, { px: -1, anchor: [s[2], s[3]] });
+    heap.push({ id, f: h(s[0], s[1]), g: 0, ix, iy, d });
+  }
+
+  let end = null;
+  while (heap.size()) {
+    const cur = heap.pop();
+    const id = sid(cur.ix, cur.iy, cur.d);
+    if (cur.g > (gScore.has(id) ? gScore.get(id) : Infinity)) continue;
+    if (goalAnchor.has(cur.ix + ',' + cur.iy)) { end = cur; break; }
+    const x0 = xs[cur.ix]; const y0 = ys[cur.iy];
+    const tryMove = (nix, niy, nd) => {
+      if (nix < 0 || nix >= nx || niy < 0 || niy >= ny) return;
+      const x1 = xs[nix]; const y1 = ys[niy];
+      if (segBlocked(x0, y0, x1, y1)) return;
+      const step = Math.abs(x1 - x0) + Math.abs(y1 - y0);
+      if (step === 0) return;
+      const ng = cur.g + step + (nd !== cur.d ? bend : 0);
+      const nid = sid(nix, niy, nd);
+      if (ng < (gScore.has(nid) ? gScore.get(nid) : Infinity)) {
+        gScore.set(nid, ng);
+        came.set(nid, { px: cur.ix, py: cur.iy, pd: cur.d });
+        heap.push({ id: nid, f: ng + h(x1, y1), g: ng, ix: nix, iy: niy, d: nd });
+      }
+    };
+    tryMove(cur.ix + 1, cur.iy, 0);
+    tryMove(cur.ix - 1, cur.iy, 0);
+    tryMove(cur.ix, cur.iy + 1, 1);
+    tryMove(cur.ix, cur.iy - 1, 1);
+  }
+  if (!end) return null;
+
+  const grid = [];
+  let cur = { ix: end.ix, iy: end.iy, d: end.d };
+  let startAnchor = null;
+  for (;;) {
+    grid.push([xs[cur.ix], ys[cur.iy]]);
+    const c = came.get(sid(cur.ix, cur.iy, cur.d));
+    if (!c || c.px === -1) { if (c) startAnchor = c.anchor; break; }
+    cur = { ix: c.px, iy: c.py, d: c.pd };
+  }
+  grid.reverse();
+  const endAnchor = goalAnchor.get(end.ix + ',' + end.iy);
+  const poly = [];
+  if (startAnchor) poly.push(startAnchor);
+  for (const p of grid) poly.push(p);
+  poly.push(endAnchor);
+  return dedupe(poly);
+}
+
+function dedupe(points) {
+  const out = [points[0]];
+  for (const p of points.slice(1)) {
+    const last = out[out.length - 1];
+    if (Math.abs(p[0] - last[0]) > 0.01 || Math.abs(p[1] - last[1]) > 0.01) out.push(p);
+  }
+  // Drop collinear middle points so labelSegment indexes stay meaningful.
+  const clean = [out[0]];
+  for (let i = 1; i < out.length - 1; i += 1) {
+    const [a, b, c] = [clean[clean.length - 1], out[i], out[i + 1]];
+    const collinear = (a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1]);
+    if (!collinear) clean.push(b);
+  }
+  clean.push(out[out.length - 1]);
+  return clean;
+}
+
+// ---- Grouping & classification --------------------------------------------------
+function buildGroups(arch, sized) {
+  const groups = [];
+  const memberOf = new Map();
+  for (const b of asArray(arch.boundaries)) {
+    const ids = asArray(b.wraps).filter((id) => sized.has(id) && !memberOf.has(id));
+    if (!ids.length) continue;
+    const g = { id: `b${groups.length}`, ids, boundary: b };
+    for (const id of ids) memberOf.set(id, g);
+    groups.push(g);
+  }
+  for (const c of sized.values()) {
+    if (memberOf.has(c.id)) continue;
+    const g = { id: `s${groups.length}`, ids: [c.id], boundary: null };
+    memberOf.set(c.id, g);
+    groups.push(g);
+  }
+  for (const g of groups) {
+    const types = g.ids.map((id) => sized.get(id).type);
+    const dataish = types.filter((t) => t === 'database' || t === 'messagebus').length;
+    if (types.every((t) => t === 'external')) g.band = 'rail';
+    else if (dataish >= Math.ceil(types.length / 2)) g.band = 'data';
+    else g.band = 'flow';
+  }
+  return { groups, memberOf };
+}
+
+// ---- Layering (longest path over the flow-group DAG) ---------------------------
+function layerFlowGroups(flowGroups, connections, memberOf) {
+  const index = new Map(flowGroups.map((g, i) => [g.id, i]));
+  const adj = flowGroups.map(() => new Set());
+  for (const conn of connections) {
+    const a = memberOf.get(conn.from);
+    const b = memberOf.get(conn.to);
+    if (!a || !b || a === b) continue;
+    if (!index.has(a.id) || !index.has(b.id)) continue;
+    adj[index.get(a.id)].add(index.get(b.id));
+  }
+  // Break cycles: drop DFS back-edges.
+  const state = new Array(flowGroups.length).fill(0);
+  const dropBackEdges = (u) => {
+    state[u] = 1;
+    for (const v of [...adj[u]]) {
+      if (state[v] === 1) adj[u].delete(v);
+      else if (state[v] === 0) dropBackEdges(v);
+    }
+    state[u] = 2;
+  };
+  for (let i = 0; i < flowGroups.length; i += 1) if (state[i] === 0) dropBackEdges(i);
+
+  // Longest-path layering via memoized DFS depth from sources.
+  const layer = new Array(flowGroups.length).fill(0);
+  const indeg = new Array(flowGroups.length).fill(0);
+  adj.forEach((s) => s.forEach((v) => { indeg[v] += 1; }));
+  const queue = [];
+  indeg.forEach((d, i) => { if (d === 0) queue.push(i); });
+  while (queue.length) {
+    const u = queue.shift();
+    for (const v of adj[u]) {
+      layer[v] = Math.max(layer[v], layer[u] + 1);
+      indeg[v] -= 1;
+      if (indeg[v] === 0) queue.push(v);
+    }
+  }
+  flowGroups.forEach((g, i) => { g.layer = layer[i]; });
+}
+
+// ---- Intra-group packing --------------------------------------------------------
+function packGroup(g, sized, shape) {
+  const members = g.ids.map((id) => sized.get(id));
+  const n = members.length;
+  const cols = shape === 'row' ? n : shape === 'column' ? 1 : Math.ceil(Math.sqrt(n));
+  const rows = Math.ceil(n / cols);
+  const colW = [];
+  const rowH = [];
+  members.forEach((m, i) => {
+    const cI = i % cols;
+    const rI = Math.floor(i / cols);
+    colW[cI] = Math.max(colW[cI] || 0, m.width);
+    rowH[rI] = Math.max(rowH[rI] || 0, m.height);
+  });
+  members.forEach((m, i) => {
+    const cI = i % cols;
+    const rI = Math.floor(i / cols);
+    m.gx = sum(colW.slice(0, cI)) + cI * L.gapX + (colW[cI] - m.width) / 2;
+    m.gy = sum(rowH.slice(0, rI)) + rI * L.gapY;
+  });
+  g.width = sum(colW) + (cols - 1) * L.gapX;
+  g.height = sum(rowH) + (rows - 1) * L.gapY;
+  g.cols = cols;
+  g.rows = rows;
+}
+
+// ---- Routing for pinned/manual diagrams -------------------------------------------
+// Positions are given (hand-placed or saved back from the drag editor); only
+// the edges and labels need computing. Channel candidates are derived per
+// connection from the facing gaps between the two boxes, then the same
+// shortest-collision-free ladder and label sampler apply.
+function routeConnections(arch) {
+  const rects = asArray(arch.components).map((c) => {
+    const [w, h] = Array.isArray(c.size) ? c.size : autoSize(c, Number(arch.meta?.font) > 0 ? Number(arch.meta.font) : 1);
+    return { id: c.id, x: c.pos[0], y: c.pos[1], width: w, height: h,
+      cx: c.pos[0] + w / 2, cy: c.pos[1] + h / 2 };
+  });
+  const byId = new Map(rects.map((r) => [r.id, r]));
+
+  for (const conn of asArray(arch.connections)) {
+    // Pinned routes keep their shape; their labels still need a clear spot.
+    if (Array.isArray(conn.points) || Array.isArray(conn.via)) {
+      if (conn.label && !conn.labelAt && Array.isArray(conn.points)) {
+        placeLabel(conn, conn.points, rects);
+      }
+      continue;
+    }
+    if (conn.route || conn.fromSide || conn.toSide || conn.labelAt
+      || conn.labelDx !== undefined || conn.labelDy !== undefined || conn.labelSegment !== undefined) continue;
+    const a = byId.get(conn.from);
+    const b = byId.get(conn.to);
+    if (!a || !b) continue;
+    const skip = new Set([a.id, b.id]);
+    const vxs = [
+      (a.x + a.width + b.x) / 2, (b.x + b.width + a.x) / 2,
+      a.x - 28, a.x + a.width + 28, b.x - 28, b.x + b.width + 28,
+    ];
+    const hys = [
+      (a.y + a.height + b.y) / 2, (b.y + b.height + a.y) / 2,
+      a.y - 24, a.y + a.height + 24, b.y - 24, b.y + b.height + 24,
+    ];
+    const sides = { left: 'left', right: 'right', top: 'top', bottom: 'bottom' };
+    const candidates = [];
+    if (Math.abs(a.cy - b.cy) < 1) candidates.push({ fs: b.cx > a.cx ? 'right' : 'left', ts: b.cx > a.cx ? 'left' : 'right', mids: () => [] });
+    if (Math.abs(a.cx - b.cx) < 1) candidates.push({ fs: b.cy > a.cy ? 'bottom' : 'top', ts: b.cy > a.cy ? 'top' : 'bottom', mids: () => [] });
+    for (const vx of vxs) {
+      candidates.push({ fs: vx > a.cx ? 'right' : 'left', ts: vx > b.cx ? 'right' : 'left',
+        mids: (s, e) => [[vx, s[1]], [vx, e[1]]] });
+    }
+    for (const hy of hys) {
+      candidates.push({ fs: hy > a.cy ? 'bottom' : 'top', ts: hy > b.cy ? 'bottom' : 'top',
+        mids: (s, e) => [[s[0], hy], [e[0], hy]] });
+    }
+    for (const vx of vxs.slice(0, 4)) {
+      for (const hy of hys.slice(0, 4)) {
+        candidates.push({ fs: hy > a.cy ? 'bottom' : 'top', ts: vx > b.cx ? 'right' : 'left',
+          mids: (s, e) => [[s[0], hy], [vx, hy], [vx, e[1]]] });
+        candidates.push({ fs: vx > a.cx ? 'right' : 'left', ts: hy > b.cy ? 'bottom' : 'top',
+          mids: (s, e) => [[vx, s[1]], [vx, hy], [e[0], hy]] });
+      }
+    }
+    const measured = [];
+    for (const cand of candidates) {
+      const s = anchor(a, sides[cand.fs]);
+      const e = anchor(b, sides[cand.ts]);
+      const points = dedupe([s, ...cand.mids(s, e), e]);
+      if (points.length === 2 && Math.hypot(e[0] - s[0], e[1] - s[1]) < 24) continue;
+      let len = 0;
+      for (let i = 0; i < points.length - 1; i += 1) {
+        len += Math.abs(points[i + 1][0] - points[i][0]) + Math.abs(points[i + 1][1] - points[i][1]);
+      }
+      measured.push({ cand, points, len: len + (points.length - 2) * 24 });
+    }
+    measured.sort((x, y) => x.len - y.len);
+    for (const m of measured) {
+      if (!routeCollides(m.points, rects, skip)) {
+        conn.fromSide = m.cand.fs;
+        conn.toSide = m.cand.ts;
+        conn.via = m.points.slice(1, -1);
+        conn.points = m.points;
+        break;
+      }
+    }
+    if (!Array.isArray(conn.points)) {
+      // Ladder found nothing clean — grid-based orthogonal A* fallback so the
+      // arrow still routes around every box instead of cutting straight through.
+      const ortho = orthogonalRoute(a, b, rects, { margin: 10 });
+      if (ortho && ortho.length >= 2) {
+        conn.fromSide = sideOf(ortho[0], a);
+        conn.toSide = sideOf(ortho[ortho.length - 1], b);
+        conn.via = ortho.slice(1, -1);
+        conn.points = ortho;
+      }
+    }
+    if (conn.label && !conn.labelAt && Array.isArray(conn.points)) {
+      placeLabel(conn, conn.points, rects);
+    } else if (conn.label && !conn.labelAt) {
+      // Direct fallback route — still find the label a free spot.
+      const s = anchor(a, 'right');
+      const e = anchor(b, 'left');
+      placeLabel(conn, [s, e], rects);
+    }
+  }
+  return arch;
+}
+
+function placeLabel(conn, pts, rects) {
+  const w = Math.max(30, textUnits(conn.label) * 4.8 + 10);
+  let bestSeg = 0;
+  let bestLen = -1;
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+    if (len > bestLen) { bestLen = len; bestSeg = i; }
+  }
+  const order = [bestSeg, ...pts.slice(0, -1).map((_, i) => i).filter((i) => i !== bestSeg)];
+  // Second loop pushes the label off the segment (above/below) — needed for
+  // short edges between adjacent boxes where no on-segment spot is clear.
+  for (const dy of [-8, -24, 12, -40, 28, -64, 48, -80, 68]) {
+    for (const i of order) {
+      for (const t of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+        const lx = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t;
+        const ly = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t + dy;
+        const rect = { x: lx - w / 2, y: ly - 10, width: w, height: 14 };
+        if (!rects.some((r) => rectsOverlap(rect, r, -2))) {
+          conn.labelAt = [Math.round(lx), Math.round(ly)];
+          return;
+        }
+      }
+    }
+  }
+}
+
+// ---- Main entry ------------------------------------------------------------------
+function autoLayout(arch) {
+  const sized = new Map(
+    asArray(arch.components).map((c) => {
+      const [w, h] = Array.isArray(c.size) ? c.size : autoSize(c, Number(arch.meta?.font) > 0 ? Number(arch.meta.font) : 1);
+      return [c.id, { ...c, width: w, height: h }];
+    }),
+  );
+  const connections = asArray(arch.connections);
+  const { groups, memberOf } = buildGroups(arch, sized);
+
+  const flowGroups = groups.filter((g) => g.band === 'flow');
+  const dataGroups = groups.filter((g) => g.band === 'data');
+  // Externals that only SEND into the system (users, upstream callers) read
+  // better as the entry point on the left; everything else (providers,
+  // downstream APIs) goes to the right rail.
+  const isSourceOnly = (g) => {
+    let out = 0;
+    let inn = 0;
+    for (const conn of connections) {
+      const a = memberOf.get(conn.from);
+      const b = memberOf.get(conn.to);
+      if (a === g && b !== g) out += 1;
+      if (b === g && a !== g) inn += 1;
+    }
+    return out > 0 && inn === 0;
+  };
+  const leftRail = groups.filter((g) => g.band === 'rail' && isSourceOnly(g));
+  const railGroups = groups.filter((g) => g.band === 'rail' && !leftRail.includes(g));
+  layerFlowGroups(flowGroups, connections, memberOf);
+
+  for (const g of flowGroups) packGroup(g, sized, 'grid');
+  for (const g of dataGroups) packGroup(g, sized, 'row');
+  for (const g of railGroups) packGroup(g, sized, 'column');
+  for (const g of leftRail) packGroup(g, sized, 'column');
+
+  // ---- Place flow columns -------------------------------------------------------
+  const crossEdges = connections.filter((c) => memberOf.get(c.from) !== memberOf.get(c.to)).length;
+  const topPad = L.topHighwayBase + Math.min(8, Math.ceil(crossEdges / 3)) * L.laneStep + 30;
+  const layers = [...new Set(flowGroups.map((g) => g.layer))].sort((a, b) => a - b);
+  let x = L.margin + 20;
+  // Left rail (source-only externals) before the first flow column.
+  if (leftRail.length) {
+    let lry = topPad;
+    for (const g of leftRail) {
+      g.x = x;
+      g.y = lry;
+      lry += g.height + L.groupGap;
+    }
+    x += Math.max(...leftRail.map((g) => g.width)) + L.groupGap;
+  }
+  const leftRailRight = x - L.groupGap / 2;
+  const flowStartX = x;
+
+  // Column metrics first, then wrap columns into rows so a long layer chain
+  // does not produce an unprintable strip. Target row width derives from the
+  // print aspect (meta.aspect, default 1.6).
+  const aspect = Number(arch.meta?.aspect) > 0 ? Number(arch.meta.aspect) : 1.6;
+  const colsMeta = layers.map((ly) => {
+    const col = flowGroups.filter((g) => g.layer === ly);
+    return {
+      ly,
+      col,
+      w: Math.max(...col.map((g) => g.width)),
+      h: col.reduce((a, g) => a + g.height + L.groupGap, -L.groupGap),
+    };
+  });
+  const totalArea = colsMeta.reduce((a, c) => a + c.w * c.h, 0);
+  const naturalW = colsMeta.reduce((a, c) => a + c.w + L.groupGap, 0);
+  const targetW = Math.max(
+    Math.max(...colsMeta.map((c) => c.w)),
+    Math.sqrt(totalArea * aspect) * 1.15,
+  );
+  const wrap = naturalW > targetW * 1.3;
+
+  const colRight = new Map();
+  const rowGapYs = [];
+  let rowY = topPad;
+  let rowMaxH = 0;
+  for (const cm of colsMeta) {
+    if (wrap && x > flowStartX && x + cm.w > flowStartX + targetW) {
+      rowGapYs.push(rowY + rowMaxH + L.groupGap * 0.7);
+      rowY += rowMaxH + L.groupGap * 1.4;
+      rowMaxH = 0;
+      x = flowStartX;
+    }
+    let y = rowY;
+    for (const g of cm.col) {
+      g.x = x;
+      g.y = y;
+      y += g.height + L.groupGap;
+    }
+    rowMaxH = Math.max(rowMaxH, cm.h);
+    colRight.set(cm.ly, x + cm.w);
+    x = x + cm.w + L.groupGap;
+  }
+  const flowRight = Math.max(L.margin, ...flowGroups.map((g) => g.x + g.width));
+  const flowBottom = Math.max(topPad, ...flowGroups.map((g) => g.y + g.height));
+
+  // ---- Data band under the flow area --------------------------------------------
+  let dx = L.margin + 20;
+  const dataTop = flowBottom + L.groupGap + 20;
+  for (const g of dataGroups) {
+    g.x = dx;
+    g.y = dataTop;
+    dx += g.width + L.groupGap;
+  }
+  const dataBottom = dataGroups.length ? Math.max(...dataGroups.map((g) => g.y + g.height)) : flowBottom;
+
+  // ---- External rail on the right ------------------------------------------------
+  const railX = Math.max(flowRight, ...dataGroups.map((g) => g.x + g.width)) + L.groupGap + 10;
+  let ry = topPad;
+  for (const g of railGroups) {
+    g.x = railX;
+    g.y = ry;
+    ry += g.height + L.groupGap;
+  }
+
+  // Materialize absolute component positions.
+  for (const g of groups) {
+    for (const id of g.ids) {
+      const m = sized.get(id);
+      m.x = g.x + m.gx;
+      m.y = g.y + m.gy;
+      m.cx = m.x + m.width / 2;
+      m.cy = m.y + m.height / 2;
+    }
+  }
+  const rects = [...sized.values()];
+
+  // ---- Channels -------------------------------------------------------------------
+  // Vertical gutters: before the first column, between columns, before the rail.
+  const vChannels = [L.margin / 2 + 10];
+  if (leftRail.length) vChannels.push(leftRailRight);
+  for (const ly of layers) vChannels.push(colRight.get(ly) + L.groupGap / 2);
+  if (railGroups.length) vChannels.push(railX - L.groupGap / 2);
+  // Horizontal: top highway, the flow/data gutter, gaps between stacked groups.
+  const hChannels = [L.topHighwayBase, dataTop - L.groupGap / 2 - 10, ...rowGapYs];
+  for (const ly of layers) {
+    const col = flowGroups.filter((g) => g.layer === ly).sort((a, b) => a.y - b.y);
+    for (let i = 0; i < col.length - 1; i += 1) {
+      hChannels.push((col[i].y + col[i].height + col[i + 1].y) / 2);
+    }
+  }
+  const laneUse = new Map();
+  const lane = (base) => {
+    const n = laneUse.get(base) || 0;
+    laneUse.set(base, n + 1);
+    return base + (n % 2 ? -1 : 1) * Math.ceil(n / 2) * L.laneStep;
+  };
+  const near = (channels, value) => [...channels].sort((a, b) => Math.abs(a - value) - Math.abs(b - value));
+
+  // ---- Route one connection ---------------------------------------------------------
+  function routeConnection(conn) {
+    const from = sized.get(conn.from);
+    const to = sized.get(conn.to);
+    if (!from || !to) return;
+    const skip = new Set([from.id, to.id]);
+    const sides = { left: 'left', right: 'right', top: 'top', bottom: 'bottom' };
+    const candidates = [];
+
+    const push = (fromSide, toSide, mids) => candidates.push({ fromSide, toSide, mids });
+
+    // F1: straight, axis-aligned.
+    if (Math.abs(from.cy - to.cy) < 1) push(to.cx > from.cx ? 'right' : 'left', to.cx > from.cx ? 'left' : 'right', []);
+    if (Math.abs(from.cx - to.cx) < 1) push(to.cy > from.cy ? 'bottom' : 'top', to.cy > from.cy ? 'top' : 'bottom', []);
+
+    // F2: horizontal-vertical-horizontal through a vertical gutter.
+    for (const vx of near(vChannels, (from.cx + to.cx) / 2).slice(0, 4)) {
+      const fs = vx > from.cx ? 'right' : 'left';
+      const ts = vx > to.cx ? 'right' : 'left';
+      push(fs, ts, (s, e) => [[vx, s[1]], [vx, e[1]]]);
+    }
+    // F3: vertical-horizontal-vertical through a horizontal channel.
+    for (const hy of near(hChannels, (from.cy + to.cy) / 2).slice(0, 4)) {
+      const fs = hy > from.cy ? 'bottom' : 'top';
+      const ts = hy > to.cy ? 'bottom' : 'top';
+      push(fs, ts, (s, e) => [[s[0], hy], [e[0], hy]]);
+    }
+    // F4: top/bottom exit, horizontal channel, vertical gutter, side entry.
+    for (const hy of near(hChannels, from.cy).slice(0, 3)) {
+      for (const vx of near(vChannels, to.cx).slice(0, 3)) {
+        const fs = hy > from.cy ? 'bottom' : 'top';
+        const ts = vx > to.cx ? 'right' : 'left';
+        push(fs, ts, (s, e) => [[s[0], hy], [vx, hy], [vx, e[1]]]);
+      }
+    }
+    // F4 mirrored: side exit, vertical gutter, horizontal channel, top/bottom entry.
+    for (const vx of near(vChannels, from.cx).slice(0, 3)) {
+      for (const hy of near(hChannels, to.cy).slice(0, 3)) {
+        const fs = vx > from.cx ? 'right' : 'left';
+        const ts = hy > to.cy ? 'bottom' : 'top';
+        push(fs, ts, (s, e) => [[vx, s[1]], [vx, hy], [e[0], hy]]);
+      }
+    }
+
+    // Materialize every candidate, then test in ascending path length so the
+    // shortest clean route wins (not merely the first family that fits).
+    const measured = [];
+    for (const cand of candidates) {
+      const s = anchor(from, sides[cand.fromSide]);
+      const e = anchor(to, sides[cand.toSide]);
+      const mids = typeof cand.mids === 'function' ? cand.mids(s, e) : cand.mids;
+      const points = dedupe([s, ...mids, e]);
+      if (points.length === 2 && Math.hypot(e[0] - s[0], e[1] - s[1]) < 24) continue;
+      let len = 0;
+      for (let i = 0; i < points.length - 1; i += 1) {
+        len += Math.abs(points[i + 1][0] - points[i][0]) + Math.abs(points[i + 1][1] - points[i][1]);
+      }
+      // Bends cost a little, so an equal-length straighter route is preferred.
+      measured.push({ ...cand, points, len: len + (points.length - 2) * 24 });
+    }
+    measured.sort((a, b) => a.len - b.len);
+    let chosen = null;
+    for (const cand of measured) {
+      if (!routeCollides(cand.points, rects, skip)) {
+        chosen = cand;
+        break;
+      }
+    }
+    if (!chosen) {
+      // Ladder exhausted — fall back to grid-based orthogonal A* obstacle
+      // routing, which finds an avoiding path whenever the gutters allow one.
+      const ortho = orthogonalRoute(from, to, rects, { margin: 10 });
+      if (ortho && ortho.length >= 2) {
+        conn.fromSide = sideOf(ortho[0], from);
+        conn.toSide = sideOf(ortho[ortho.length - 1], to);
+        conn.via = ortho.slice(1, -1);
+        conn.points = ortho;
+        if (conn.label) placeLabel(conn, ortho, rects);
+        return;
+      }
+      // Genuinely boxed in: plain auto route; operator can pin this one by hand.
+      console.warn(`archify auto-layout: no clean route for "${conn.from}" -> "${conn.to}" — emitting a direct route.`);
+      conn.route = 'auto';
+      return;
+    }
+
+    // Spread collinear edges across lanes inside the shared channel.
+    const adjusted = chosen.points.map((p) => [...p]);
+    for (let i = 1; i < adjusted.length - 1; i += 1) {
+      const p = adjusted[i];
+      const q = adjusted[i + 1] || p;
+      if (i < adjusted.length - 2 || adjusted.length === 4) {
+        if (p[0] === q[0] && vChannels.includes(p[0])) {
+          const shifted = lane(p[0]);
+          p[0] = shifted;
+          q[0] = shifted;
+        } else if (p[1] === q[1] && hChannels.includes(p[1])) {
+          const shifted = lane(p[1]);
+          p[1] = shifted;
+          q[1] = shifted;
+        }
+      }
+    }
+    const finalPts = dedupe(adjusted);
+    if (routeCollides(finalPts, rects, skip)) {
+      // Lane shift pushed the route into a box — keep the unshifted route.
+      conn.fromSide = chosen.fromSide;
+      conn.toSide = chosen.toSide;
+      conn.via = chosen.points.slice(1, -1);
+    } else {
+      conn.fromSide = chosen.fromSide;
+      conn.toSide = chosen.toSide;
+      conn.via = finalPts.slice(1, -1);
+    }
+
+    // ---- Label placement: shared sampler (on-segment spots, then pushed off).
+    if (conn.label) {
+      const pts = [anchor(from, sides[conn.fromSide]), ...conn.via, anchor(to, sides[conn.toSide])];
+      placeLabel(conn, pts, rects);
+    }
+  }
+
+  for (const conn of connections) routeConnection(conn);
+
+  // Write back pos/size.
+  for (const c of asArray(arch.components)) {
+    const m = sized.get(c.id);
+    c.pos = [Math.round(m.x), Math.round(m.y)];
+    c.size = [m.width, m.height];
+  }
+  return arch;
+}
+
+
+// arch-render — pure SVG renderer for a LAID-OUT architecture IR.
+//
+// Takes an arch whose components already carry pos/size (from auto-layout's
+// autoLayout) and connections carry via/fromSide/toSide (or an explicit points
+// polyline), and returns the inner `<svg>…</svg>` markup. No ELK, no
+// simple-icons, no CLI — just the draw. Dual-use: imported by node, and
+// concatenated (import-stripped) into the unified studio's browser bundle, so
+// the same renderer runs live in the browser.
+
+
+
+
+const ICON_DEFS = `        <symbol id="ai-frontend" viewBox="0 0 12 12"><path d="M1 1.5h10v6.5H1z M4.5 9.5h3V11h-3z"/></symbol>
+        <symbol id="ai-backend" viewBox="0 0 12 12"><path fill-rule="evenodd" d="M5 1h2l.3 1.4 1.2.5 1.2-.8 1.4 1.4-.8 1.2.5 1.2L12 6.2V7l-1.4.3-.5 1.2.8 1.2-1.4 1.4-1.2-.8-1.2.5L7 12H5l-.3-1.4-1.2-.5-1.2.8L.9 9.5l.8-1.2-.5-1.2L0 6.8V6l1.4-.3.5-1.2-.8-1.2L2.5 1.9l1.2.8 1.2-.5L5 1zm1 3.4A1.6 1.6 0 1 0 6 7.6 1.6 1.6 0 0 0 6 4.4z"/></symbol>
+        <symbol id="ai-database" viewBox="0 0 12 12"><path d="M6 .8c2.6 0 4.6.8 4.6 1.9v6.6c0 1.1-2 1.9-4.6 1.9s-4.6-.8-4.6-1.9V2.7C1.4 1.6 3.4.8 6 .8zm4.6 4c-.8.7-2.6 1.1-4.6 1.1S2.2 5.5 1.4 4.8"/></symbol>
+        <symbol id="ai-security" viewBox="0 0 12 12"><path d="M6 .6 10.8 2.5v3.8c0 2.7-2.6 4.5-4.8 5.1C3.8 10.8 1.2 9 1.2 6.3V2.5z"/></symbol>
+        <symbol id="ai-messagebus" viewBox="0 0 12 12"><path d="M.8 3.4h5.4V1.2L10.8 5 6.2 8.8V6.6H.8z M2 9.6h7v1.2H2z"/></symbol>
+        <symbol id="ai-cloud" viewBox="0 0 12 12"><path d="M3.4 9.8a2.6 2.6 0 0 1-.3-5.2 3.2 3.2 0 0 1 6.2-.6 2.4 2.4 0 0 1-.4 4.8z"/></symbol>
+        <symbol id="ai-external" viewBox="0 0 12 12"><path d="M6 1.2a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6zM1.4 11c0-2.5 2.1-4 4.6-4s4.6 1.5 4.6 4z"/></symbol>`;
+const TYPE_LABELS = { frontend: 'Frontend', backend: 'Backend', database: 'Database', cloud: 'Cloud', security: 'Security', messagebus: 'Message bus', external: 'External' };
+const ARL = { margin: 40, legendH: 44, bPad: 18, bExtra: 16 };
+
+// minimal markdown: **bold**, *italic*, `code` -> styled tspans (escaped)
+function mdSpans(text) {
+  const src = String(text == null ? '' : text);
+  const re = /(\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`)/g;
+  let out = ''; let last = 0; let m;
+  while ((m = re.exec(src)) !== null) {
+    if (m.index > last) out += esc(src.slice(last, m.index));
+    if (m[2] !== undefined) out += `<tspan font-weight="700">${esc(m[2])}</tspan>`;
+    else if (m[3] !== undefined) out += `<tspan font-style="italic">${esc(m[3])}</tspan>`;
+    else out += `<tspan class="t-frontend">${esc(m[4])}</tspan>`;
+    last = m.index + m[1].length;
+  }
+  out += esc(src.slice(last));
+  return out;
+}
+function iconHref(c) { return '#ai-' + (c.type || 'external'); }
+
+function renderArchSvg(arch) {
+  const comps = asArray(arch.components).map((c) => {
+    const pos = Array.isArray(c.pos) ? c.pos : [0, 0];
+    const size = Array.isArray(c.size) ? c.size : [130, 60];
+    return { ...c, x: pos[0], y: pos[1], width: size[0], height: size[1], cx: pos[0] + size[0] / 2, cy: pos[1] + size[1] / 2 };
+  });
+  const byId = new Map(comps.map((c) => [c.id, c]));
+
+  const boundaries = asArray(arch.boundaries).map((b) => {
+    const members = asArray(b.wraps).map((id) => byId.get(id)).filter(Boolean);
+    if (!members.length) return null;
+    const minX = Math.min(...members.map((m) => m.x));
+    const minY = Math.min(...members.map((m) => m.y));
+    const maxX = Math.max(...members.map((m) => m.x + m.width));
+    const maxY = Math.max(...members.map((m) => m.y + m.height));
+    return { ...b, x: minX - ARL.bPad, y: minY - ARL.bPad, width: maxX - minX + ARL.bPad * 2, height: maxY - minY + ARL.bPad + ARL.bExtra };
+  }).filter(Boolean);
+
+  let maxX = 0; let maxY = 0;
+  comps.forEach((c) => { maxX = Math.max(maxX, c.x + c.width); maxY = Math.max(maxY, c.y + c.height); });
+  boundaries.forEach((b) => { maxX = Math.max(maxX, b.x + b.width); maxY = Math.max(maxY, b.y + b.height); });
+  const vbw = Math.ceil(maxX + ARL.margin);
+  const vbh = Math.ceil(maxY + ARL.margin + ARL.legendH);
+  const legendY = vbh - 16;
+
+  const pathFor = (conn) => {
+    if (Array.isArray(conn.points) && conn.points.length >= 2) return { points: conn.points, d: roundedPath(conn.points, 6) };
+    const from = byId.get(conn.from); const to = byId.get(conn.to);
+    if (!from || !to) return { points: [[0, 0], [0, 0]], d: '' };
+    const start = anchor(from, chosenSide(conn.fromSide, defaultFromSide(from, to)));
+    const end = anchor(to, chosenSide(conn.toSide, defaultToSide(from, to)));
+    const points = [start, ...(conn.via || []), end];
+    return { points, d: roundedPath(points, 8) };
+  };
+
+  const rBoundary = (b, i) => {
+    const cls = b.kind === 'security-group' ? 'c-security-group' : 'c-region';
+    const labelCls = b.kind === 'security-group' ? 't-security' : 't-cloud';
+    const rx = b.kind === 'security-group' ? 8 : 12;
+    const icon = b.kind === 'security-group' ? 'ai-security' : 'ai-cloud';
+    return `        <g data-boundary="${i}">
+        <rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" rx="${rx}" class="${cls}" stroke-width="1"/>
+        <use href="#${icon}" x="${b.x + 9}" y="${b.y + 9}" width="10" height="10" class="${labelCls}"/>
+        <text x="${b.x + 23}" y="${b.y + 18}" class="${labelCls}" font-size="9" font-weight="600">${esc(b.label)}</text>
+        </g>`;
+  };
+
+  const rPath = (conn, i) => {
+    const [cls, marker] = arrowClassMap[conn.variant || 'default'] || arrowClassMap.default;
+    const routed = pathFor(conn);
+    if (!routed.d) return '';
+    const sw = conn.variant === 'emphasis' ? 1.8 : 1.5;
+    let dot = '';
+    if (arch.meta && arch.meta.animate) {
+      let len = 0; const pts = routed.points;
+      for (let k = 0; k < pts.length - 1; k += 1) len += Math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]);
+      const dur = Math.min(14, Math.max(2.5, len / 130)).toFixed(1);
+      dot = `\n        <circle r="${conn.variant === 'emphasis' ? 3.4 : 2.6}" class="m-${(conn.variant || 'default') === 'default' ? 'default' : conn.variant}" opacity="0.9"><animateMotion dur="${dur}s" repeatCount="indefinite" path="${routed.d.replace(/"/g, '')}"/></circle>`;
+    }
+    return `        <path d="${routed.d}" class="${cls}" stroke-width="${sw}" marker-end="url(#${marker})" data-conn="${i}"${conn.hidden ? ' display="none"' : ''}/>${dot}`;
+  };
+
+  const rLabel = (conn, i) => {
+    if (!conn.label && !conn.perm) return '';
+    const [lx, ly] = labelPoint(conn, pathFor(conn).points);
+    const w = Math.max(30, textUnits(conn.label || conn.perm) * 4.8 + 10);
+    const permH = conn.perm ? 12 : 0;
+    const parts = [`        <g data-connlabel="${i}"${conn.hidden ? ' display="none"' : ''}>`,
+      `        <rect x="${lx - w / 2}" y="${ly - 10}" width="${w}" height="${14 + permH}" rx="3" class="c-mask"/>`];
+    if (conn.label) parts.push(`        <text x="${lx}" y="${ly}" class="${variantAccent(conn.variant)}" font-size="8" text-anchor="middle">${mdSpans(conn.label)}</text>`);
+    if (conn.perm) parts.push(`        <text x="${lx}" y="${ly + (conn.label ? 11 : 0)}" class="t-security" font-size="7" text-anchor="middle">&#128274; ${esc(conn.perm)}</text>`);
+    parts.push('        </g>');
+    return parts.join('\n');
+  };
+
+  const rComp = (c) => {
+    const fill = componentFill[c.type] || 'c-external';
+    const accent = componentText[c.type] || 't-muted';
+    const bullets = asArray(c.bullets);
+    let body;
+    if (bullets.length) {
+      const parts = [
+        `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="8" class="c-mask"/>`,
+        `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="8" class="${fill}" stroke-width="1.5"/>`,
+        `        <use href="${iconHref(c)}" x="${c.x + 11}" y="${c.y + 10}" width="12" height="12" class="${accent}"/>`,
+        `        <text x="${c.x + 29}" y="${c.y + 19}" class="t-primary" font-size="11.5" font-weight="600">${mdSpans(c.label)}</text>`,
+      ];
+      if (c.sublabel) parts.push(`        <text x="${c.x + 29}" y="${c.y + 33}" class="${accent}" font-size="8.5">${mdSpans(c.sublabel)}</text>`);
+      let by = c.y + 50;
+      for (const b of bullets) { parts.push(`        <text x="${c.x + 12}" y="${by}" class="t-muted" font-size="8">&#8226; ${mdSpans(b)}</text>`); by += 14; }
+      if (c.tag) parts.push(`        <text x="${c.cx}" y="${c.y + c.height - 7}" class="${accent}" font-size="7" text-anchor="middle">${esc(c.tag)}</text>`);
+      body = parts.join('\n');
+    } else {
+      const hasSub = c.sublabel != null && c.sublabel !== '';
+      const labelY = hasSub ? c.y + c.height / 2 - 2 : c.y + c.height / 2 + 4;
+      const sub = hasSub ? `\n        <text x="${c.x + 30}" y="${c.y + c.height / 2 + 12}" class="t-muted" font-size="9">${esc(c.sublabel)}</text>` : '';
+      const tag = c.tag ? `\n        <text x="${c.cx}" y="${c.y + c.height - 8}" class="${accent}" font-size="7" text-anchor="middle">${esc(c.tag)}</text>` : '';
+      body = `        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="6" class="c-mask"/>
+        <rect x="${c.x}" y="${c.y}" width="${c.width}" height="${c.height}" rx="6" class="${fill}" stroke-width="1.5"/>
+        <use href="${iconHref(c)}" x="${c.x + 11}" y="${c.y + c.height / 2 - 11}" width="12" height="12" class="${accent}"/>
+        <text x="${c.x + 30}" y="${labelY}" class="t-primary" font-size="11" font-weight="600">${esc(c.label)}</text>${sub}${tag}`;
+    }
+    return `        <g data-comp="${esc(c.id)}"${c.hidden ? ' display="none"' : ''}>
+${body}
+        </g>`;
+  };
+
+  const rLegend = () => {
+    const used = []; const seen = new Set();
+    comps.forEach((c) => { if (!seen.has(c.type)) { seen.add(c.type); used.push(c.type); } });
+    let x = ARL.margin;
+    const parts = [`        <text x="${x}" y="${legendY - 13}" class="t-primary" font-size="9" font-weight="600">Legend</text>`];
+    for (const type of used) {
+      parts.push(`        <rect x="${x}" y="${legendY - 8}" width="14" height="9" rx="2" class="${componentFill[type] || 'c-external'}" stroke-width="1"/>`);
+      parts.push(`        <text x="${x + 20}" y="${legendY}" class="t-muted" font-size="8">${TYPE_LABELS[type] || type}</text>`);
+      x += 30 + (textUnits(TYPE_LABELS[type] || type) * 5 + 28);
+    }
+    return parts.join('\n');
+  };
+
+  const titleH = 60;
+  const title = `        <text x="40" y="${-titleH + 26}" class="t-primary" font-size="16" font-weight="700">${esc((arch.meta && arch.meta.title) || 'Architecture')}</text>`
+    + (arch.meta && arch.meta.subtitle ? `\n        <text x="40" y="${-titleH + 44}" class="t-muted" font-size="9.5">${esc(arch.meta.subtitle)}</text>` : '');
+
+  return `      <svg viewBox="0 ${-titleH} ${vbw} ${vbh + titleH}" role="img" aria-label="${esc(((arch.meta && arch.meta.title) || 'Architecture') + ' (architecture diagram)')}">
+${title}
+${renderDefinitions()}
+${ICON_DEFS}
+        <rect width="100%" height="100%" fill="url(#grid)"/>
+${boundaries.map(rBoundary).join('\n\n')}
+${asArray(arch.connections).map(rPath).join('\n')}
+${comps.map(rComp).join('\n\n')}
+${asArray(arch.connections).map(rLabel).join('\n')}
+${rLegend()}
+      </svg>`;
+}
+
+        return { parse: parse, autoLayout: autoLayout, routeConnections: routeConnections, render: renderArchSvg };
+      })();
+      window.SEQ = (function () {
+// seq-core — the .seq sequence-diagram engine with ZERO imports, so the exact
+// same parse + auto-layout + SVG code runs in node (CLI / tests) and, stripped
+// of its `export` keywords, inside the browser (the live editor in Phase 2).
+//
+// Exports: parse, serialize, layoutSequence, renderSvg, DEFS, esc, textUnits.
+
+// ---- tiny shared helpers (inlined; no shared/utils import) -------------------
+const ESCAPE_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+function esc(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ESCAPE_MAP[c]);
+}
+const FULLWIDTH_RE = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-￦]/;
+function textUnits(text) {
+  let units = 0;
+  for (const ch of String(text == null ? '' : text)) units += FULLWIDTH_RE.test(ch) ? 2 : 1;
+  return units;
+}
+
+// ============================ PARSER =========================================
+// Grammar follows sequencediagram.org (see docs/sequencediagram-org-grammar.md,
+// reverse-engineered from all.min.js). Clean-room reimplementation of the public
+// text syntax + the entityMessage arrow decode rules.
+const STEREOTYPE = new Set(['participant', 'rparticipant', 'actor', 'database', 'boundary', 'control', 'entity']);
+const FRAG_OPS = new Set(['alt', 'opt', 'loop', 'par', 'break', 'critical', 'group', 'seq', 'strict', 'neg', 'ignore', 'consider', 'assert', 'thread']);
+const NOTE_KW = new Set(['note', 'box', 'rbox', 'abox', 'aboxleft', 'aboxright', 'ref']);
+// message arrow: forward (-{1,2}>{1,2}), backward (<{1,2}-{1,2}), headless (--),
+// each optionally a lost-message X. Requires a head or `--` so hyphens in ids
+// never split a message line.
+const ARROW = '(<{1,2}-{1,2}x?|-{1,2}>{1,2}x?|-{1,2}>?x|-{2})';
+const MSG_RE = new RegExp('^(.+?)\\s*' + ARROW + '\\s*([+\\-]?)\\s*([^:]*?)\\s*(?::\\s*(.*))?$');
+function unquote(s) {
+  const t = String(s).trim();
+  const m = t.match(/^"(.*)"$/);
+  return m ? m[1] : t;
+}
+
+function parse(text) {
+  const meta = { title: '', autonumber: false };
+  const participants = [];
+  const index = new Map();
+  const events = [];
+  const participantGroups = [];
+  let pgroup = null;
+  const blockStack = []; // 'frag' | 'pgroup' — so `end` closes the right block
+  const ensure = (id, type) => {
+    if (!index.has(id)) {
+      index.set(id, participants.length);
+      participants.push({ id, label: id, type: type || 'participant' });
+    } else if (type && type !== 'participant') {
+      participants[index.get(id)].type = type;
+    }
+    return id;
+  };
+
+  const srcLines = String(text).split(/\r?\n/);
+  let lineNo = 0;
+  // stamp every event with the source line it came from, so the live editor can
+  // map a dragged element back to the text and rewrite it (sequencediagram.org's
+  // entryMover model: a drag is a source edit + re-parse).
+  const push = (ev) => { ev._line = lineNo; events.push(ev); };
+  for (lineNo = 0; lineNo < srcLines.length; lineNo += 1) {
+    const rawLine = srcLines[lineNo];
+    const t = rawLine.trim();
+    if (!t || t.startsWith('#') || t.startsWith('//')) continue;
+    let m;
+    if ((m = t.match(/^title\s+(.+)$/i))) { meta.title = m[1].trim(); continue; }
+    if (/^autonumber\b/i.test(t)) { meta.autonumber = true; continue; }
+    if ((m = t.match(/^parallel\s+(on|off)\b/i))) { push({ kind: 'parallel', on: m[1].toLowerCase() === 'on' }); continue; }
+    if ((m = t.match(/^participantgroup\b\s*(.*)$/i))) {
+      pgroup = { label: unquote(m[1].trim()), ids: [] };
+      participantGroups.push(pgroup); blockStack.push('pgroup'); continue;
+    }
+    if ((m = t.match(/^([a-z]+)\s+(.+)$/i)) && STEREOTYPE.has(m[1].toLowerCase())) {
+      const kw = m[1].toLowerCase();
+      const type = kw === 'rparticipant' ? 'participant' : kw;
+      const rest = m[2].trim();
+      const asM = rest.match(/^(.+?)\s+as\s+(.+)$/i);
+      const id = asM ? unquote(asM[1]) : unquote(rest);
+      const label = asM ? unquote(asM[2]) : id;
+      ensure(id, type);
+      const p = participants[index.get(id)];
+      p.label = label; p.type = type;
+      if (kw === 'rparticipant') p.rAlign = true;
+      if (pgroup) pgroup.ids.push(id);
+      continue;
+    }
+    if ((m = t.match(/^(activate|deactivate|deactivateafter)\s+(\S+)/i))) {
+      const kind = m[1].toLowerCase().startsWith('activate') ? 'activate' : 'deactivate';
+      ensure(m[2]); push({ kind, id: m[2] }); continue;
+    }
+    if ((m = t.match(/^([a-z]+)\b\s*(.*)$/i)) && FRAG_OPS.has(m[1].toLowerCase())) {
+      push({ kind: 'fragment', op: m[1].toLowerCase(), label: m[2].trim() }); blockStack.push('frag'); continue;
+    }
+    if ((m = t.match(/^(else|and)\b\s*(.*)$/i))) { push({ kind: 'else', label: m[2].trim() }); continue; }
+    if (/^end\b/i.test(t)) {
+      if (blockStack.length && blockStack[blockStack.length - 1] === 'pgroup') { blockStack.pop(); pgroup = null; }
+      else { push({ kind: 'end' }); if (blockStack.length) blockStack.pop(); }
+      continue;
+    }
+    if ((m = t.match(/^([a-z]+)\s+(over|left of|right of)\s+(.+?)\s*:\s*(.*)$/i)) && NOTE_KW.has(m[1].toLowerCase())) {
+      const pl = m[2].toLowerCase();
+      const placement = pl.startsWith('over') ? 'over' : (pl.startsWith('left') ? 'left' : 'right');
+      const ids = m[3].split(',').map((s) => s.trim()).filter(Boolean);
+      ids.forEach((id) => ensure(id));
+      push({ kind: 'note', noteType: m[1].toLowerCase(), placement, ids, text: m[4].trim() });
+      continue;
+    }
+    if ((m = t.match(/^divider\b\s*(.*)$/i))) { push({ kind: 'divider', text: m[1].trim() }); continue; }
+    if ((m = t.match(/^(create|destroy|destroyafter|destroysilent)\s+(\S+)/i))) {
+      ensure(m[2]); push({ kind: m[1].toLowerCase().startsWith('create') ? 'create' : 'destroy', id: m[2] }); continue;
+    }
+    // message — full sequencediagram.org arrow table + decode rules
+    if ((m = t.match(MSG_RE)) && /[<>]|--/.test(m[2])) {
+      const tok = m[2];
+      const backward = tok[0] === '<';
+      let from = m[1].trim();
+      let to = m[4].trim();
+      if (backward) { const tmp = from; from = to || from; to = tmp; } // arrow points at written `from`
+      ensure(from); if (to) ensure(to); else to = from;
+      push({
+        kind: 'message', from, to,
+        line: tok.indexOf('--') > -1 ? 'dashed' : 'solid',
+        head: (tok.indexOf('>>') > -1 || tok.indexOf('<<') > -1) ? 'open' : (tok.indexOf('>') > -1 || tok.indexOf('<') > -1 ? 'filled' : 'none'),
+        lost: tok.indexOf('x') > -1,
+        activate: m[3] === '+' ? 1 : 0,
+        deactivate: m[3] === '-' ? 1 : 0,
+        self: from === to,
+        label: (m[5] || '').trim(),
+      });
+      continue;
+    }
+    push({ kind: 'unknown', text: t });
+  }
+  return { diagram_type: 'sequence', schema_version: 1, meta, participants, events, participantGroups };
+}
+
+function serialize(ir) {
+  const out = [];
+  if (ir.meta && ir.meta.title) out.push('title ' + ir.meta.title);
+  if (ir.meta && ir.meta.autonumber) out.push('autonumber');
+  if (out.length) out.push('');
+  for (const p of ir.participants || []) {
+    const kw = p.type && p.type !== 'participant' ? p.type : 'participant';
+    out.push(p.label && p.label !== p.id ? (kw + ' ' + p.id + ' as ' + p.label) : (kw + ' ' + p.id));
+  }
+  out.push('');
+  let indent = 0;
+  const pad = () => '  '.repeat(Math.max(0, indent));
+  for (const ev of ir.events || []) {
+    if (ev.kind === 'message') {
+      const arrow = (ev.line === 'dashed' ? '--' : '-') + (ev.head === 'open' ? '>>' : '>')
+        + (ev.activate ? '+' : ev.deactivate ? '-' : '');
+      out.push(pad() + ev.from + ' ' + arrow + ' ' + ev.to + (ev.label ? ' : ' + ev.label : ''));
+    } else if (ev.kind === 'activate') out.push(pad() + 'activate ' + ev.id);
+    else if (ev.kind === 'deactivate') out.push(pad() + 'deactivate ' + ev.id);
+    else if (ev.kind === 'create') out.push(pad() + 'create ' + ev.id);
+    else if (ev.kind === 'destroy') out.push(pad() + 'destroy ' + ev.id);
+    else if (ev.kind === 'divider') out.push(pad() + 'divider ' + ev.text);
+    else if (ev.kind === 'note') out.push(pad() + (ev.noteType || 'note') + ' ' + (ev.placement === 'over' ? 'over' : ev.placement + ' of') + ' ' + ev.ids.join(',') + ' : ' + ev.text);
+    else if (ev.kind === 'fragment') { out.push(pad() + ev.op + (ev.label ? ' ' + ev.label : '')); indent += 1; }
+    else if (ev.kind === 'else') { indent = Math.max(0, indent - 1); out.push(pad() + 'else' + (ev.label ? ' ' + ev.label : '')); indent += 1; }
+    else if (ev.kind === 'end') { indent = Math.max(0, indent - 1); out.push(pad() + 'end'); }
+    else if (ev.kind === 'unknown') out.push(pad() + ev.text);
+  }
+  return out.join('\n') + '\n';
+}
+
+// ============================ AUTO-LAYOUT ====================================
+const L = {
+  marginX: 46, partTop: 70, partH: 44, gapBelowHead: 34, msgGap: 40,
+  selfH: 34, selfW: 44, noteGapY: 10, noteH: 30, notePadX: 12,
+  fragHeadGap: 26, fragLabelH: 22, fragInnerTop: 16, fragEndPad: 12, fragPadX: 12,
+  barW: 10, barNest: 6, bottomPad: 40,
+};
+function participantWidth(p) { return Math.max(78, Math.ceil(textUnits(p.label) * 7.2) + 26); }
+
+function layoutSequence(ir) {
+  const parts = (ir.participants || []).map((p) => ({ ...p, w: participantWidth(p) }));
+  const index = new Map(parts.map((p, i) => [p.id, i]));
+  const events = ir.events || [];
+
+  const gap = new Array(Math.max(0, parts.length - 1)).fill(74);
+  for (const ev of events) {
+    if (ev.kind !== 'message' || ev.self || !ev.label) continue;
+    const a = index.get(ev.from); const b = index.get(ev.to);
+    if (a == null || b == null) continue;
+    const lo = Math.min(a, b); const hi = Math.max(a, b);
+    if (hi - lo !== 1) continue;
+    const need = Math.ceil(textUnits(ev.label) * 6.4) + 24 - (parts[lo].w / 2 + parts[hi].w / 2);
+    if (need > gap[lo]) gap[lo] = Math.min(need, 360);
+  }
+  let cx = L.marginX + (parts[0] ? parts[0].w / 2 : 0);
+  parts.forEach((p, i) => {
+    if (i > 0) cx += parts[i - 1].w / 2 + gap[i - 1] + p.w / 2;
+    p.cx = cx; p.x = cx - p.w / 2;
+  });
+
+  const lifelineTop = L.partTop + L.partH;
+  let y = lifelineTop + L.gapBelowHead;
+  const open = {};
+  const activations = [];
+  const messages = [];
+  const notes = [];
+  const fragments = [];
+  const dividers = [];
+  const fragStack = [];
+  const createY = {};
+  const destroyY = {};
+  let parActive = false;
+  let parY = 0;
+  let num = 1;
+
+  const touch = (i) => { for (const f of fragStack) { if (i < f.minI) f.minI = i; if (i > f.maxI) f.maxI = i; } };
+  const isActive = (id) => (open[id] && open[id].length > 0);
+  const activeLevel = (id) => (open[id] ? open[id].length : 0);
+  const edge = (id, i, otherI) => {
+    if (!isActive(id)) return parts[i].cx;
+    const lvl = activeLevel(id) - 1;
+    const half = L.barW / 2 + lvl * L.barNest;
+    return parts[i].cx + (otherI > i ? half : -half);
+  };
+  const openAct = (id) => {
+    if (!index.has(id)) return;
+    (open[id] = open[id] || []).push({ y1: y, level: open[id] ? open[id].length : 0 });
+  };
+  const closeAct = (id, atY) => {
+    const st = open[id];
+    if (!st || !st.length) return;
+    const rec = st.pop();
+    const i = index.get(id);
+    activations.push({
+      type: parts[i].type,
+      x: parts[i].cx - L.barW / 2 + rec.level * L.barNest,
+      w: L.barW, y1: rec.y1, y2: Math.max(atY, rec.y1 + 12),
+    });
+  };
+
+  for (const ev of events) {
+    if (ev.kind === 'message') {
+      const fi = index.get(ev.from); const ti = index.get(ev.to);
+      if (fi == null || ti == null) continue;
+      touch(fi); touch(ti);
+      const my = parActive ? parY : y;
+      if (ev.self) {
+        const baseX = edge(ev.from, fi, fi + 1);
+        messages.push({ self: true, x1: baseX, y1: my, w: L.selfW, h: L.selfH, line: ev.line, head: ev.head, label: ev.label, number: ir.meta && ir.meta.autonumber ? num++ : null, _line: ev._line, from: ev.from, to: ev.to });
+        if (ev.activate) openAct(ev.to);
+        if (ev.deactivate) closeAct(ev.from, my + L.selfH);
+        if (!parActive) y += L.selfH + 10;
+      } else {
+        if (ev.activate) openAct(ev.to);
+        const dir = ti > fi ? 1 : -1;
+        const x1 = edge(ev.from, fi, ti);
+        const x2 = ev.lost ? x1 + dir * 72 : edge(ev.to, ti, fi);
+        messages.push({ self: false, x1, y1: my, x2, y2: my, line: ev.line, head: ev.head, label: ev.label, dir, lost: !!ev.lost, number: ir.meta && ir.meta.autonumber ? num++ : null, _line: ev._line, from: ev.from, to: ev.to });
+        if (ev.deactivate) closeAct(ev.from, my);
+        if (!parActive) y += L.msgGap;
+      }
+    } else if (ev.kind === 'activate') openAct(ev.id);
+    else if (ev.kind === 'deactivate') closeAct(ev.id, y);
+    else if (ev.kind === 'parallel') { if (ev.on) { parActive = true; parY = y; } else { parActive = false; y = parY + L.msgGap; } }
+    else if (ev.kind === 'create') { if (index.has(ev.id)) { createY[ev.id] = y; touch(index.get(ev.id)); } y += 10; }
+    else if (ev.kind === 'destroy') { if (index.has(ev.id)) { destroyY[ev.id] = y; touch(index.get(ev.id)); } y += 14; }
+    else if (ev.kind === 'divider') { y += 16; dividers.push({ y, text: ev.text, _line: ev._line }); y += 24; }
+    else if (ev.kind === 'note') {
+      const ids = ev.ids.map((id) => index.get(id)).filter((i) => i != null);
+      if (!ids.length) continue;
+      ids.forEach(touch);
+      const tw = Math.ceil(textUnits(ev.text) * 6.6) + L.notePadX * 2;
+      let nx; let nw;
+      if (ev.placement === 'over') {
+        const lo = Math.min(...ids); const hi = Math.max(...ids);
+        const left = parts[lo].cx; const right = parts[hi].cx;
+        nw = Math.max(tw, right - left + 70);
+        nx = (left + right) / 2 - nw / 2;
+      } else if (ev.placement === 'left') { nw = tw; nx = parts[ids[0]].cx - parts[ids[0]].w / 2 - 16 - nw; }
+      else { nw = tw; nx = parts[ids[0]].cx + parts[ids[0]].w / 2 + 16; }
+      y += L.noteGapY;
+      notes.push({ x: nx, y, w: nw, h: L.noteH, text: ev.text, _line: ev._line });
+      y += L.noteH + L.noteGapY;
+    } else if (ev.kind === 'fragment') {
+      y += L.fragHeadGap;
+      fragStack.push({ op: ev.op, label: ev.label, y1: y, minI: parts.length, maxI: -1, branches: [] });
+      y += L.fragLabelH + L.fragInnerTop;
+    } else if (ev.kind === 'else') {
+      const f = fragStack[fragStack.length - 1];
+      if (f) { y += 6; f.branches.push({ y, label: ev.label }); y += L.fragInnerTop; }
+    } else if (ev.kind === 'end') {
+      const f = fragStack.pop();
+      if (f) {
+        const y2 = y + L.fragEndPad;
+        const has = f.maxI >= 0;
+        const lo = has ? f.minI : 0;
+        const hi = has ? f.maxI : parts.length - 1;
+        const x = parts[lo].cx - parts[lo].w / 2 - L.fragPadX;
+        const x2 = parts[hi].cx + parts[hi].w / 2 + L.fragPadX;
+        fragments.push({ op: f.op, label: f.label, x, y: f.y1, w: x2 - x, h: y2 - f.y1, branches: f.branches });
+        y = y2 + 8;
+      }
+    }
+  }
+  for (const id of Object.keys(open)) while (open[id] && open[id].length) closeAct(id, y);
+
+  const lifelineBottom = y + 6;
+  const rightX = parts.length ? Math.max(...parts.map((p) => p.x + p.w)) : 200;
+  const fragRight = fragments.length ? Math.max(...fragments.map((f) => f.x + f.w)) : 0;
+  const noteRight = notes.length ? Math.max(...notes.map((n) => n.x + n.w)) : 0;
+  const noteLeft = notes.length ? Math.min(...notes.map((n) => n.x)) : L.marginX;
+  const W = Math.ceil(Math.max(rightX, fragRight, noteRight) + L.marginX);
+  const H = Math.ceil(lifelineBottom + L.bottomPad);
+  const minX = Math.min(L.marginX, noteLeft - 8);
+
+  const participantsScene = parts.map((p) => {
+    const cre = createY[p.id];
+    const des = destroyY[p.id];
+    return {
+      id: p.id, label: p.label, type: p.type, cx: p.cx, x: p.x, w: p.w,
+      headY: cre != null ? cre : L.partTop, h: L.partH,
+      created: cre != null, destroyed: des != null, destroyY: des != null ? des : null,
+    };
+  });
+  const lifelinesScene = parts.map((p) => {
+    const cre = createY[p.id]; const des = destroyY[p.id];
+    return { cx: p.cx, top: cre != null ? cre + L.partH : lifelineTop, bottom: des != null ? des : lifelineBottom };
+  });
+  const groupsScene = (ir.participantGroups || []).map((g) => {
+    const cols = g.ids.map((id) => index.get(id)).filter((i) => i != null).map((i) => parts[i]);
+    if (!cols.length) return null;
+    const left = Math.min(...cols.map((c) => c.x)) - 12;
+    const right = Math.max(...cols.map((c) => c.x + c.w)) + 12;
+    return { label: g.label, x: left, y: L.partTop - 22, w: right - left, h: L.partH + 36 };
+  }).filter(Boolean);
+
+  return {
+    title: (ir.meta && ir.meta.title) || '',
+    participants: participantsScene,
+    lifelines: lifelinesScene,
+    participantGroups: groupsScene,
+    activations, messages, notes, fragments, dividers,
+    contentLeft: parts.length ? parts[0].x : L.marginX,
+    contentRight: rightX,
+    viewBox: [W, H], minX, lifelineTop, lifelineBottom,
+  };
+}
+
+// ============================ RENDER (SVG string) ============================
+const componentFill = { frontend: 'c-frontend', backend: 'c-backend', database: 'c-database', cloud: 'c-cloud', security: 'c-security', messagebus: 'c-messagebus', external: 'c-external' };
+const TYPE_FILL = { participant: 'backend', actor: 'external', database: 'database', boundary: 'frontend', control: 'security', entity: 'cloud' };
+const FRAG_TITLE = { alt: 'alt', opt: 'opt', loop: 'loop', par: 'par', break: 'break', critical: 'critical', group: 'group' };
+const fillClass = (type) => componentFill[TYPE_FILL[type] || 'backend'] || 'c-backend';
+
+function DEFS() {
+  return `        <defs>
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" class="m-default"/></marker>
+          <marker id="seq-open" markerWidth="13" markerHeight="10" refX="10" refY="5" orient="auto"><path d="M1 1 L11 5 L1 9" fill="none" stroke="#64748b" stroke-width="1.4"/></marker>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" class="c-grid" stroke-width="0.5"/></pattern>
+        </defs>`;
+}
+
+function rParticipant(p) {
+  const cls = fillClass(p.type);
+  const ty = p.headY;
+  const head = p.type === 'actor'
+    ? `        <circle cx="${p.cx}" cy="${ty - 14}" r="5" class="${cls}" stroke-width="1.4"/>
+        <path d="M ${p.cx} ${ty - 9} L ${p.cx} ${ty - 1} M ${p.cx - 6} ${ty - 6} L ${p.cx + 6} ${ty - 6} M ${p.cx} ${ty - 1} L ${p.cx - 5} ${ty + 4} M ${p.cx} ${ty - 1} L ${p.cx + 5} ${ty + 4}" class="a-default" stroke-width="1.3" fill="none"/>`
+    : '';
+  return `        <g data-participant="${esc(p.id)}">
+        <rect x="${p.x}" y="${ty}" width="${p.w}" height="${p.h}" rx="6" class="c-mask"/>
+        <rect x="${p.x}" y="${ty}" width="${p.w}" height="${p.h}" rx="6" class="${cls}" stroke-width="1.5"/>
+        <text x="${p.cx}" y="${ty + p.h / 2 + 4}" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">${esc(p.label)}</text>
+${head}
+        </g>`;
+}
+function rDestroyX(p) {
+  const s = 7; const cy = p.destroyY;
+  return `        <path d="M ${p.cx - s} ${cy - s} L ${p.cx + s} ${cy + s} M ${p.cx + s} ${cy - s} L ${p.cx - s} ${cy + s}" class="a-default" stroke-width="2"/>`;
+}
+function rGroup(g) {
+  return `        <rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="8" class="c-lane" stroke-width="1.2" stroke-dasharray="6,4"/>
+        <text x="${g.x + 8}" y="${g.y + 14}" class="t-dim" font-size="10" font-weight="700">${esc(g.label)}</text>`;
+}
+function rFoot(p, bottom) {
+  const cls = fillClass(p.type);
+  return `        <rect x="${p.x}" y="${bottom}" width="${p.w}" height="${p.h}" rx="6" class="c-mask"/>
+        <rect x="${p.x}" y="${bottom}" width="${p.w}" height="${p.h}" rx="6" class="${cls}" stroke-width="1.5"/>
+        <text x="${p.cx}" y="${bottom + p.h / 2 + 4}" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">${esc(p.label)}</text>`;
+}
+function rLifeline(l) { return `        <path d="M ${l.cx} ${l.top} L ${l.cx} ${l.bottom}" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>`; }
+function rActivation(a) {
+  const h = Math.max(8, a.y2 - a.y1);
+  return `        <rect x="${a.x}" y="${a.y1}" width="${a.w}" height="${h}" rx="2" class="c-mask"/>
+        <rect x="${a.x}" y="${a.y1}" width="${a.w}" height="${h}" rx="2" class="${fillClass(a.type)}" stroke-width="1"/>`;
+}
+function rNumber(m, x) {
+  if (m.number == null) return '';
+  const cy = m.self ? m.y1 - 6 : m.y1;
+  return `        <circle cx="${x}" cy="${cy}" r="8" class="c-mask"/>
+        <circle cx="${x}" cy="${cy}" r="8" class="c-lane" stroke-width="1"/>
+        <text x="${x}" y="${cy + 3}" class="t-muted" font-size="8" text-anchor="middle">${m.number}</text>`;
+}
+// Wrap an entry's SVG in a <g> the live editor can grab and map back to its
+// source line (sequencediagram.org's entryMover model: drag === source edit).
+function gEvt(kind, o, inner) {
+  const da = (o._line == null ? '' : ' data-evt="' + o._line + '"')
+    + ' data-kind="' + kind + '"'
+    + (o.from != null ? ' data-from="' + esc(o.from) + '"' : '')
+    + (o.to != null ? ' data-to="' + esc(o.to) + '"' : '');
+  return `        <g${da} style="cursor:grab">
+${inner}
+        </g>`;
+}
+function rMessage(m) {
+  const dash = m.line === 'dashed' ? ' stroke-dasharray="5,4"' : '';
+  const marker = m.head === 'open' ? 'seq-open' : 'arrowhead';
+  if (m.self) {
+    const x = m.x1; const w = m.w; const y = m.y1; const h = m.h;
+    const num = m.number != null ? rNumber(m, x - 12) : '';
+    return gEvt('message', m, `        <path d="M ${x} ${y} L ${x + w} ${y} L ${x + w} ${y + h} L ${x + 1} ${y + h}" class="a-default" fill="none" stroke-width="1.3"${dash} marker-end="url(#${marker})"/>
+        <text x="${x + w + 8}" y="${y + h / 2 + 3}" class="t-primary" font-size="10">${esc(m.label)}</text>${num}`);
+  }
+  const cx = (m.x1 + m.x2) / 2;
+  const labelW = Math.max(20, Math.ceil(textUnits(m.label) * 6.0) + 12);
+  const num = rNumber(m, m.dir > 0 ? m.x1 + 12 : m.x1 - 12);
+  const labelBox = m.label
+    ? `        <rect x="${cx - labelW / 2}" y="${m.y1 - 20}" width="${labelW}" height="15" rx="3" class="c-mask"/>
+        <text x="${cx}" y="${m.y1 - 9}" class="t-primary" font-size="10" text-anchor="middle">${esc(m.label)}</text>`
+    : '';
+  if (m.lost) {
+    // lost message: arrow stops short, ending in a failure X (no target anchor)
+    const ex = m.x2; const s = 6;
+    return gEvt('message', m, `        <path d="M ${m.x1} ${m.y1} L ${ex} ${m.y2}" class="a-default" stroke-width="1.4"${dash}/>
+        <path d="M ${ex - s} ${m.y2 - s} L ${ex + s} ${m.y2 + s} M ${ex + s} ${m.y2 - s} L ${ex - s} ${m.y2 + s}" class="a-default" stroke-width="2"/>
+${labelBox}${num}`);
+  }
+  return gEvt('message', m, `        <path d="M ${m.x1} ${m.y1} L ${m.x2} ${m.y2}" class="a-default" stroke-width="1.4"${dash} marker-end="url(#${marker})"/>
+${labelBox}${num}`);
+}
+function rNote(n) {
+  const fold = 9; const x = n.x; const y = n.y; const w = n.w; const h = n.h;
+  return gEvt('note', n, `        <path d="M ${x} ${y} L ${x + w - fold} ${y} L ${x + w} ${y + fold} L ${x + w} ${y + h} L ${x} ${y + h} Z" class="c-mask"/>
+        <path d="M ${x} ${y} L ${x + w - fold} ${y} L ${x + w} ${y + fold} L ${x + w} ${y + h} L ${x} ${y + h} Z" class="c-lane" stroke-width="1"/>
+        <path d="M ${x + w - fold} ${y} L ${x + w - fold} ${y + fold} L ${x + w} ${y + fold}" class="a-default" fill="none" stroke-width="0.8"/>
+        <text x="${x + w / 2}" y="${y + h / 2 + 3}" class="t-muted" font-size="9.5" text-anchor="middle">${esc(n.text)}</text>`);
+}
+const fragTabW = (f) => Math.max(34, (FRAG_TITLE[f.op] || f.op).length * 6 + 18);
+function rFragBox(f) {
+  const branchLines = (f.branches || []).map((b) =>
+    `        <path d="M ${f.x} ${b.y} L ${f.x + f.w} ${b.y}" class="a-default" stroke-width="0.8" stroke-dasharray="4,3"/>`).join('\n');
+  return `        <rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="4" class="c-lane" stroke-width="1.2"/>
+${branchLines}`;
+}
+function rFragLabel(f) {
+  const tabW = fragTabW(f); const tabH = 16;
+  const guard = f.label ? `[${f.label}]` : '';
+  const gx = f.x + tabW + 14;
+  const gw = Math.ceil(textUnits(guard) * 5.8) + 6;
+  const guardEl = guard
+    ? `        <rect x="${gx - 3}" y="${f.y + 2}" width="${gw}" height="13" class="c-mask"/>
+        <text x="${gx}" y="${f.y + tabH - 4}" class="t-dim" font-size="9.5" font-weight="600">${esc(guard)}</text>`
+    : '';
+  const branchLabels = (f.branches || []).map((b) => {
+    const bw = Math.ceil(textUnits(b.label) * 5.4) + 14;
+    return `        <rect x="${f.x + tabW + 9}" y="${b.y - 13}" width="${bw}" height="13" class="c-mask"/>
+        <text x="${f.x + tabW + 12}" y="${b.y - 4}" class="t-dim" font-size="9" font-style="italic">[${esc(b.label)}]</text>`;
+  }).join('\n');
+  return `        <path d="M ${f.x} ${f.y} L ${f.x + tabW} ${f.y} L ${f.x + tabW} ${f.y + tabH - 5} L ${f.x + tabW - 6} ${f.y + tabH} L ${f.x} ${f.y + tabH} Z" class="c-mask"/>
+        <path d="M ${f.x} ${f.y} L ${f.x + tabW} ${f.y} L ${f.x + tabW} ${f.y + tabH - 5} L ${f.x + tabW - 6} ${f.y + tabH} L ${f.x} ${f.y + tabH} Z" class="a-default" fill="none" stroke-width="1.1"/>
+        <text x="${f.x + 7}" y="${f.y + tabH - 4}" class="t-primary" font-size="9.5" font-weight="700">${esc(FRAG_TITLE[f.op] || f.op)}</text>
+${guardEl}
+${branchLabels}`;
+}
+
+function rDivider(d, left, right) {
+  const tw = Math.ceil(textUnits(d.text) * 6.2) + 18;
+  const cx = (left + right) / 2;
+  return gEvt('divider', d, `        <path d="M ${left} ${d.y} L ${right} ${d.y}" class="a-default" stroke-width="0.8" stroke-dasharray="2,4"/>
+        <rect x="${cx - tw / 2}" y="${d.y - 9}" width="${tw}" height="18" rx="3" class="c-mask"/>
+        <rect x="${cx - tw / 2}" y="${d.y - 9}" width="${tw}" height="18" rx="3" class="c-lane" stroke-width="1"/>
+        <text x="${cx}" y="${d.y + 4}" class="t-dim" font-size="9.5" font-weight="600" text-anchor="middle">${esc(d.text)}</text>`);
+}
+
+function renderSvg(scene) {
+  const vbx = Math.min(0, scene.minX || 0);
+  const W = scene.viewBox[0] - vbx;
+  const H = scene.viewBox[1];
+  const left = (scene.contentLeft || 40) - 6;
+  const right = (scene.contentRight || W) + 6;
+  const title = scene.title
+    ? `        <text x="${(vbx + W) / 2}" y="34" class="t-primary" font-size="15" font-weight="700" text-anchor="middle">${esc(scene.title)}</text>`
+    : '';
+  return `      <svg viewBox="${vbx} 0 ${W} ${H}" role="img" aria-label="${esc((scene.title || 'Sequence') + ' (sequence diagram)')}">
+${DEFS()}
+        <rect x="${vbx}" width="${W}" height="${H}" fill="url(#grid)"/>
+${title}
+${(scene.participantGroups || []).map(rGroup).join('\n\n')}
+${scene.fragments.map(rFragBox).join('\n\n')}
+${scene.lifelines.map(rLifeline).join('\n')}
+${scene.activations.map(rActivation).join('\n')}
+${scene.messages.map(rMessage).join('\n\n')}
+${(scene.dividers || []).map((d) => rDivider(d, left, right)).join('\n\n')}
+${scene.notes.map(rNote).join('\n\n')}
+${scene.fragments.map(rFragLabel).join('\n\n')}
+${scene.participants.map(rParticipant).join('\n\n')}
+${scene.participants.filter((p) => !p.destroyed).map((p) => rFoot(p, scene.lifelineBottom)).join('\n\n')}
+${scene.participants.filter((p) => p.destroyed).map(rDestroyX).join('\n')}
+      </svg>`;
+}
+
+        return { parse: parse, layout: layoutSequence, render: renderSvg };
+      })();
+      (function () {
+        var SAMPLE_ARCH = "arch \"Payments Platform\" \"paste your own .arch — edits render live\"\nset animate on\n\nexternal user \"Customer\" (\"browser\")\ngroup \"EDGE\" {\n  frontend web \"Checkout UI\" (\":3000\") [Stripe Elements | SSE status]\n  security gw \"API Gateway\" (\"Kong\") [JWT verify | rate limit]\n}\ngroup \"CORE\" {\n  backend api \"Payments API\" (\":8080\") [REST + gRPC | idempotency keys]\n  backend ledger \"Ledger\" (\"double-entry\")\n  messagebus bus \"Event Bus\" (\"Kafka\")\n}\ndatabase db \"Postgres\" (\"RLS per-tenant\")\n\nuser --> web : pay\nweb ==> gw : POST /charge\ngw --> api : route [perm: payments:write]\napi --> ledger : post entry\napi -.-> bus : payment.succeeded\nledger --> db : persist";
+        var SAMPLE_SEQ = "title Checkout — payment flow\nactor Customer\nparticipant Web as Checkout UI\nparticipant API as Payments API\ndatabase DB as Postgres\nautonumber\n\nCustomer->Web: enter card\nWeb->>API: POST /charge\nAPI->+DB: insert intent\nDB-->-API: id\nalt authorized\n  API->Web: 200 ok\nelse declined\n  API-->Web: 402\nend\nWeb-->Customer: receipt";
+        var container = document.querySelector('.container');
+        var diagram = document.querySelector('.diagram-container');
+        if (!container || !diagram) return;
+
+        var st = document.createElement('style');
+        st.textContent = '.st-split{display:flex;align-items:stretch;min-height:78vh;border:1px solid var(--toolbar-border);border-radius:12px;overflow:hidden}'
+          + '.st-pane{display:flex;flex-direction:column;width:40%;min-width:320px;background:var(--toolbar-menu-bg)}'
+          + '.st-bar{display:flex;gap:6px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--toolbar-border);font:11px ui-monospace,Menlo,monospace;color:var(--text-muted)}'
+          + '.st-bar button{font:inherit;cursor:pointer;background:var(--toolbar-bg);color:var(--toolbar-text);border:1px solid var(--toolbar-border);border-radius:6px;padding:3px 9px}'
+          + '.st-chip{margin-left:auto;font-weight:700;color:var(--text)}'
+          + '.st-src{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.55;border:0;padding:14px;resize:none;outline:none;background:transparent;color:var(--text);tab-size:2}'
+          + '.st-status{font:11px/1.4 ui-monospace,Menlo,monospace;padding:7px 12px;border-top:1px solid var(--toolbar-border);color:var(--text-muted)}'
+          + '.st-status.err{color:#f85149}'
+          + '.st-split .diagram-container{flex:1;overflow:auto;border:0;border-radius:0;border-left:1px solid var(--toolbar-border)}';
+        document.head.appendChild(st);
+
+        var wrap = document.createElement('div'); wrap.className = 'st-split';
+        var pane = document.createElement('div'); pane.className = 'st-pane';
+        var bar = document.createElement('div'); bar.className = 'st-bar';
+        var bArch = document.createElement('button'); bArch.type = 'button'; bArch.textContent = 'Architecture sample';
+        var bSeq = document.createElement('button'); bSeq.type = 'button'; bSeq.textContent = 'Sequence sample';
+        var chip = document.createElement('span'); chip.className = 'st-chip';
+        bar.appendChild(bArch); bar.appendChild(bSeq); bar.appendChild(chip);
+        var ta = document.createElement('textarea'); ta.className = 'st-src'; ta.spellcheck = false; ta.setAttribute('aria-label', 'diagram source');
+        var status = document.createElement('div'); status.className = 'st-status';
+        pane.appendChild(bar); pane.appendChild(ta); pane.appendChild(status);
+        container.insertBefore(wrap, diagram);
+        wrap.appendChild(pane); wrap.appendChild(diagram);
+
+        // Auto-detect on every change: an 'arch "..."' header, a group, or a
+        // typed component line is unambiguously architecture; otherwise sequence.
+        function detect(text) {
+          if (/^\s*arch\s+"/m.test(text)) return 'arch';
+          if (/^\s*(group|secgroup)\s+"/m.test(text)) return 'arch';
+          if (/^\s*(external|frontend|backend|database|cloud|security|messagebus)\s+[\w-]+\s+"/m.test(text)) return 'arch';
+          return 'seq';
+        }
+        function paint() {
+          var text = ta.value;
+          var mode = detect(text);
+          try {
+            if (mode === 'arch') {
+              var ir = window.ARCH.parse(text);
+              if (ir.meta.layout === 'manual') window.ARCH.routeConnections(ir); else window.ARCH.autoLayout(ir);
+              diagram.innerHTML = window.ARCH.render(ir);
+              status.className = 'st-status';
+              status.textContent = 'architecture · ' + ir.components.length + ' components · ' + ir.connections.length + ' connections · live';
+            } else {
+              var scene = window.SEQ.layout(window.SEQ.parse(text));
+              diagram.innerHTML = window.SEQ.render(scene);
+              status.className = 'st-status';
+              status.textContent = 'sequence · ' + scene.participants.length + ' participants · ' + scene.messages.length + ' messages · live';
+            }
+            chip.textContent = mode === 'arch' ? '.arch' : '.seq';
+          } catch (err) {
+            status.className = 'st-status err';
+            status.textContent = 'Error: ' + (err && err.message ? String(err.message).split('\n')[0] : err);
+          }
+        }
+        var timer = null;
+        ta.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(paint, 160); });
+        bArch.addEventListener('click', function () { ta.value = SAMPLE_ARCH; paint(); });
+        bSeq.addEventListener('click', function () { ta.value = SAMPLE_SEQ; paint(); });
+        ta.value = SAMPLE_ARCH;
+        paint();
+      })();
+      </script>
+</body>
+</html>

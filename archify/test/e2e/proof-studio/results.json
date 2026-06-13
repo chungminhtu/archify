@@ -1,0 +1,97 @@
+{
+  "arch": "Unified Diagram Studio — paste + live-edit .arch and .seq in one app",
+  "generatedAt": "2026-06-13T12:01:31.531Z",
+  "nodeVersion": "v23.6.0",
+  "browserVersion": "Chromium (headless)",
+  "total": 10,
+  "passed": 10,
+  "failed": 0,
+  "fatal": null,
+  "features": [
+    {
+      "key": "studio-shell",
+      "name": "One app hosts both engines with a paste/live-edit split pane",
+      "checks": [
+        {
+          "name": "architecture engine (window.ARCH) loaded",
+          "ok": true,
+          "detail": "object"
+        },
+        {
+          "name": "sequence engine (window.SEQ) loaded",
+          "ok": true,
+          "detail": "object"
+        },
+        {
+          "name": "split-pane source editor present",
+          "ok": true,
+          "detail": "{\"ARCH\":\"object\",\"SEQ\":\"object\",\"split\":true,\"ta\":true}"
+        }
+      ],
+      "shot": null
+    },
+    {
+      "key": "studio-arch",
+      "name": "Architecture (.arch) renders live in the studio",
+      "checks": [
+        {
+          "name": "default sample auto-detected as .arch",
+          "ok": true,
+          "detail": ".arch"
+        },
+        {
+          "name": "architecture diagram drawn (components present)",
+          "ok": true,
+          "detail": "comps=7"
+        }
+      ],
+      "shot": "test/e2e/proof-studio/shots/studio-arch.png"
+    },
+    {
+      "key": "studio-seq",
+      "name": "Sequence (.seq) renders live in the same app",
+      "checks": [
+        {
+          "name": "sequence sample auto-detected as .seq",
+          "ok": true,
+          "detail": ".seq"
+        },
+        {
+          "name": "sequence diagram drawn (participants present)",
+          "ok": true,
+          "detail": "parts=4"
+        }
+      ],
+      "shot": "test/e2e/proof-studio/shots/studio-seq.png"
+    },
+    {
+      "key": "studio-paste",
+      "name": "Pasting either diagram type is auto-detected and rendered live",
+      "checks": [
+        {
+          "name": "pasted .arch auto-detected + rendered",
+          "ok": true,
+          "detail": "chip=.arch comps=3"
+        },
+        {
+          "name": "pasted .seq auto-detected + rendered",
+          "ok": true,
+          "detail": "chip=.seq parts=2"
+        }
+      ],
+      "shot": null
+    },
+    {
+      "key": "studio-noerror",
+      "name": "No uncaught page errors in the studio",
+      "checks": [
+        {
+          "name": "zero uncaught page errors",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "test/e2e/proof-studio/shots/studio-arch.png"
+    }
+  ]
+}
