@@ -3,55 +3,6 @@
 Paste-ready context to continue in a new chat. Last updated after the
 "single-vs-double click at pointerup" drag fix (commit `e5ddb82`).
 
----
-
-## GOAL (read first — this is the mission for the next LLM)
-
-**Build the best self-contained architecture-diagram tool for documenting a
-complex microservices platform — one HTML file that is auto-laid-out,
-print-ready, brand-accurate, animatable, and fully editable in the browser with
-exact save-back to a simple text source.**
-
-Concretely, the finished tool must let a developer:
-1. Write a tiny `.arch` text file (components, groups, connections, permissions).
-2. Render it to ONE self-contained `.html` (no CDN/network/npm at view time) that
-   auto-lays-out short non-crossing arrows and fits a printable aspect ratio.
-3. Open that HTML and **edit visually** — drag boxes/groups/arrows, marquee-select,
-   double-click to edit text (markdown + multiline), toggle elements on/off,
-   tune font/stroke/icon/border, play flow animation — then **Save back to
-   `.arch`** so the next render reproduces the edit exactly.
-4. Show real product logos (Postgres, Kafka, OpenBao…) and per-edge permissions —
-   the things Mermaid/C4 can't do.
-
-The end user is presenting this to their CTO: it must look polished and read as a
-TRUE full-stack picture, not a toy.
-
-### How to operate (the user's non-negotiable working rules)
-- **Never reinvent the wheel.** Before hand-rolling any algorithm/interaction,
-  search and READ the real source of the best existing lib (ELK, Excalidraw,
-  tldraw, simple-icons…), port its approach, and CITE it. No blind guessing.
-- **Actually run it and look.** Render, screenshot in a real browser
-  (playwright), iterate until it genuinely looks right. Never hand over
-  unverified work. The user WILL catch it.
-- **Self-contained output, always.** No icon CDN, no runtime deps in the HTML.
-- **Commit working states; keep version branches** so a known-good build is one
-  `git switch` away.
-- **Finish the ask completely** — don't leave half-built features silently.
-- Chat is in terse "caveman" mode; code, commits, and docs stay normal prose.
-
-### Definition of done (what still blocks "goal complete")
-- ❌ In-browser `.arch` import (load a `.arch` file into an open editor and
-  redraw) — see §9 item 1 and §8b #31. This is the biggest remaining gap.
-- ⚠️ Single-prompt DUAL output (overview + endpoint sequence, cross-referenced)
-  from the `vds-diagram` skill is NOT wired into archify — see §8b #30.
-- 🔎 Re-verify the interaction features (drag-select, font/stroke/icon/border,
-  draggable arrows, animation, double-click dialog) on the USER'S browser — they
-  passed automated tests but the user doubted them; the drag fix `e5ddb82`
-  likely cleared the perceived breakage.
-
-Start by reading §2 (file map) and §3 (how to render + screenshot), then pick up
-§9 / §8b. Roll back via §7 if a build breaks.
-
 ## 1. What this project is
 
 Forked `github.com/tt-a1i/archify` (a zero-dependency HTML+SVG diagram
