@@ -39,6 +39,9 @@ export function parse(text) {
   const participants = [];
   const index = new Map();
   const events = [];
+  const participantGroups = [];
+  let pgroup = null;
+  const blockStack = []; // 'frag' | 'pgroup' — so `end` closes the right block
   const ensure = (id, type) => {
     if (!index.has(id)) {
       index.set(id, participants.length);
@@ -55,6 +58,11 @@ export function parse(text) {
     let m;
     if ((m = t.match(/^title\s+(.+)$/i))) { meta.title = m[1].trim(); continue; }
     if (/^autonumber\b/i.test(t)) { meta.autonumber = true; continue; }
+    if ((m = t.match(/^parallel\s+(on|off)\b/i))) { events.push({ kind: 'parallel', on: m[1].toLowerCase() === 'on' }); continue; }
+    if ((m = t.match(/^participantgroup\b\s*(.*)$/i))) {
+      pgroup = { label: unquote(m[1].trim()), ids: [] };
+      participantGroups.push(pgroup); blockStack.push('pgroup'); continue;
+    }
     if ((m = t.match(/^([a-z]+)\s+(.+)$/i)) && STEREOTYPE.has(m[1].toLowerCase())) {
       const kw = m[1].toLowerCase();
       const type = kw === 'rparticipant' ? 'participant' : kw;
@@ -66,6 +74,7 @@ export function parse(text) {
       const p = participants[index.get(id)];
       p.label = label; p.type = type;
       if (kw === 'rparticipant') p.rAlign = true;
+      if (pgroup) pgroup.ids.push(id);
       continue;
     }
     if ((m = t.match(/^(activate|deactivate|deactivateafter)\s+(\S+)/i))) {
@@ -73,10 +82,14 @@ export function parse(text) {
       ensure(m[2]); events.push({ kind, id: m[2] }); continue;
     }
     if ((m = t.match(/^([a-z]+)\b\s*(.*)$/i)) && FRAG_OPS.has(m[1].toLowerCase())) {
-      events.push({ kind: 'fragment', op: m[1].toLowerCase(), label: m[2].trim() }); continue;
+      events.push({ kind: 'fragment', op: m[1].toLowerCase(), label: m[2].trim() }); blockStack.push('frag'); continue;
     }
     if ((m = t.match(/^(else|and)\b\s*(.*)$/i))) { events.push({ kind: 'else', label: m[2].trim() }); continue; }
-    if (/^end\b/i.test(t)) { events.push({ kind: 'end' }); continue; }
+    if (/^end\b/i.test(t)) {
+      if (blockStack.length && blockStack[blockStack.length - 1] === 'pgroup') { blockStack.pop(); pgroup = null; }
+      else { events.push({ kind: 'end' }); if (blockStack.length) blockStack.pop(); }
+      continue;
+    }
     if ((m = t.match(/^([a-z]+)\s+(over|left of|right of)\s+(.+?)\s*:\s*(.*)$/i)) && NOTE_KW.has(m[1].toLowerCase())) {
       const pl = m[2].toLowerCase();
       const placement = pl.startsWith('over') ? 'over' : (pl.startsWith('left') ? 'left' : 'right');
@@ -111,7 +124,7 @@ export function parse(text) {
     }
     events.push({ kind: 'unknown', text: t });
   }
-  return { diagram_type: 'sequence', schema_version: 1, meta, participants, events };
+  return { diagram_type: 'sequence', schema_version: 1, meta, participants, events, participantGroups };
 }
 
 export function serialize(ir) {
@@ -184,6 +197,10 @@ export function layoutSequence(ir) {
   const fragments = [];
   const dividers = [];
   const fragStack = [];
+  const createY = {};
+  const destroyY = {};
+  let parActive = false;
+  let parY = 0;
   let num = 1;
 
   const touch = (i) => { for (const f of fragStack) { if (i < f.minI) f.minI = i; if (i > f.maxI) f.maxI = i; } };
@@ -216,22 +233,27 @@ export function layoutSequence(ir) {
       const fi = index.get(ev.from); const ti = index.get(ev.to);
       if (fi == null || ti == null) continue;
       touch(fi); touch(ti);
+      const my = parActive ? parY : y;
       if (ev.self) {
         const baseX = edge(ev.from, fi, fi + 1);
-        messages.push({ self: true, x1: baseX, y1: y, w: L.selfW, h: L.selfH, line: ev.line, head: ev.head, label: ev.label, number: ir.meta && ir.meta.autonumber ? num++ : null });
+        messages.push({ self: true, x1: baseX, y1: my, w: L.selfW, h: L.selfH, line: ev.line, head: ev.head, label: ev.label, number: ir.meta && ir.meta.autonumber ? num++ : null });
         if (ev.activate) openAct(ev.to);
-        if (ev.deactivate) closeAct(ev.from, y + L.selfH);
-        y += L.selfH + 10;
+        if (ev.deactivate) closeAct(ev.from, my + L.selfH);
+        if (!parActive) y += L.selfH + 10;
       } else {
         if (ev.activate) openAct(ev.to);
+        const dir = ti > fi ? 1 : -1;
         const x1 = edge(ev.from, fi, ti);
-        const x2 = edge(ev.to, ti, fi);
-        messages.push({ self: false, x1, y1: y, x2, y2: y, line: ev.line, head: ev.head, label: ev.label, dir: ti > fi ? 1 : -1, number: ir.meta && ir.meta.autonumber ? num++ : null });
-        if (ev.deactivate) closeAct(ev.from, y);
-        y += L.msgGap;
+        const x2 = ev.lost ? x1 + dir * 72 : edge(ev.to, ti, fi);
+        messages.push({ self: false, x1, y1: my, x2, y2: my, line: ev.line, head: ev.head, label: ev.label, dir, lost: !!ev.lost, number: ir.meta && ir.meta.autonumber ? num++ : null });
+        if (ev.deactivate) closeAct(ev.from, my);
+        if (!parActive) y += L.msgGap;
       }
     } else if (ev.kind === 'activate') openAct(ev.id);
     else if (ev.kind === 'deactivate') closeAct(ev.id, y);
+    else if (ev.kind === 'parallel') { if (ev.on) { parActive = true; parY = y; } else { parActive = false; y = parY + L.msgGap; } }
+    else if (ev.kind === 'create') { if (index.has(ev.id)) { createY[ev.id] = y; touch(index.get(ev.id)); } y += 10; }
+    else if (ev.kind === 'destroy') { if (index.has(ev.id)) { destroyY[ev.id] = y; touch(index.get(ev.id)); } y += 14; }
     else if (ev.kind === 'divider') { y += 16; dividers.push({ y, text: ev.text }); y += 24; }
     else if (ev.kind === 'note') {
       const ids = ev.ids.map((id) => index.get(id)).filter((i) => i != null);
@@ -281,10 +303,32 @@ export function layoutSequence(ir) {
   const H = Math.ceil(lifelineBottom + L.bottomPad);
   const minX = Math.min(L.marginX, noteLeft - 8);
 
+  const participantsScene = parts.map((p) => {
+    const cre = createY[p.id];
+    const des = destroyY[p.id];
+    return {
+      id: p.id, label: p.label, type: p.type, cx: p.cx, x: p.x, w: p.w,
+      headY: cre != null ? cre : L.partTop, h: L.partH,
+      created: cre != null, destroyed: des != null, destroyY: des != null ? des : null,
+    };
+  });
+  const lifelinesScene = parts.map((p) => {
+    const cre = createY[p.id]; const des = destroyY[p.id];
+    return { cx: p.cx, top: cre != null ? cre + L.partH : lifelineTop, bottom: des != null ? des : lifelineBottom };
+  });
+  const groupsScene = (ir.participantGroups || []).map((g) => {
+    const cols = g.ids.map((id) => index.get(id)).filter((i) => i != null).map((i) => parts[i]);
+    if (!cols.length) return null;
+    const left = Math.min(...cols.map((c) => c.x)) - 12;
+    const right = Math.max(...cols.map((c) => c.x + c.w)) + 12;
+    return { label: g.label, x: left, y: L.partTop - 22, w: right - left, h: L.partH + 36 };
+  }).filter(Boolean);
+
   return {
     title: (ir.meta && ir.meta.title) || '',
-    participants: parts.map((p) => ({ id: p.id, label: p.label, type: p.type, cx: p.cx, x: p.x, w: p.w, top: L.partTop, h: L.partH })),
-    lifelines: parts.map((p) => ({ cx: p.cx, top: lifelineTop, bottom: lifelineBottom })),
+    participants: participantsScene,
+    lifelines: lifelinesScene,
+    participantGroups: groupsScene,
     activations, messages, notes, fragments, dividers,
     contentLeft: parts.length ? parts[0].x : L.marginX,
     contentRight: rightX,
@@ -308,14 +352,25 @@ export function DEFS() {
 
 function rParticipant(p) {
   const cls = fillClass(p.type);
+  const ty = p.headY;
   const head = p.type === 'actor'
-    ? `        <circle cx="${p.cx}" cy="${p.top - 14}" r="5" class="${cls}" stroke-width="1.4"/>
-        <path d="M ${p.cx} ${p.top - 9} L ${p.cx} ${p.top - 1} M ${p.cx - 6} ${p.top - 6} L ${p.cx + 6} ${p.top - 6} M ${p.cx} ${p.top - 1} L ${p.cx - 5} ${p.top + 4} M ${p.cx} ${p.top - 1} L ${p.cx + 5} ${p.top + 4}" class="a-default" stroke-width="1.3" fill="none"/>`
+    ? `        <circle cx="${p.cx}" cy="${ty - 14}" r="5" class="${cls}" stroke-width="1.4"/>
+        <path d="M ${p.cx} ${ty - 9} L ${p.cx} ${ty - 1} M ${p.cx - 6} ${ty - 6} L ${p.cx + 6} ${ty - 6} M ${p.cx} ${ty - 1} L ${p.cx - 5} ${ty + 4} M ${p.cx} ${ty - 1} L ${p.cx + 5} ${ty + 4}" class="a-default" stroke-width="1.3" fill="none"/>`
     : '';
-  return `        <rect x="${p.x}" y="${p.top}" width="${p.w}" height="${p.h}" rx="6" class="c-mask"/>
-        <rect x="${p.x}" y="${p.top}" width="${p.w}" height="${p.h}" rx="6" class="${cls}" stroke-width="1.5"/>
-        <text x="${p.cx}" y="${p.top + p.h / 2 + 4}" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">${esc(p.label)}</text>
-${head}`;
+  return `        <g data-participant="${esc(p.id)}">
+        <rect x="${p.x}" y="${ty}" width="${p.w}" height="${p.h}" rx="6" class="c-mask"/>
+        <rect x="${p.x}" y="${ty}" width="${p.w}" height="${p.h}" rx="6" class="${cls}" stroke-width="1.5"/>
+        <text x="${p.cx}" y="${ty + p.h / 2 + 4}" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">${esc(p.label)}</text>
+${head}
+        </g>`;
+}
+function rDestroyX(p) {
+  const s = 7; const cy = p.destroyY;
+  return `        <path d="M ${p.cx - s} ${cy - s} L ${p.cx + s} ${cy + s} M ${p.cx + s} ${cy - s} L ${p.cx - s} ${cy + s}" class="a-default" stroke-width="2"/>`;
+}
+function rGroup(g) {
+  return `        <rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="8" class="c-lane" stroke-width="1.2" stroke-dasharray="6,4"/>
+        <text x="${g.x + 8}" y="${g.y + 14}" class="t-dim" font-size="10" font-weight="700">${esc(g.label)}</text>`;
 }
 function rFoot(p, bottom) {
   const cls = fillClass(p.type);
@@ -352,6 +407,13 @@ function rMessage(m) {
     ? `        <rect x="${cx - labelW / 2}" y="${m.y1 - 20}" width="${labelW}" height="15" rx="3" class="c-mask"/>
         <text x="${cx}" y="${m.y1 - 9}" class="t-primary" font-size="10" text-anchor="middle">${esc(m.label)}</text>`
     : '';
+  if (m.lost) {
+    // lost message: arrow stops short, ending in a failure X (no target anchor)
+    const ex = m.x2; const s = 6;
+    return `        <path d="M ${m.x1} ${m.y1} L ${ex} ${m.y2}" class="a-default" stroke-width="1.4"${dash}/>
+        <path d="M ${ex - s} ${m.y2 - s} L ${ex + s} ${m.y2 + s} M ${ex + s} ${m.y2 - s} L ${ex - s} ${m.y2 + s}" class="a-default" stroke-width="2"/>
+${labelBox}${num}`;
+  }
   return `        <path d="M ${m.x1} ${m.y1} L ${m.x2} ${m.y2}" class="a-default" stroke-width="1.4"${dash} marker-end="url(#${marker})"/>
 ${labelBox}${num}`;
 }
@@ -412,6 +474,7 @@ export function renderSvg(scene) {
 ${DEFS()}
         <rect x="${vbx}" width="${W}" height="${H}" fill="url(#grid)"/>
 ${title}
+${(scene.participantGroups || []).map(rGroup).join('\n\n')}
 ${scene.fragments.map(rFragBox).join('\n\n')}
 ${scene.lifelines.map(rLifeline).join('\n')}
 ${scene.activations.map(rActivation).join('\n')}
@@ -420,6 +483,7 @@ ${(scene.dividers || []).map((d) => rDivider(d, left, right)).join('\n\n')}
 ${scene.notes.map(rNote).join('\n\n')}
 ${scene.fragments.map(rFragLabel).join('\n\n')}
 ${scene.participants.map(rParticipant).join('\n\n')}
-${scene.participants.map((p) => rFoot(p, scene.lifelineBottom)).join('\n\n')}
+${scene.participants.filter((p) => !p.destroyed).map((p) => rFoot(p, scene.lifelineBottom)).join('\n\n')}
+${scene.participants.filter((p) => p.destroyed).map(rDestroyX).join('\n')}
       </svg>`;
 }

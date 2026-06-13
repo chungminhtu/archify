@@ -113,6 +113,26 @@ test('seq: divider + extended fragment operators parse', () => {
   assert.equal(ir.events.find((e) => e.kind === 'fragment').op, 'critical');
 });
 
+test('seq: participantgroup wraps its members and end closes the group', () => {
+  const ir = parse('participantgroup Edge\nactor U\nparticipant W\nend\nparticipant API\nU->API: go');
+  assert.equal(ir.participantGroups.length, 1);
+  assert.deepEqual(ir.participantGroups[0].ids, ['U', 'W']);
+  assert.equal(ir.participantGroups[0].label, 'Edge');
+  // the group's `end` must NOT leak into events as a fragment-end
+  assert.equal(ir.events.filter((e) => e.kind === 'end').length, 0);
+});
+
+test('seq: create/destroy/parallel/lost reach the layout scene', () => {
+  const scene = layoutSequence(parse(
+    'participant A\nparticipant B\nparallel on\nA->B: x\nA->B: y\nparallel off\ncreate B\nA->xB: lost\ndestroy B',
+  ));
+  assert.ok(scene.participants.find((p) => p.id === 'B').created, 'B created');
+  assert.ok(scene.participants.find((p) => p.id === 'B').destroyed, 'B destroyed');
+  assert.ok(scene.messages.some((m) => m.lost), 'lost message');
+  const ys = scene.messages.map((m) => m.y1);
+  assert.ok(ys.some((v, i) => ys.indexOf(v) !== i), 'parallel msgs share a y');
+});
+
 test('seq: activations are balanced (positive extent)', () => {
   const scene = layoutSequence(parse(SRC));
   assert.ok(scene.activations.length >= 1);

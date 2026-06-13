@@ -1,0 +1,39 @@
+# Full grammar showcase — exercises every supported construct
+title Feature Showcase — all .seq constructs
+
+participantgroup Edge
+actor User
+participant Web as Web App
+end
+participant API
+database DB as Postgres
+
+autonumber
+
+User->Web: open page
+Web->>API: GET /data (async)
+note over API: validate request
+
+alt authorized
+  API->+DB: query
+  DB-->-API: rows
+else denied
+  API-->Web: 403
+end
+
+parallel on
+API->Web: partial A
+API->Web: partial B
+parallel off
+
+divider background work
+
+create DB
+API->xDB: lost write
+loop retry
+  API->API: backoff
+end
+destroy DB
+
+API<--Web: ack
+Web-->User: render

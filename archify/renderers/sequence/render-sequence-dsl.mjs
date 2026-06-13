@@ -16,7 +16,7 @@ export function renderSequenceHtml(text, template, opts = {}) {
   const ir = parse(text);
   const scene = layoutSequence(ir);
   const editor = opts.editor
-    ? seqEditorBlock(text, opts.coreSource || '')
+    ? seqEditorBlock(text, opts.coreSource || '', opts.runtimeSource || '')
     : '';
   return applyTemplate(template, {
     title: ir.meta.title || 'Sequence diagram',
@@ -37,8 +37,9 @@ if (isMain) {
   const text = fs.readFileSync(inputPath, 'utf8');
   const template = fs.readFileSync(path.join(skillRoot, 'assets/template.html'), 'utf8');
   const coreSource = editor ? fs.readFileSync(path.join(__dirname, 'seq-core.mjs'), 'utf8') : '';
+  const runtimeSource = editor ? fs.readFileSync(path.join(__dirname, 'seq-editor-runtime.js'), 'utf8') : '';
   const outPath = path.resolve(process.cwd(), args[1] || `${path.basename(inputPath).replace(/\.seq$/, '')}${editor ? '-editor' : ''}.html`);
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  fs.writeFileSync(outPath, renderSequenceHtml(text, template, { editor, coreSource }));
+  fs.writeFileSync(outPath, renderSequenceHtml(text, template, { editor, coreSource, runtimeSource }));
   console.log(outPath);
 }

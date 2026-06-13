@@ -1,10 +1,10 @@
 {
-  "arch": "examples/auth-flow.seq (sequencediagram.org-style clone)",
-  "generatedAt": "2026-06-13T10:56:25.489Z",
+  "arch": "sequencediagram.org clone — examples/auth-flow.seq + feature-showcase.seq",
+  "generatedAt": "2026-06-13T11:17:19.412Z",
   "nodeVersion": "v23.6.0",
   "browserVersion": "Chromium (headless)",
-  "total": 28,
-  "passed": 28,
+  "total": 43,
+  "passed": 43,
   "failed": 0,
   "fatal": null,
   "features": [
@@ -203,7 +203,7 @@
         {
           "name": "status line reports the live parse",
           "ok": true,
-          "detail": "2 participants · 2 messages · live"
+          "detail": "2 participants · 2 messages · drag a box to reorder · live"
         }
       ],
       "shot": "test/e2e/proof-seq/shots/seq-editor.png"
@@ -231,6 +231,116 @@
         }
       ],
       "shot": "test/e2e/proof-seq/shots/seq-editor.png"
+    },
+    {
+      "key": "adv-grammar",
+      "name": "Advanced constructs render: participantgroup, create/destroy, lost, parallel",
+      "checks": [
+        {
+          "name": "participantgroup box laid out",
+          "ok": true,
+          "detail": "groups=1"
+        },
+        {
+          "name": "a participant is destroyed (lifeline ends in X)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "a participant is created mid-diagram",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "lost message present",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "parallel messages share a y (concurrent)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "participant head groups tagged for drag",
+          "ok": true,
+          "detail": "dom=4"
+        },
+        {
+          "name": "group box + title painted in the SVG",
+          "ok": true,
+          "detail": "{\"parts\":4,\"group\":true,\"title\":true}"
+        }
+      ],
+      "shot": "test/e2e/proof-seq/shots/adv-grammar.png"
+    },
+    {
+      "key": "theme",
+      "name": "Theme toggle switches the whole diagram between dark and light",
+      "checks": [
+        {
+          "name": "clicking theme toggle flips data-theme",
+          "ok": true,
+          "detail": "light -> dark"
+        },
+        {
+          "name": "diagram still rendered after theme switch",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "test/e2e/proof-seq/shots/theme.png"
+    },
+    {
+      "key": "export",
+      "name": "Export produces a downloadable SVG (vector) and PNG (raster)",
+      "checks": [
+        {
+          "name": "SVG export downloads valid vector with our content",
+          "ok": true,
+          "detail": "len=20479"
+        },
+        {
+          "name": "PNG export downloads a real raster image",
+          "ok": true,
+          "detail": "bytes=407609 sig=89504e47"
+        }
+      ],
+      "shot": null
+    },
+    {
+      "key": "drag-reorder",
+      "name": "Dragging a participant header reorders it in the source + re-renders",
+      "checks": [
+        {
+          "name": "participant order changed in the source",
+          "ok": true,
+          "detail": "User,Web,API,DB -> Web,API,DB,User"
+        },
+        {
+          "name": "the dragged participant moved to the right",
+          "ok": true,
+          "detail": "moved User to index 3"
+        },
+        {
+          "name": "diagram re-rendered after reorder",
+          "ok": true,
+          "detail": "parts=4"
+        }
+      ],
+      "shot": "test/e2e/proof-seq/shots/drag-reorder.png"
+    },
+    {
+      "key": "adv-noerror",
+      "name": "No uncaught page errors across advanced features",
+      "checks": [
+        {
+          "name": "zero uncaught page errors",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "test/e2e/proof-seq/shots/adv-grammar.png"
     }
   ]
 }

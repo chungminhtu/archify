@@ -45,13 +45,13 @@
   <p class="sub">Every result below was produced by driving the real editor UI in a headless browser. Screenshots are the actual frames captured during the run.</p>
 
   <div class="hero">
-    <div class="score pass">28/28</div>
+    <div class="score pass">43/43</div>
     <div class="meta">
-      <div><b>ALL CHECKS PASSED</b> across <b>12</b> features</div>
-      <div>source: <code>examples/auth-flow.seq (sequencediagram.org-style clone)</code></div>
-      <div>generated: <b>2026-06-13T10:56:25.489Z</b></div>
+      <div><b>ALL CHECKS PASSED</b> across <b>17</b> features</div>
+      <div>source: <code>sequencediagram.org clone — examples/auth-flow.seq + feature-showcase.seq</code></div>
+      <div>generated: <b>2026-06-13T11:17:19.412Z</b></div>
       <div>engine: <b>Chromium (headless)</b> · Node <b>v23.6.0</b></div>
-      <div>reproduce: <code>ARCH=examples/auth-flow.seq (sequencediagram.org-style clone) node test/e2e/editor.e2e.mjs &amp;&amp; node test/e2e/make-report.mjs</code></div>
+      <div>reproduce: <code>ARCH=sequencediagram.org clone — examples/auth-flow.seq + feature-showcase.seq node test/e2e/editor.e2e.mjs &amp;&amp; node test/e2e/make-report.mjs</code></div>
     </div>
   </div>
 
@@ -177,7 +177,7 @@
       <span class="hkey">editor-reparse</span>
     </header>
     <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">diagram now has exactly 2 lifelines</span><span class="cdetail">lifelines=2</span></li>
-<li class="ok"><span class="tick">✓</span><span class="cname">status line reports the live parse</span><span class="cdetail">2 participants · 2 messages · live</span></li></ul>
+<li class="ok"><span class="tick">✓</span><span class="cname">status line reports the live parse</span><span class="cdetail">2 participants · 2 messages · drag a box to reorder · live</span></li></ul>
     <a class="shot" href="shots/seq-editor.png" target="_blank" title="open full size"><img loading="lazy" src="shots/seq-editor.png" alt="editor-reparse screenshot"></a>
   </section>
 
@@ -200,6 +200,66 @@
     <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">zero uncaught page errors</span></li></ul>
     <a class="shot" href="shots/seq-editor.png" target="_blank" title="open full size"><img loading="lazy" src="shots/seq-editor.png" alt="editor-noerror screenshot"></a>
   </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Advanced constructs render: participantgroup, create/destroy, lost, parallel</h3>
+      <span class="hkey">adv-grammar</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">participantgroup box laid out</span><span class="cdetail">groups=1</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">a participant is destroyed (lifeline ends in X)</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">a participant is created mid-diagram</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">lost message present</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">parallel messages share a y (concurrent)</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">participant head groups tagged for drag</span><span class="cdetail">dom=4</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">group box + title painted in the SVG</span><span class="cdetail">{"parts":4,"group":true,"title":true}</span></li></ul>
+    <a class="shot" href="shots/adv-grammar.png" target="_blank" title="open full size"><img loading="lazy" src="shots/adv-grammar.png" alt="adv-grammar screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Theme toggle switches the whole diagram between dark and light</h3>
+      <span class="hkey">theme</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">clicking theme toggle flips data-theme</span><span class="cdetail">light -&gt; dark</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">diagram still rendered after theme switch</span></li></ul>
+    <a class="shot" href="shots/theme.png" target="_blank" title="open full size"><img loading="lazy" src="shots/theme.png" alt="theme screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Export produces a downloadable SVG (vector) and PNG (raster)</h3>
+      <span class="hkey">export</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">SVG export downloads valid vector with our content</span><span class="cdetail">len=20479</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">PNG export downloads a real raster image</span><span class="cdetail">bytes=407609 sig=89504e47</span></li></ul>
+    <p class="noshot">no screenshot</p>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Dragging a participant header reorders it in the source + re-renders</h3>
+      <span class="hkey">drag-reorder</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">participant order changed in the source</span><span class="cdetail">User,Web,API,DB -&gt; Web,API,DB,User</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">the dragged participant moved to the right</span><span class="cdetail">moved User to index 3</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">diagram re-rendered after reorder</span><span class="cdetail">parts=4</span></li></ul>
+    <a class="shot" href="shots/drag-reorder.png" target="_blank" title="open full size"><img loading="lazy" src="shots/drag-reorder.png" alt="drag-reorder screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>No uncaught page errors across advanced features</h3>
+      <span class="hkey">adv-noerror</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">zero uncaught page errors</span></li></ul>
+    <a class="shot" href="shots/adv-grammar.png" target="_blank" title="open full size"><img loading="lazy" src="shots/adv-grammar.png" alt="adv-noerror screenshot"></a>
+  </section>
   </div>
 
   <h2>Handoff feature table — proven by test</h2>
@@ -216,6 +276,11 @@
 <tr class="ok"><td>editor-live</td><td>✅ proven</td><td><code>editor-live</code></td><td class="dim">a new message arrow was added to the SVG; the typed label appears in the rendered SVG</td></tr>
 <tr class="ok"><td>editor-reparse</td><td>✅ proven</td><td><code>editor-reparse</code></td><td class="dim">diagram now has exactly 2 lifelines; status line reports the live parse</td></tr>
 <tr class="ok"><td>editor-errors</td><td>✅ proven</td><td><code>editor-errors</code></td><td class="dim">status warns about the unparsed line</td></tr>
-<tr class="ok"><td>editor-noerror</td><td>✅ proven</td><td><code>editor-noerror</code></td><td class="dim">zero uncaught page errors</td></tr></tbody>
+<tr class="ok"><td>editor-noerror</td><td>✅ proven</td><td><code>editor-noerror</code></td><td class="dim">zero uncaught page errors</td></tr>
+<tr class="ok"><td>adv-grammar</td><td>✅ proven</td><td><code>adv-grammar</code></td><td class="dim">participantgroup box laid out; a participant is destroyed (lifeline ends in X); a participant is created mid-diagram; lost message present; parallel messages share a y (concurrent); participant head groups tagged for drag; group box + title painted in the SVG</td></tr>
+<tr class="ok"><td>theme</td><td>✅ proven</td><td><code>theme</code></td><td class="dim">clicking theme toggle flips data-theme; diagram still rendered after theme switch</td></tr>
+<tr class="ok"><td>export</td><td>✅ proven</td><td><code>export</code></td><td class="dim">SVG export downloads valid vector with our content; PNG export downloads a real raster image</td></tr>
+<tr class="ok"><td>drag-reorder</td><td>✅ proven</td><td><code>drag-reorder</code></td><td class="dim">participant order changed in the source; the dragged participant moved to the right; diagram re-rendered after reorder</td></tr>
+<tr class="ok"><td>adv-noerror</td><td>✅ proven</td><td><code>adv-noerror</code></td><td class="dim">zero uncaught page errors</td></tr></tbody>
   </table>
 </div></body></html>
