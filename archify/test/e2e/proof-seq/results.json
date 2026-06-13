@@ -1,10 +1,10 @@
 {
-  "arch": "/Volumes/DATA/AHT/archify/archify/examples/auth-flow.seq",
-  "generatedAt": "2026-06-13T10:42:40.526Z",
+  "arch": "examples/auth-flow.seq (sequencediagram.org-style clone)",
+  "generatedAt": "2026-06-13T10:56:25.489Z",
   "nodeVersion": "v23.6.0",
   "browserVersion": "Chromium (headless)",
-  "total": 19,
-  "passed": 19,
+  "total": 28,
+  "passed": 28,
   "failed": 0,
   "fatal": null,
   "features": [
@@ -28,7 +28,7 @@
           "detail": ""
         }
       ],
-      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-seq/shots/seq-render.png"
+      "shot": "test/e2e/proof-seq/shots/seq-render.png"
     },
     {
       "key": "seq-messages",
@@ -55,7 +55,7 @@
           "detail": ""
         }
       ],
-      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-seq/shots/seq-render.png"
+      "shot": "test/e2e/proof-seq/shots/seq-render.png"
     },
     {
       "key": "seq-fragments",
@@ -87,7 +87,7 @@
           "detail": ""
         }
       ],
-      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-seq/shots/seq-render.png"
+      "shot": "test/e2e/proof-seq/shots/seq-render.png"
     },
     {
       "key": "seq-activations",
@@ -104,7 +104,7 @@
           "detail": ""
         }
       ],
-      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-seq/shots/seq-render.png"
+      "shot": "test/e2e/proof-seq/shots/seq-render.png"
     },
     {
       "key": "seq-layout",
@@ -121,7 +121,7 @@
           "detail": ""
         }
       ],
-      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-seq/shots/seq-render.png"
+      "shot": "test/e2e/proof-seq/shots/seq-render.png"
     },
     {
       "key": "seq-roundtrip",
@@ -133,7 +133,7 @@
           "detail": "14/2/1 -> 14/2/1"
         }
       ],
-      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-seq/shots/seq-render.png"
+      "shot": "test/e2e/proof-seq/shots/seq-render.png"
     },
     {
       "key": "seq-render",
@@ -150,7 +150,87 @@
           "detail": "{\"parts\":47,\"paths\":31,\"hasTitle\":true}"
         }
       ],
-      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-seq/shots/seq-render.png"
+      "shot": "test/e2e/proof-seq/shots/seq-render.png"
+    },
+    {
+      "key": "editor-split",
+      "name": "Editor renders a split pane: source textarea + live SVG",
+      "checks": [
+        {
+          "name": "textarea source pane exists",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "live SVG pane exists",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "status line exists",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "test/e2e/proof-seq/shots/seq-editor.png"
+    },
+    {
+      "key": "editor-live",
+      "name": "Typing in the source live-updates the rendered diagram",
+      "checks": [
+        {
+          "name": "a new message arrow was added to the SVG",
+          "ok": true,
+          "detail": "14 -> 15"
+        },
+        {
+          "name": "the typed label appears in the rendered SVG",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "test/e2e/proof-seq/shots/seq-editor.png"
+    },
+    {
+      "key": "editor-reparse",
+      "name": "Editing re-parses: removing a participant drops its column",
+      "checks": [
+        {
+          "name": "diagram now has exactly 2 lifelines",
+          "ok": true,
+          "detail": "lifelines=2"
+        },
+        {
+          "name": "status line reports the live parse",
+          "ok": true,
+          "detail": "2 participants · 2 messages · live"
+        }
+      ],
+      "shot": "test/e2e/proof-seq/shots/seq-editor.png"
+    },
+    {
+      "key": "editor-errors",
+      "name": "Unparsed lines are reported in the status, not swallowed",
+      "checks": [
+        {
+          "name": "status warns about the unparsed line",
+          "ok": true,
+          "detail": "1 unparsed line(s): this is not valid grammar at all"
+        }
+      ],
+      "shot": "test/e2e/proof-seq/shots/seq-editor.png"
+    },
+    {
+      "key": "editor-noerror",
+      "name": "No uncaught page errors while editing",
+      "checks": [
+        {
+          "name": "zero uncaught page errors",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "test/e2e/proof-seq/shots/seq-editor.png"
     }
   ]
 }

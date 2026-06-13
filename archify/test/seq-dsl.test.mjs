@@ -81,6 +81,38 @@ test('seq: layout columns never overlap', () => {
   }
 });
 
+test('seq: full sequencediagram.org arrow table decodes correctly', () => {
+  const ir = parse(`participant A
+participant B
+A->B: s
+A-->B: r
+A->>B: a
+A<-B: bs
+A<--B: br
+A<<-B: ba
+A->xB: lost`);
+  const m = ir.events.filter((e) => e.kind === 'message');
+  assert.deepEqual([m[0].line, m[0].head], ['solid', 'filled']);     // ->
+  assert.deepEqual([m[1].line, m[1].head], ['dashed', 'filled']);    // -->
+  assert.deepEqual([m[2].line, m[2].head], ['solid', 'open']);       // ->>
+  assert.deepEqual([m[3].from, m[3].to], ['B', 'A']);                // <- backward swap
+  assert.deepEqual([m[4].line, m[4].from], ['dashed', 'B']);         // <--
+  assert.deepEqual([m[5].head, m[5].from], ['open', 'B']);           // <<-
+  assert.equal(m[6].lost, true);                                     // ->x
+});
+
+test('seq: hyphenated participant ids are not split by the arrow matcher', () => {
+  const ir = parse('participant web-bff\nparticipant api\nweb-bff->api: call');
+  const m = ir.events.find((e) => e.kind === 'message');
+  assert.deepEqual([m.from, m.to], ['web-bff', 'api']);
+});
+
+test('seq: divider + extended fragment operators parse', () => {
+  const ir = parse('A->B: x\ndivider PHASE 2\ncritical db up\n  A->B: y\nend');
+  assert.ok(ir.events.some((e) => e.kind === 'divider' && e.text === 'PHASE 2'));
+  assert.equal(ir.events.find((e) => e.kind === 'fragment').op, 'critical');
+});
+
 test('seq: activations are balanced (positive extent)', () => {
   const scene = layoutSequence(parse(SRC));
   assert.ok(scene.activations.length >= 1);

@@ -45,13 +45,13 @@
   <p class="sub">Every result below was produced by driving the real editor UI in a headless browser. Screenshots are the actual frames captured during the run.</p>
 
   <div class="hero">
-    <div class="score pass">19/19</div>
+    <div class="score pass">28/28</div>
     <div class="meta">
-      <div><b>ALL CHECKS PASSED</b> across <b>7</b> features</div>
-      <div>source: <code>/Volumes/DATA/AHT/archify/archify/examples/auth-flow.seq</code></div>
-      <div>generated: <b>2026-06-13T10:41:48.750Z</b></div>
+      <div><b>ALL CHECKS PASSED</b> across <b>12</b> features</div>
+      <div>source: <code>examples/auth-flow.seq (sequencediagram.org-style clone)</code></div>
+      <div>generated: <b>2026-06-13T10:56:25.489Z</b></div>
       <div>engine: <b>Chromium (headless)</b> · Node <b>v23.6.0</b></div>
-      <div>reproduce: <code>ARCH=/Volumes/DATA/AHT/archify/archify/examples/auth-flow.seq node test/e2e/editor.e2e.mjs &amp;&amp; node test/e2e/make-report.mjs</code></div>
+      <div>reproduce: <code>ARCH=examples/auth-flow.seq (sequencediagram.org-style clone) node test/e2e/editor.e2e.mjs &amp;&amp; node test/e2e/make-report.mjs</code></div>
     </div>
   </div>
 
@@ -146,6 +146,60 @@
 <li class="ok"><span class="tick">✓</span><span class="cname">diagram painted (title + paths present)</span><span class="cdetail">{"parts":47,"paths":31,"hasTitle":true}</span></li></ul>
     <a class="shot" href="shots/seq-render.png" target="_blank" title="open full size"><img loading="lazy" src="shots/seq-render.png" alt="seq-render screenshot"></a>
   </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Editor renders a split pane: source textarea + live SVG</h3>
+      <span class="hkey">editor-split</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">textarea source pane exists</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">live SVG pane exists</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">status line exists</span></li></ul>
+    <a class="shot" href="shots/seq-editor.png" target="_blank" title="open full size"><img loading="lazy" src="shots/seq-editor.png" alt="editor-split screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Typing in the source live-updates the rendered diagram</h3>
+      <span class="hkey">editor-live</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">a new message arrow was added to the SVG</span><span class="cdetail">14 -&gt; 15</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">the typed label appears in the rendered SVG</span></li></ul>
+    <a class="shot" href="shots/seq-editor.png" target="_blank" title="open full size"><img loading="lazy" src="shots/seq-editor.png" alt="editor-live screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Editing re-parses: removing a participant drops its column</h3>
+      <span class="hkey">editor-reparse</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">diagram now has exactly 2 lifelines</span><span class="cdetail">lifelines=2</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">status line reports the live parse</span><span class="cdetail">2 participants · 2 messages · live</span></li></ul>
+    <a class="shot" href="shots/seq-editor.png" target="_blank" title="open full size"><img loading="lazy" src="shots/seq-editor.png" alt="editor-reparse screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Unparsed lines are reported in the status, not swallowed</h3>
+      <span class="hkey">editor-errors</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">status warns about the unparsed line</span><span class="cdetail">1 unparsed line(s): this is not valid grammar at all</span></li></ul>
+    <a class="shot" href="shots/seq-editor.png" target="_blank" title="open full size"><img loading="lazy" src="shots/seq-editor.png" alt="editor-errors screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>No uncaught page errors while editing</h3>
+      <span class="hkey">editor-noerror</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">zero uncaught page errors</span></li></ul>
+    <a class="shot" href="shots/seq-editor.png" target="_blank" title="open full size"><img loading="lazy" src="shots/seq-editor.png" alt="editor-noerror screenshot"></a>
+  </section>
   </div>
 
   <h2>Handoff feature table — proven by test</h2>
@@ -157,6 +211,11 @@
 <tr class="ok"><td>seq-activations</td><td>✅ proven</td><td><code>seq-activations</code></td><td class="dim">every activation bar has positive height; API stays active across the whole request</td></tr>
 <tr class="ok"><td>seq-layout</td><td>✅ proven</td><td><code>seq-layout</code></td><td class="dim">adjacent participant boxes have a clear gap; note over rendered with its text</td></tr>
 <tr class="ok"><td>seq-roundtrip</td><td>✅ proven</td><td><code>seq-roundtrip</code></td><td class="dim">participant + message/fragment/note counts are stable</td></tr>
-<tr class="ok"><td>seq-render</td><td>✅ proven</td><td><code>seq-render</code></td><td class="dim">zero uncaught page errors; diagram painted (title + paths present)</td></tr></tbody>
+<tr class="ok"><td>seq-render</td><td>✅ proven</td><td><code>seq-render</code></td><td class="dim">zero uncaught page errors; diagram painted (title + paths present)</td></tr>
+<tr class="ok"><td>editor-split</td><td>✅ proven</td><td><code>editor-split</code></td><td class="dim">textarea source pane exists; live SVG pane exists; status line exists</td></tr>
+<tr class="ok"><td>editor-live</td><td>✅ proven</td><td><code>editor-live</code></td><td class="dim">a new message arrow was added to the SVG; the typed label appears in the rendered SVG</td></tr>
+<tr class="ok"><td>editor-reparse</td><td>✅ proven</td><td><code>editor-reparse</code></td><td class="dim">diagram now has exactly 2 lifelines; status line reports the live parse</td></tr>
+<tr class="ok"><td>editor-errors</td><td>✅ proven</td><td><code>editor-errors</code></td><td class="dim">status warns about the unparsed line</td></tr>
+<tr class="ok"><td>editor-noerror</td><td>✅ proven</td><td><code>editor-noerror</code></td><td class="dim">zero uncaught page errors</td></tr></tbody>
   </table>
 </div></body></html>
