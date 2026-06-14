@@ -419,6 +419,23 @@ async function run() {
     check('content stays inside the viewport', f.inView, JSON.stringify(f)); }
   await shot('dw-zoomfit-inview');
 
+  // 39. undo after Load/Import must not resurrect the pre-import diagram — validator FAIL, now fixed
+  feature('dw-undo-import-safe', 'Undo after Import does not destroy the imported diagram');
+  { await ev(() => window.__dw.fromArch('arch "Seed"\nbackend old1 "OLD-ONE"\nbackend old2 "OLD-TWO"')); await page.waitForTimeout(60);
+    await ev(() => window.__dw.fromArch('arch "Imported"\nfrontend nw "NEW-DIAGRAM"')); await page.waitForTimeout(60);
+    const imported = (await m()).shapes.map((s) => s.label).join(',');
+    await ev(() => window.__dw.undo()); await page.waitForTimeout(60);
+    const afterUndo = (await m()).shapes.map((s) => s.label).join(',');
+    check('imported diagram present after import', imported.indexOf('NEW-DIAGRAM') !== -1 && imported.indexOf('OLD-ONE') === -1, imported);
+    check('undo after import does NOT resurrect pre-import diagram', afterUndo === imported, 'after=' + afterUndo);
+    // in-session edits made AFTER an import are still undoable
+    await ev(() => window.__dw.addShape('rect')); await page.waitForTimeout(40);
+    const added = (await m()).shapes.length;
+    await ev(() => window.__dw.undo()); await page.waitForTimeout(40);
+    const back = (await m()).shapes.length;
+    check('post-import edit is still undoable', back === added - 1 && (await m()).shapes.some((s) => s.label === 'NEW-DIAGRAM'), added + '->' + back); }
+  await shot('dw-undo-import-safe');
+
   feature('dw-noerror', 'No uncaught page errors across the whole session');
   check('zero uncaught page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
   await shot('dw-noerror');

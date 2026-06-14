@@ -45,11 +45,11 @@
   <p class="sub">Every result below was produced by driving the real editor UI in a headless browser. Screenshots are the actual frames captured during the run.</p>
 
   <div class="hero">
-    <div class="score pass">70/70</div>
+    <div class="score pass">73/73</div>
     <div class="meta">
-      <div><b>ALL CHECKS PASSED</b> across <b>39</b> features</div>
+      <div><b>ALL CHECKS PASSED</b> across <b>40</b> features</div>
       <div>source: <code>Diagram Canvas — draw.io-style editor (full feature proof)</code></div>
-      <div>generated: <b>2026-06-14T01:19:54.564Z</b></div>
+      <div>generated: <b>2026-06-14T01:40:41.805Z</b></div>
       <div>engine: <b>Chromium (headless)</b> · Node <b>v23.6.0</b></div>
       <div>reproduce: <code>ARCH=Diagram Canvas — draw.io-style editor (full feature proof) node test/e2e/editor.e2e.mjs &amp;&amp; node test/e2e/make-report.mjs</code></div>
     </div>
@@ -481,6 +481,18 @@ frontend web "Web" @ 120</span></li>
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
+      <h3>Undo after Import does not destroy the imported diagram</h3>
+      <span class="hkey">dw-undo-import-safe</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">imported diagram present after import</span><span class="cdetail">NEW-DIAGRAM</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">undo after import does NOT resurrect pre-import diagram</span><span class="cdetail">after=NEW-DIAGRAM</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">post-import edit is still undoable</span><span class="cdetail">2-&gt;1</span></li></ul>
+    <a class="shot" href="shots/dw-undo-import-safe.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-undo-import-safe.png" alt="dw-undo-import-safe screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
       <h3>No uncaught page errors across the whole session</h3>
       <span class="hkey">dw-noerror</span>
     </header>
@@ -530,6 +542,7 @@ frontend web "Web" @ 120</span></li>
 <tr class="ok"><td>dw-typed-colors</td><td>✅ proven</td><td><code>dw-typed-colors</code></td><td class="dim">7 typed shapes have 7 distinct fills; no typed shape rendered plain white</td></tr>
 <tr class="ok"><td>dw-label-wrap</td><td>✅ proven</td><td><code>dw-label-wrap</code></td><td class="dim">long label wrapped to multiple lines; wrapped label preserves words</td></tr>
 <tr class="ok"><td>dw-zoomfit-inview</td><td>✅ proven</td><td><code>dw-zoomfit-inview</code></td><td class="dim">fit zoom capped at 2x; content stays inside the viewport</td></tr>
+<tr class="ok"><td>dw-undo-import-safe</td><td>✅ proven</td><td><code>dw-undo-import-safe</code></td><td class="dim">imported diagram present after import; undo after import does NOT resurrect pre-import diagram; post-import edit is still undoable</td></tr>
 <tr class="ok"><td>dw-noerror</td><td>✅ proven</td><td><code>dw-noerror</code></td><td class="dim">zero uncaught page errors</td></tr></tbody>
   </table>
 </div></body></html>

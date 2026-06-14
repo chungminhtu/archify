@@ -1,10 +1,10 @@
 {
   "arch": "Diagram Canvas — draw.io-style editor (full feature proof)",
-  "generatedAt": "2026-06-14T01:19:54.564Z",
+  "generatedAt": "2026-06-14T01:40:41.805Z",
   "nodeVersion": "v23.6.0",
   "browserVersion": "Chromium (headless)",
-  "total": 70,
-  "passed": 70,
+  "total": 73,
+  "passed": 73,
   "failed": 0,
   "fatal": null,
   "features": [
@@ -618,6 +618,28 @@
         }
       ],
       "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-zoomfit-inview.png"
+    },
+    {
+      "key": "dw-undo-import-safe",
+      "name": "Undo after Import does not destroy the imported diagram",
+      "checks": [
+        {
+          "name": "imported diagram present after import",
+          "ok": true,
+          "detail": "NEW-DIAGRAM"
+        },
+        {
+          "name": "undo after import does NOT resurrect pre-import diagram",
+          "ok": true,
+          "detail": "after=NEW-DIAGRAM"
+        },
+        {
+          "name": "post-import edit is still undoable",
+          "ok": true,
+          "detail": "2->1"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-undo-import-safe.png"
     },
     {
       "key": "dw-noerror",

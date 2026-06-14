@@ -39,6 +39,9 @@
   function uid(p) { return p + (model.seq++); }
   function snapshot() { return JSON.stringify(model); }
   function commit() { hist.push(snapshot()); if (hist.length > 100) hist.shift(); future = []; render(); }
+  // Load/Import replaces the whole model: make it the new baseline so undo can't
+  // walk back across the boundary and silently resurrect the previous diagram.
+  function loadCommit() { hist = [snapshot()]; future = []; render(); }
   // hist always holds the full timeline with the CURRENT state on top; undo moves
   // the top to `future` and restores the new top (the previous state).
   function undo() { if (hist.length < 2) return; future.push(hist.pop()); model = JSON.parse(hist[hist.length - 1]); sel = sel.filter(byId); render(); }
@@ -601,7 +604,7 @@
     var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
     inp.addEventListener('change', function () {
       var f = inp.files[0]; if (!f) return; var r = new FileReader();
-      r.onload = function () { try { var m = JSON.parse(r.result); if (m && Array.isArray(m.shapes)) { model = { shapes: m.shapes, edges: m.edges || [], seq: m.seq || 1000 }; sel = []; commit(); } } catch (err) { status.textContent = 'Load failed: ' + err.message; } };
+      r.onload = function () { try { var m = JSON.parse(r.result); if (m && Array.isArray(m.shapes)) { model = { shapes: m.shapes, edges: m.edges || [], seq: m.seq || 1000 }; sel = []; loadCommit(); } } catch (err) { status.textContent = 'Load failed: ' + err.message; } };
       r.readAsText(f);
     });
     inp.click();
@@ -685,7 +688,7 @@
     var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.drawio,.xml,application/xml,text/xml';
     inp.addEventListener('change', function () {
       var f = inp.files[0]; if (!f) return; var r = new FileReader();
-      r.onload = function () { try { var mm = fromDrawioXml(r.result); model = { shapes: mm.shapes, edges: mm.edges, seq: mm.seq }; sel = []; commit(); } catch (err) { status.className = 'dw-status err'; status.textContent = 'Import failed: ' + err.message; } };
+      r.onload = function () { try { var mm = fromDrawioXml(r.result); model = { shapes: mm.shapes, edges: mm.edges, seq: mm.seq }; sel = []; loadCommit(); } catch (err) { status.className = 'dw-status err'; status.textContent = 'Import failed: ' + err.message; } };
       r.readAsText(f);
     });
     inp.click();
@@ -710,7 +713,7 @@
     var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.arch,.txt,text/plain';
     inp.addEventListener('change', function () {
       var f = inp.files[0]; if (!f) return; var r = new FileReader();
-      r.onload = function () { try { var mm = DWAddon.archio.fromArch(r.result); model = { shapes: mm.shapes || [], edges: mm.edges || [], seq: mm.seq || 1000 }; sel = []; growViewBox(); commit(); zoomFit(); } catch (err) { status.className = 'dw-status err'; status.textContent = 'Import .arch failed: ' + err.message; } };
+      r.onload = function () { try { var mm = DWAddon.archio.fromArch(r.result); model = { shapes: mm.shapes || [], edges: mm.edges || [], seq: mm.seq || 1000 }; sel = []; growViewBox(); loadCommit(); zoomFit(); } catch (err) { status.className = 'dw-status err'; status.textContent = 'Import .arch failed: ' + err.message; } };
       r.readAsText(f);
     });
     inp.click();
@@ -723,13 +726,14 @@
   // expose for e2e
   window.__dw = {
     model: function () { return model; }, addShape: addShape, sel: function () { return sel; }, setSel: function (ids) { sel = ids.slice(); render(); }, render: render,
-    toXml: toDrawioXml, fromXml: function (t) { var mm = fromDrawioXml(t); model = { shapes: mm.shapes, edges: mm.edges, seq: mm.seq }; sel = []; commit(); return mm; },
+    toXml: toDrawioXml, fromXml: function (t) { var mm = fromDrawioXml(t); model = { shapes: mm.shapes, edges: mm.edges, seq: mm.seq }; sel = []; loadCommit(); return mm; },
     zoomIn: zoomIn, zoomOut: zoomOut, zoomFit: zoomFit, zoomReset: zoomReset, getScale: function () { return scale; }, gridOn: function () { return showGrid; }, toggleGrid: toggleGrid,
     dup: duplicateSel, nudge: nudge, selAll: selAll, copy: copySel, paste: pasteClip, align: align, distribute: distribute, rotate: rotateSel, autosize: autosize, zstep: zorderStep,
+    undo: undo, redo: redo,
     // merge hooks (archify system-diagram power)
     addons: function () { return window.DWAddon || {}; },
     toArch: function () { return (window.DWAddon && DWAddon.archio) ? DWAddon.archio.toArch(model) : null; },
-    fromArch: function (t) { if (window.DWAddon && DWAddon.archio) { var mm = DWAddon.archio.fromArch(t); model = { shapes: mm.shapes || [], edges: mm.edges || [], seq: mm.seq || 1000 }; sel = []; growViewBox(); commit(); } return model; },
+    fromArch: function (t) { if (window.DWAddon && DWAddon.archio) { var mm = DWAddon.archio.fromArch(t); model = { shapes: mm.shapes || [], edges: mm.edges || [], seq: mm.seq || 1000 }; sel = []; growViewBox(); loadCommit(); } return model; },
     setMagnet: function (on) { magnetOn = !!on; render(); },
     magnetOn: function () { return magnetOn; },
     autoLayout: function () { if (window.DWAddon && DWAddon.layout) { DWAddon.layout.apply(model); growViewBox(); commit(); } return model; },
