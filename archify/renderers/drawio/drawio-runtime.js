@@ -58,7 +58,11 @@
     + '.dw-wrap .diagram-container{flex:1;overflow:auto;border:0;border-radius:0;position:relative}'
     + '.dw-status{font:11px/1.4 ui-monospace,Menlo,monospace;padding:6px 12px;border-top:1px solid var(--toolbar-border);color:var(--text-muted)}'
     + '.dw-lbl{position:absolute;z-index:50;border:1px solid #3b82f6;border-radius:4px;padding:1px 4px;font:13px ui-monospace,Menlo,monospace;background:var(--panel,#fff);color:var(--text,#111);outline:none}'
-    + '.dw-shape{fill:var(--panel,#fff);stroke:var(--text-muted,#64748b);stroke-width:1.6}'
+    + '.dw-shape{stroke:var(--text-muted,#64748b);stroke-width:1.6}'
+    // Blanket panel fill applies ONLY to non-typed shapes. Typed system shapes
+    // carry a c-* fill class (e.g. "c-frontend dw-shape"); letting .dw-shape set
+    // fill here would clobber the per-type tint (equal specificity, injected last).
+    + '.dw-shape:not([class*="c-"]){fill:var(--panel,#fff)}'
     + '.dw-shape.sel{stroke:#3b82f6;stroke-width:2}'
     + '.dw-lbltext{fill:var(--text,#0f172a);font:13px ui-monospace,Menlo,monospace}'
     + '.dw-edge{fill:none;stroke:var(--text-muted,#64748b);stroke-width:1.6}'
@@ -203,8 +207,16 @@
     var xs = model.shapes, minx = Math.min.apply(null, xs.map(function (s) { return s.x; })), miny = Math.min.apply(null, xs.map(function (s) { return s.y; }));
     var maxx = Math.max.apply(null, xs.map(function (s) { return s.x + s.w; })), maxy = Math.max.apply(null, xs.map(function (s) { return s.y + s.h; }));
     var bw = maxx - minx + 80, bh = maxy - miny + 80;
-    scale = Math.max(0.2, Math.min(4, Math.min(host.clientWidth / bw, host.clientHeight / bh)));
-    applyZoom(); host.scrollLeft = (minx - 40) * scale; host.scrollTop = (miny - 40) * scale; render();
+    // Cap fit zoom at 2x so a tiny/stacked diagram doesn't blow up to 4x and
+    // scroll its own content out of the viewport.
+    scale = Math.max(0.2, Math.min(2, Math.min(host.clientWidth / bw, host.clientHeight / bh)));
+    applyZoom();
+    // Center the content bounding box in the viewport (corner-scroll left content
+    // off-screen when the diagram was small relative to the host).
+    var bcx = (minx + (maxx - minx) / 2) * scale, bcy = (miny + (maxy - miny) / 2) * scale;
+    host.scrollLeft = Math.max(0, bcx - host.clientWidth / 2);
+    host.scrollTop = Math.max(0, bcy - host.clientHeight / 2);
+    render();
   }
   applyZoom();
   host.addEventListener('wheel', function (e) {
@@ -245,13 +257,38 @@
     else if (s.type === 'actor') body = '<circle cx="' + cx + '" cy="' + (y + 11) + '" r="9" class="' + cls + '"' + sa + '/><path d="M ' + cx + ' ' + (y + 20) + ' L ' + cx + ' ' + (y + h - 16) + ' M ' + (cx - 13) + ' ' + (y + 30) + ' L ' + (cx + 13) + ' ' + (y + 30) + ' M ' + cx + ' ' + (y + h - 16) + ' L ' + (cx - 11) + ' ' + (y + h) + ' M ' + cx + ' ' + (y + h - 16) + ' L ' + (cx + 11) + ' ' + (y + h) + '" class="' + cls + '" fill="none"' + sa + '/>';
     else if (s.type === 'text') body = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="transparent" stroke="' + (selected ? '#3b82f6' : 'transparent') + '" stroke-dasharray="3,2"/>';
     else body = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" class="' + cls + '"' + sa + '/>';
-    var ly = s.type === 'actor' ? y + h + 12 : cy + 4;
     var lsty = s.fontColor ? ' style="fill:' + s.fontColor + '"' : '';
-    var label = s.label ? '<text x="' + cx + '" y="' + ly + '" text-anchor="middle" class="dw-lbltext"' + lsty + '>' + esc(s.label) + '</text>' : '';
+    var label = '';
+    if (s.label) {
+      var maxCh = Math.max(4, Math.floor((w - 14) / 7)); // ~7px/char at 13px mono
+      var lines = wrapLabel(s.label, maxCh);
+      var lh = 15;
+      var topY = s.type === 'actor' ? y + h + 12 : (cy + 4 - (lines.length - 1) * lh / 2);
+      label = '<text text-anchor="middle" class="dw-lbltext"' + lsty + '>';
+      for (var li = 0; li < lines.length; li++) label += '<tspan x="' + cx + '" y="' + (topY + li * lh) + '">' + esc(lines[li]) + '</tspan>';
+      label += '</text>';
+    }
     var rot = s.rotation ? ' transform="rotate(' + s.rotation + ' ' + cx + ' ' + cy + ')"' : '';
     return '<g data-shape="' + s.id + '"' + rot + '>' + body + label + '</g>';
   }
   function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  // Word-wrap a label to <=maxCh chars/line; hard-break words longer than a line;
+  // cap at 8 lines with an ellipsis so a pasted essay can't grow text off-canvas.
+  function wrapLabel(text, maxCh) {
+    var words = String(text).split(/\s+/), lines = [], cur = '';
+    for (var i = 0; i < words.length; i++) {
+      var wd = words[i];
+      while (wd.length > maxCh) { if (cur) { lines.push(cur); cur = ''; } lines.push(wd.slice(0, maxCh)); wd = wd.slice(maxCh); }
+      if (!wd) continue;
+      if (!cur) cur = wd;
+      else if ((cur + ' ' + wd).length <= maxCh) cur += ' ' + wd;
+      else { lines.push(cur); cur = wd; }
+    }
+    if (cur) lines.push(cur);
+    if (!lines.length) lines.push('');
+    if (lines.length > 8) { lines = lines.slice(0, 8); lines[7] = lines[7].slice(0, Math.max(1, maxCh - 1)) + '…'; }
+    return lines;
+  }
 
   // orthogonal connector between two shape boxes
   function route(a, b) {

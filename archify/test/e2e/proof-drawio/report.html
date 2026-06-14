@@ -45,11 +45,11 @@
   <p class="sub">Every result below was produced by driving the real editor UI in a headless browser. Screenshots are the actual frames captured during the run.</p>
 
   <div class="hero">
-    <div class="score pass">64/64</div>
+    <div class="score pass">70/70</div>
     <div class="meta">
-      <div><b>ALL CHECKS PASSED</b> across <b>36</b> features</div>
+      <div><b>ALL CHECKS PASSED</b> across <b>39</b> features</div>
       <div>source: <code>Diagram Canvas — draw.io-style editor (full feature proof)</code></div>
-      <div>generated: <b>2026-06-14T00:59:47.004Z</b></div>
+      <div>generated: <b>2026-06-14T01:19:54.564Z</b></div>
       <div>engine: <b>Chromium (headless)</b> · Node <b>v23.6.0</b></div>
       <div>reproduce: <code>ARCH=Diagram Canvas — draw.io-style editor (full feature proof) node test/e2e/editor.e2e.mjs &amp;&amp; node test/e2e/make-report.mjs</code></div>
     </div>
@@ -448,6 +448,39 @@ frontend web "Web" @ 120</span></li>
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
+      <h3>Typed system shapes show distinct per-type fill colors</h3>
+      <span class="hkey">dw-typed-colors</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">7 typed shapes have 7 distinct fills</span><span class="cdetail">rgba(34, 211, 238, 0.15) rgba(52, 211, 153, 0.18) rgba(167, 139, 250, 0.2) rgba(251, 191, 36, 0.18) rgba(251, 113, 133, 0.15) rgba(251, 146, 60, 0.15) rgba(148, 163, 184, 0.18)</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">no typed shape rendered plain white</span><span class="cdetail">rgba(34, 211, 238, 0.15) rgba(52, 211, 153, 0.18) rgba(167, 139, 250, 0.2) rgba(251, 191, 36, 0.18) rgba(251, 113, 133, 0.15) rgba(251, 146, 60, 0.15) rgba(148, 163, 184, 0.18)</span></li></ul>
+    <a class="shot" href="shots/dw-typed-colors.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-typed-colors.png" alt="dw-typed-colors screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Long shape labels wrap across lines, capped, no overflow</h3>
+      <span class="hkey">dw-label-wrap</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">long label wrapped to multiple lines</span><span class="cdetail">tspans=7</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">wrapped label preserves words</span><span class="cdetail">This is a verylong label thatshould wrap</span></li></ul>
+    <a class="shot" href="shots/dw-label-wrap.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-label-wrap.png" alt="dw-label-wrap screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Fit view keeps a tight diagram centered and on-screen</h3>
+      <span class="hkey">dw-zoomfit-inview</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">fit zoom capped at 2x</span><span class="cdetail">scale=2</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">content stays inside the viewport</span><span class="cdetail">{"scale":2,"inView":true}</span></li></ul>
+    <a class="shot" href="shots/dw-zoomfit-inview.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-zoomfit-inview.png" alt="dw-zoomfit-inview screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
       <h3>No uncaught page errors across the whole session</h3>
       <span class="hkey">dw-noerror</span>
     </header>
@@ -494,6 +527,9 @@ frontend web "Web" @ 120</span></li>
 <tr class="ok"><td>dw-autolayout</td><td>✅ proven</td><td><code>dw-autolayout</code></td><td class="dim">shapes repositioned by auto-layout; no overlapping shapes after layout</td></tr>
 <tr class="ok"><td>dw-edge-label</td><td>✅ proven</td><td><code>dw-edge-label</code></td><td class="dim">edge label editor opened; edge label stored in model; edge label rendered on canvas</td></tr>
 <tr class="ok"><td>dw-drawio-typed</td><td>✅ proven</td><td><code>dw-drawio-typed</code></td><td class="dim">archType preserved through .drawio export/import</td></tr>
+<tr class="ok"><td>dw-typed-colors</td><td>✅ proven</td><td><code>dw-typed-colors</code></td><td class="dim">7 typed shapes have 7 distinct fills; no typed shape rendered plain white</td></tr>
+<tr class="ok"><td>dw-label-wrap</td><td>✅ proven</td><td><code>dw-label-wrap</code></td><td class="dim">long label wrapped to multiple lines; wrapped label preserves words</td></tr>
+<tr class="ok"><td>dw-zoomfit-inview</td><td>✅ proven</td><td><code>dw-zoomfit-inview</code></td><td class="dim">fit zoom capped at 2x; content stays inside the viewport</td></tr>
 <tr class="ok"><td>dw-noerror</td><td>✅ proven</td><td><code>dw-noerror</code></td><td class="dim">zero uncaught page errors</td></tr></tbody>
   </table>
 </div></body></html>

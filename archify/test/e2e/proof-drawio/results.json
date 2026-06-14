@@ -1,10 +1,10 @@
 {
   "arch": "Diagram Canvas — draw.io-style editor (full feature proof)",
-  "generatedAt": "2026-06-14T00:59:47.004Z",
+  "generatedAt": "2026-06-14T01:19:54.564Z",
   "nodeVersion": "v23.6.0",
   "browserVersion": "Chromium (headless)",
-  "total": 64,
-  "passed": 64,
+  "total": 70,
+  "passed": 70,
   "failed": 0,
   "fatal": null,
   "features": [
@@ -567,6 +567,57 @@
         }
       ],
       "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-drawio-typed.png"
+    },
+    {
+      "key": "dw-typed-colors",
+      "name": "Typed system shapes show distinct per-type fill colors",
+      "checks": [
+        {
+          "name": "7 typed shapes have 7 distinct fills",
+          "ok": true,
+          "detail": "rgba(34, 211, 238, 0.15) rgba(52, 211, 153, 0.18) rgba(167, 139, 250, 0.2) rgba(251, 191, 36, 0.18) rgba(251, 113, 133, 0.15) rgba(251, 146, 60, 0.15) rgba(148, 163, 184, 0.18)"
+        },
+        {
+          "name": "no typed shape rendered plain white",
+          "ok": true,
+          "detail": "rgba(34, 211, 238, 0.15) rgba(52, 211, 153, 0.18) rgba(167, 139, 250, 0.2) rgba(251, 191, 36, 0.18) rgba(251, 113, 133, 0.15) rgba(251, 146, 60, 0.15) rgba(148, 163, 184, 0.18)"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-typed-colors.png"
+    },
+    {
+      "key": "dw-label-wrap",
+      "name": "Long shape labels wrap across lines, capped, no overflow",
+      "checks": [
+        {
+          "name": "long label wrapped to multiple lines",
+          "ok": true,
+          "detail": "tspans=7"
+        },
+        {
+          "name": "wrapped label preserves words",
+          "ok": true,
+          "detail": "This is a verylong label thatshould wrap"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-label-wrap.png"
+    },
+    {
+      "key": "dw-zoomfit-inview",
+      "name": "Fit view keeps a tight diagram centered and on-screen",
+      "checks": [
+        {
+          "name": "fit zoom capped at 2x",
+          "ok": true,
+          "detail": "scale=2"
+        },
+        {
+          "name": "content stays inside the viewport",
+          "ok": true,
+          "detail": "{\"scale\":2,\"inView\":true}"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-zoomfit-inview.png"
     },
     {
       "key": "dw-noerror",

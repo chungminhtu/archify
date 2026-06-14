@@ -387,6 +387,38 @@ async function run() {
     check('archType preserved through .drawio export/import', before === after && before.indexOf('backend') !== -1, before + ' -> ' + after); }
   await shot('dw-drawio-typed');
 
+  // 36. typed system shapes render with distinct per-type fills — validator FAIL, now fixed
+  feature('dw-typed-colors', 'Typed system shapes show distinct per-type fill colors');
+  { await ev(() => window.__dw.zoomReset()); await ev(() => {
+      var mo = window.__dw.model(); mo.shapes.length = 0; mo.edges.length = 0;
+      ['frontend', 'backend', 'database', 'cloud', 'security', 'messagebus', 'external'].forEach((at, i) => mo.shapes.push({ id: 's' + i, type: 'comp:' + at, archType: at, x: 80, y: 40 + i * 72, w: 170, h: 56, label: at }));
+      window.__dw.render(); });
+    const fills = await ev(() => window.__dw.model().shapes.map((s) => getComputedStyle(document.querySelector('g[data-shape="' + s.id + '"] rect')).fill));
+    const uniq = new Set(fills);
+    check('7 typed shapes have 7 distinct fills', uniq.size === 7, fills.join(' '));
+    check('no typed shape rendered plain white', !fills.some((f) => /255,\s*255,\s*255/.test(f) || f === 'rgb(255, 255, 255)'), fills.join(' ')); }
+  await shot('dw-typed-colors');
+
+  // 37. long labels wrap instead of overflowing — validator PARTIAL, now fixed
+  feature('dw-label-wrap', 'Long shape labels wrap across lines, capped, no overflow');
+  { await ev(() => { var mo = window.__dw.model(); mo.shapes.length = 0; mo.edges.length = 0;
+      mo.shapes.push({ id: 'L', type: 'rect', x: 220, y: 220, w: 140, h: 60, label: 'This is a very long label that should wrap across several lines rather than overflowing the shape boundary' });
+      window.__dw.render(); });
+    const w = await ev(() => { var t = document.querySelector('g[data-shape="L"] text'); return { tspans: t.querySelectorAll('tspan').length, txt: t.textContent }; });
+    check('long label wrapped to multiple lines', w.tspans > 1 && w.tspans <= 8, 'tspans=' + w.tspans);
+    check('wrapped label preserves words', w.txt.indexOf('label') !== -1 && w.txt.indexOf('wrap') !== -1, w.txt.slice(0, 40)); }
+  await shot('dw-label-wrap');
+
+  // 38. zoomFit keeps small/stacked content inside the viewport — validator minor, now fixed
+  feature('dw-zoomfit-inview', 'Fit view keeps a tight diagram centered and on-screen');
+  { await ev(() => { var mo = window.__dw.model(); mo.shapes.length = 0; mo.edges.length = 0;
+      for (var i = 0; i < 6; i++) mo.shapes.push({ id: 'z' + i, type: 'rect', x: 160 + i * 6, y: 160 + i * 6, w: 80, h: 40, label: 'z' + i });
+      window.__dw.render(); window.__dw.zoomFit(); });
+    const f = await ev(() => { var host = document.querySelector('.diagram-container'); var r = document.querySelector('g[data-shape="z0"] rect').getBoundingClientRect(); var hr = host.getBoundingClientRect(); return { scale: window.__dw.getScale(), inView: r.top >= hr.top - 2 && r.bottom <= hr.bottom + 2 && r.left >= hr.left - 2 && r.right <= hr.right + 2 }; });
+    check('fit zoom capped at 2x', f.scale <= 2, 'scale=' + f.scale);
+    check('content stays inside the viewport', f.inView, JSON.stringify(f)); }
+  await shot('dw-zoomfit-inview');
+
   feature('dw-noerror', 'No uncaught page errors across the whole session');
   check('zero uncaught page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
   await shot('dw-noerror');
