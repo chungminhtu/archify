@@ -26,6 +26,10 @@
     { type: 'text', name: 'Text', glyph: 'T' },
   ];
   var DEF = { rect: [120, 60], rounded: [120, 60], ellipse: [120, 70], diamond: [110, 80], cylinder: [90, 80], hexagon: [120, 70], parallelogram: [130, 60], cloud: [130, 80], note: [110, 80], actor: [40, 70], text: [80, 24] };
+  // MERGE: archify typed system-component shapes (add-on) extend the palette + DEF
+  var SYS = (window.DWAddon && DWAddon.types) ? DWAddon.types.list : [];
+  if (SYS.length) { SHAPES = SHAPES.concat(SYS); Object.assign(DEF, DWAddon.types.defForType); }
+  var isSys = function (t) { return !!(window.DWAddon && DWAddon.types && DWAddon.types.isType(t)); };
   var model = { shapes: [], edges: [], seq: 1 };
   var sel = [];            // selected shape ids
   var hist = [];           // undo stack (JSON)
@@ -79,9 +83,12 @@
   var wrap = document.createElement('div'); wrap.className = 'dw-wrap';
   var pal = document.createElement('div'); pal.className = 'dw-pal';
   var h4 = document.createElement('h4'); h4.textContent = 'Shapes'; pal.appendChild(h4);
+  var sysHeaderAdded = false;
   SHAPES.forEach(function (sp) {
+    if (isSys(sp.type) && !sysHeaderAdded) { var sh = document.createElement('h4'); sh.textContent = 'System'; sh.style.marginTop = '8px'; pal.appendChild(sh); sysHeaderAdded = true; }
     var b = document.createElement('button'); b.type = 'button';
-    b.innerHTML = '<span class="g">' + sp.glyph + '</span>' + sp.name;
+    if (isSys(sp.type)) b.innerHTML = '<span class="g">' + DWAddon.types.paletteIconSvg(sp.type) + '</span>' + sp.name;
+    else b.innerHTML = '<span class="g">' + sp.glyph + '</span>' + sp.name;
     b.addEventListener('click', function () { addShape(sp.type); });
     pal.appendChild(b);
   });
@@ -163,6 +170,9 @@
   var tb = document.querySelector('.toolbar');
   function tbBtn(label, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', fn); tb.insertBefore(b, tb.firstChild); return b; }
   tbBtn('Load', loadJSON); tbBtn('Save', saveJSON);
+  if (window.DWAddon && DWAddon.archio) { tbBtn('Import .arch', importArch); tbBtn('Export .arch', exportArch); }
+  if (window.DWAddon && DWAddon.layout) tbBtn('Auto-Layout', autoLayoutSel);
+  if (window.DWAddon && DWAddon.magnet) tbBtn('Magnet', toggleMagnet);
   tbBtn('Grid', toggleGrid); tbBtn('Fit', zoomFit); tbBtn('100%', zoomReset); tbBtn('Zoom-', zoomOut); tbBtn('Zoom+', zoomIn);
   tbBtn('Redo', redo); tbBtn('Undo', undo); tbBtn('Dup', duplicateSel); tbBtn('Delete', delSel);
 
@@ -173,7 +183,16 @@
   host.innerHTML = ''; host.appendChild(svg);
 
   // ---- zoom (svg scales; host scrollbars pan) --------------------------------
-  var scale = 1; var showGrid = true;
+  var scale = 1; var showGrid = true; var magnetOn = false;
+  function toggleMagnet() { magnetOn = !magnetOn; render(); }
+  function asRect(z) { return { id: z.id, x: z.x, y: z.y, width: z.w, height: z.h }; }
+  function magnetRoute(a, b) {
+    if (magnetOn && window.DWAddon && DWAddon.magnet) {
+      var pts = DWAddon.magnet.route(asRect(a), asRect(b), model.shapes.map(asRect));
+      if (pts && pts.length >= 2) return pts;
+    }
+    return route(a, b);
+  }
   function applyZoom() { svg.setAttribute('width', Math.round(W * scale)); svg.setAttribute('height', Math.round(H * scale)); }
   function setZoom(s) { scale = Math.max(0.2, Math.min(4, s)); applyZoom(); render(); }
   function zoomIn() { setZoom(scale * 1.2); }
@@ -204,6 +223,11 @@
     return p.length ? ' style="' + p.join(';') + '"' : '';
   }
   function shapeSvg(s, selected) {
+    if (isSys(s.type)) {
+      var bd = DWAddon.types.svgBody(s, selected, esc);
+      var rc = s.rotation ? ' transform="rotate(' + s.rotation + ' ' + (s.x + s.w / 2) + ' ' + (s.y + s.h / 2) + ')"' : '';
+      return '<g data-shape="' + s.id + '"' + rc + '>' + bd + '</g>';
+    }
     var x = s.x, y = s.y, w = s.w, h = s.h, cx = x + w / 2, cy = y + h / 2;
     var cls = 'dw-shape' + (selected ? ' sel' : '');
     var sa = styleAttr(s);
@@ -254,7 +278,11 @@
   function render() {
     var edges = model.edges.map(function (ed) {
       var a = shape(ed.from), b = shape(ed.to); if (!a || !b) return '';
-      return '<path d="' + edgePath(route(a, b)) + '" class="dw-edge" marker-end="url(#dw-arrow)" data-edge="' + ed.id + '"/>';
+      var pts = magnetRoute(a, b); var d = edgePath(pts);
+      var hit = '<path d="' + d + '" fill="none" stroke="transparent" stroke-width="12" data-edge="' + ed.id + '" style="cursor:pointer"/>';
+      var lab = '';
+      if (ed.label) { var i = Math.max(0, Math.floor(pts.length / 2) - 1); var mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; var lw = Math.max(22, ed.label.length * 7 + 10); lab = '<rect x="' + (mx - lw / 2) + '" y="' + (my - 9) + '" width="' + lw + '" height="18" rx="3" class="c-mask"/><text x="' + mx + '" y="' + (my + 4) + '" text-anchor="middle" class="dw-lbltext" data-edge="' + ed.id + '">' + esc(ed.label) + '</text>'; }
+      return '<path d="' + d + '" class="dw-edge" marker-end="url(#dw-arrow)" data-edge="' + ed.id + '"/>' + hit + lab;
     }).join('');
     var shapes = model.shapes.map(function (s) { return shapeSvg(s, sel.indexOf(s.id) !== -1); }).join('');
     var overlay = '';
@@ -287,8 +315,9 @@
       if (g.x != null) overlay += '<line x1="' + g.x + '" y1="0" x2="' + g.x + '" y2="' + H + '" class="dw-guide"/>';
       else overlay += '<line x1="0" y1="' + g.y + '" x2="' + W + '" y2="' + g.y + '" class="dw-guide"/>';
     });
-    svg.innerHTML = '<defs><marker id="dw-arrow" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="' + 'currentColor' + '" class="dw-edge"/></marker>'
-      + '<pattern id="dw-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="var(--toolbar-border,#e2e8f0)" stroke-width="0.5"/></pattern></defs>'
+    svg.innerHTML = '<defs><marker id="dw-arrow" markerWidth="11" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="var(--text-muted,#64748b)"/></marker>'
+      + '<pattern id="dw-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="var(--toolbar-border,#e2e8f0)" stroke-width="0.5"/></pattern>'
+      + (window.DWAddon && DWAddon.types ? DWAddon.types.iconDefs : '') + '</defs>'
       + '<rect width="' + W + '" height="' + H + '" fill="' + (showGrid ? 'url(#dw-grid)' : 'transparent') + '"/>'
       + '<g class="dw-edges">' + edges + '</g><g class="dw-shapes">' + shapes + '</g><g class="dw-overlay">' + overlay + '</g>';
     status.textContent = model.shapes.length + ' shapes · ' + model.edges.length + ' connectors · ' + sel.length + ' selected · drag to move · port to connect · dbl-click to label · select to style/group';
@@ -300,6 +329,7 @@
     var d = DEF[type] || [120, 60];
     var x = snap(120 + (addCascade % 6) * 30), y = snap(120 + (addCascade % 6) * 30); addCascade++;
     var s = { id: uid('s'), type: type, x: x, y: y, w: d[0], h: d[1], label: type === 'text' ? 'Text' : '' };
+    if (isSys(type)) { s.archType = DWAddon.types.archTypeOf({ type: type }); s.label = s.archType.charAt(0).toUpperCase() + s.archType.slice(1); }
     model.shapes.push(s); sel = [s.id]; commit();
   }
   function delSel() {
@@ -371,6 +401,15 @@
     svg.setPointerCapture(evt.pointerId);
     if (h.kind === 'handle') { var s = shape(sel[0]); drag = { mode: 'resize', handle: h.handle, id: s.id, box: { x: s.x, y: s.y, w: s.w, h: s.h } }; }
     else if (h.kind === 'port') { drag = { mode: 'connect', from: sel[0] }; }
+    else if (h.kind === 'edge') {
+      // double-click an edge to edit its label (two clicks <350ms on same edge).
+      // Defer the editor open: the browser resolves native focus AFTER this
+      // pointerdown handler, which would otherwise steal focus from (and blur,
+      // hence destroy) the input we create synchronously.
+      var nowE = Date.now();
+      if (lastClick && lastClick.edge === h.id && nowE - lastClick.t < 350) { var eid = h.id; lastClick = null; drag = null; setTimeout(function () { editEdgeLabel(eid); }, 0); return; }
+      lastClick = { t: nowE, edge: h.id }; drag = null; return;
+    }
     else if (h.kind === 'shape') {
       var grp = shape(h.id).groupId;
       var clickIds = grp ? model.shapes.filter(function (s) { return s.groupId === grp; }).map(function (s) { return s.id; }) : [h.id];
@@ -455,6 +494,20 @@
     inp.addEventListener('blur', done);
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } else if (e.key === 'Escape') { inp.value = s.label || ''; inp.blur(); } });
   }
+  function editEdgeLabel(id) {
+    var ed = null; for (var i = 0; i < model.edges.length; i++) if (model.edges[i].id === id) ed = model.edges[i];
+    if (!ed) return; var a = shape(ed.from), b = shape(ed.to); if (!a || !b) return;
+    var pts = magnetRoute(a, b); var k = Math.max(0, Math.floor(pts.length / 2) - 1);
+    var mx = (pts[k][0] + pts[k + 1][0]) / 2, my = (pts[k][1] + pts[k + 1][1]) / 2;
+    var ctm = svg.getScreenCTM(); var hostRect = host.getBoundingClientRect();
+    var inp = document.createElement('input'); inp.className = 'dw-lbl'; inp.value = ed.label || '';
+    inp.style.left = (mx * ctm.a + ctm.e - hostRect.left + host.scrollLeft - 30) + 'px';
+    inp.style.top = (my * ctm.d + ctm.f - hostRect.top + host.scrollTop - 10) + 'px';
+    host.appendChild(inp); inp.focus(); inp.select();
+    function done() { ed.label = inp.value || undefined; if (inp.parentNode) inp.parentNode.removeChild(inp); commit(); }
+    inp.addEventListener('blur', done);
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } else if (e.key === 'Escape') { inp.value = ed.label || ''; inp.blur(); } });
+  }
 
   document.addEventListener('keydown', function (e) {
     if (/input|textarea/i.test((document.activeElement || {}).tagName || '')) return;
@@ -521,7 +574,10 @@
   var TYPE_STYLE = { rect: '', rounded: 'rounded=1;', ellipse: 'ellipse;', diamond: 'rhombus;', cylinder: 'shape=cylinder3;', hexagon: 'shape=hexagon;', parallelogram: 'shape=parallelogram;', cloud: 'shape=cloud;', note: 'shape=note;', actor: 'shape=actor;', text: 'text;html=1;' };
   function xmlEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function styleFor(s) {
-    var st = TYPE_STYLE[s.type] || '';
+    // typed system shapes carry archType (draw.io ignores unknown style keys, so
+    // it survives a real-draw.io round-trip and re-imports as the same comp:* type)
+    var at = (s.type && s.type.indexOf('comp:') === 0) ? s.type.slice(5) : null;
+    var st = at ? ('rounded=1;archType=' + at + ';') : (TYPE_STYLE[s.type] || '');
     if (s.fill) st += 'fillColor=' + s.fill + ';';
     if (s.stroke) st += 'strokeColor=' + s.stroke + ';';
     if (s.fontColor) st += 'fontColor=' + s.fontColor + ';';
@@ -541,6 +597,7 @@
   }
   function styleType(st) {
     st = st || '';
+    var at = st.match(/archType=([a-z]+)/); if (at) return 'comp:' + at[1];
     if (/shape=cylinder/.test(st)) return 'cylinder';
     if (/shape=hexagon/.test(st)) return 'hexagon';
     if (/shape=parallelogram/.test(st)) return 'parallelogram';
@@ -568,6 +625,7 @@
         var raw = (c.getAttribute('value') || '').replace(/<br\s*\/?>/gi, '\n')
           .replace(/<\/?(?:div|span|p|b|i|u|strong|em|font|h[1-6]|ul|ol|li|table|tr|td|th|a)\b[^>]*>/gi, '').trim();
         var s = { id: c.getAttribute('id') || ('s' + (seq++)), type: styleType(st), x: +g.getAttribute('x') || 0, y: +g.getAttribute('y') || 0, w: +g.getAttribute('width') || 120, h: +g.getAttribute('height') || 60, label: raw };
+        if (s.type.indexOf('comp:') === 0) s.archType = s.type.slice(5);
         var fc = styleVal(st, 'fillColor'); if (fc) s.fill = fc;
         var sc = styleVal(st, 'strokeColor'); if (sc) s.stroke = sc;
         var fo = styleVal(st, 'fontColor'); if (fo) s.fontColor = fo;
@@ -597,12 +655,47 @@
   }
   tbBtn('Import .drawio', importDrawio); tbBtn('Export .drawio', exportDrawio);
 
+  // ---- MERGE: .arch I/O + auto-layout (archify system-diagram power) ----------
+  function growViewBox() {
+    if (!model.shapes.length) return;
+    var b = (window.DWAddon && DWAddon.layout && DWAddon.layout.bounds) ? DWAddon.layout.bounds(model) : null;
+    var maxX = b ? b.maxX : Math.max.apply(null, model.shapes.map(function (s) { return s.x + s.w; }));
+    var maxY = b ? b.maxY : Math.max.apply(null, model.shapes.map(function (s) { return s.y + s.h; }));
+    W = Math.max(1600, Math.ceil(maxX + 80)); H = Math.max(1000, Math.ceil(maxY + 80));
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); applyZoom();
+  }
+  function exportArch() {
+    var txt = DWAddon.archio.toArch(model);
+    var blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'diagram.arch'; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function importArch() {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.arch,.txt,text/plain';
+    inp.addEventListener('change', function () {
+      var f = inp.files[0]; if (!f) return; var r = new FileReader();
+      r.onload = function () { try { var mm = DWAddon.archio.fromArch(r.result); model = { shapes: mm.shapes || [], edges: mm.edges || [], seq: mm.seq || 1000 }; sel = []; growViewBox(); commit(); zoomFit(); } catch (err) { status.className = 'dw-status err'; status.textContent = 'Import .arch failed: ' + err.message; } };
+      r.readAsText(f);
+    });
+    inp.click();
+  }
+  function autoLayoutSel() {
+    if (!(window.DWAddon && DWAddon.layout)) return;
+    DWAddon.layout.apply(model); growViewBox(); commit(); zoomFit();
+  }
+
   // expose for e2e
   window.__dw = {
     model: function () { return model; }, addShape: addShape, sel: function () { return sel; }, setSel: function (ids) { sel = ids.slice(); render(); }, render: render,
     toXml: toDrawioXml, fromXml: function (t) { var mm = fromDrawioXml(t); model = { shapes: mm.shapes, edges: mm.edges, seq: mm.seq }; sel = []; commit(); return mm; },
     zoomIn: zoomIn, zoomOut: zoomOut, zoomFit: zoomFit, zoomReset: zoomReset, getScale: function () { return scale; }, gridOn: function () { return showGrid; }, toggleGrid: toggleGrid,
     dup: duplicateSel, nudge: nudge, selAll: selAll, copy: copySel, paste: pasteClip, align: align, distribute: distribute, rotate: rotateSel, autosize: autosize, zstep: zorderStep,
+    // merge hooks (archify system-diagram power)
+    addons: function () { return window.DWAddon || {}; },
+    toArch: function () { return (window.DWAddon && DWAddon.archio) ? DWAddon.archio.toArch(model) : null; },
+    fromArch: function (t) { if (window.DWAddon && DWAddon.archio) { var mm = DWAddon.archio.fromArch(t); model = { shapes: mm.shapes || [], edges: mm.edges || [], seq: mm.seq || 1000 }; sel = []; growViewBox(); commit(); } return model; },
+    setMagnet: function (on) { magnetOn = !!on; render(); },
+    magnetOn: function () { return magnetOn; },
+    autoLayout: function () { if (window.DWAddon && DWAddon.layout) { DWAddon.layout.apply(model); growViewBox(); commit(); } return model; },
   };
 
   // seed a tiny starter so the canvas isn't blank

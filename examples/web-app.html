@@ -839,7 +839,7 @@
             Array.prototype.forEach.call(rules, function (rule) {
               if (rule.type !== 1) return; // plain style rules only
               var sel = rule.selectorText || '';
-              if (/(^|,)\s*(svg|:root|\[data-theme|\.c-|\.t-|\.a-|\.m-)/.test(sel)) {
+              if (/(^|,)\s*(svg|:root|\[data-theme|\.c-|\.t-|\.a-|\.m-|\.dw-)/.test(sel)) {
                 out.push(rule.cssText);
               }
             });

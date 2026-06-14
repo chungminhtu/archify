@@ -45,11 +45,11 @@
   <p class="sub">Every result below was produced by driving the real editor UI in a headless browser. Screenshots are the actual frames captured during the run.</p>
 
   <div class="hero">
-    <div class="score pass">43/43</div>
+    <div class="score pass">64/64</div>
     <div class="meta">
-      <div><b>ALL CHECKS PASSED</b> across <b>28</b> features</div>
+      <div><b>ALL CHECKS PASSED</b> across <b>36</b> features</div>
       <div>source: <code>Diagram Canvas — draw.io-style editor (full feature proof)</code></div>
-      <div>generated: <b>2026-06-13T15:49:50.350Z</b></div>
+      <div>generated: <b>2026-06-14T00:59:47.004Z</b></div>
       <div>engine: <b>Chromium (headless)</b> · Node <b>v23.6.0</b></div>
       <div>reproduce: <code>ARCH=Diagram Canvas — draw.io-style editor (full feature proof) node test/e2e/editor.e2e.mjs &amp;&amp; node test/e2e/make-report.mjs</code></div>
     </div>
@@ -71,8 +71,9 @@
       <h3>Editor shell: palette + canvas + starter diagram</h3>
       <span class="hkey">dw-shell</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">11-shape palette present</span><span class="cdetail">palette=11</span></li>
-<li class="ok"><span class="tick">✓</span><span class="cname">starter shapes + connectors drawn</span><span class="cdetail">{"pal":11,"shapes":3,"edges":2,"dw":"object"}</span></li></ul>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">palette has freeform + system shapes (18)</span><span class="cdetail">palette=18</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">all 4 merge add-ons loaded</span><span class="cdetail">types,magnet,archio,layout</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">starter shapes + connectors drawn</span><span class="cdetail">{"pal":18,"shapes":3,"edges":4,"dw":"object","addons":["types","magnet","archio","layout"]}</span></li></ul>
     <a class="shot" href="shots/dw-shell.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-shell.png" alt="dw-shell screenshot"></a>
   </section>
 
@@ -353,6 +354,100 @@
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
+      <h3>Typed system-component shapes (archify types) with glyphs</h3>
+      <span class="hkey">dw-sys-shape</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">a typed shape was added</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">it carries archType=backend</span><span class="cdetail">comp:backend/backend</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">rendered with the system glyph (&lt;use href=#ai-backend&gt;)</span></li></ul>
+    <a class="shot" href="shots/dw-sys-shape.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-sys-shape.png" alt="dw-sys-shape screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Magnet routing makes a connector avoid an intervening shape</h3>
+      <span class="hkey">dw-magnet</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">magnet ON: A→C connector does NOT cross B</span><span class="cdetail">result=clear(6pts)</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">magnetOn() reports true</span></li></ul>
+    <a class="shot" href="shots/dw-magnet.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-magnet.png" alt="dw-magnet screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Export the freeform model to .arch text</h3>
+      <span class="hkey">dw-arch-export</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">.arch text has arch header</span><span class="cdetail">arch "Diagram"
+
+frontend web "Web" @ 120</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">.arch text has typed component lines</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">.arch text has a connection</span></li></ul>
+    <a class="shot" href="shots/dw-arch-export.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-arch-export.png" alt="dw-arch-export screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>model -&gt; .arch -&gt; model preserves typed shapes + edges</h3>
+      <span class="hkey">dw-arch-roundtrip</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shape + edge counts preserved</span><span class="cdetail">2/1 -&gt; 2/1</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">archType survives the round-trip</span></li></ul>
+    <a class="shot" href="shots/dw-arch-roundtrip.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-arch-roundtrip.png" alt="dw-arch-roundtrip screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Import .arch text builds typed shapes + connections</h3>
+      <span class="hkey">dw-arch-import</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">4 typed shapes imported</span><span class="cdetail">4 shapes</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">3 connections imported</span><span class="cdetail">3 edges</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">types mapped (frontend/security/backend/database)</span><span class="cdetail">frontend,security,backend,database</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">rendered on canvas with glyphs</span></li></ul>
+    <a class="shot" href="shots/dw-arch-import.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-arch-import.png" alt="dw-arch-import screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Auto-Layout (band engine) repositions the shapes</h3>
+      <span class="hkey">dw-autolayout</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">shapes repositioned by auto-layout</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">no overlapping shapes after layout</span></li></ul>
+    <a class="shot" href="shots/dw-autolayout.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-autolayout.png" alt="dw-autolayout screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Double-click an edge to add/edit a rendered label</h3>
+      <span class="hkey">dw-edge-label</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">edge label editor opened</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">edge label stored in model</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">edge label rendered on canvas</span></li></ul>
+    <a class="shot" href="shots/dw-edge-label.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-edge-label.png" alt="dw-edge-label screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
+      <h3>Typed system shapes survive a .drawio round-trip</h3>
+      <span class="hkey">dw-drawio-typed</span>
+    </header>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">archType preserved through .drawio export/import</span><span class="cdetail">backend,frontend -&gt; backend,frontend</span></li></ul>
+    <a class="shot" href="shots/dw-drawio-typed.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-drawio-typed.png" alt="dw-drawio-typed screenshot"></a>
+  </section>
+
+  <section class="card pass">
+    <header>
+      <span class="badge pass">PASS</span>
       <h3>No uncaught page errors across the whole session</h3>
       <span class="hkey">dw-noerror</span>
     </header>
@@ -364,7 +459,7 @@
   <h2>Handoff feature table — proven by test</h2>
   <table>
     <thead><tr><th>Editor feature (HANDOFF wording)</th><th>Status</th><th>Test key</th><th>Assertions</th></tr></thead>
-    <tbody><tr class="ok"><td>dw-shell</td><td>✅ proven</td><td><code>dw-shell</code></td><td class="dim">11-shape palette present; starter shapes + connectors drawn</td></tr>
+    <tbody><tr class="ok"><td>dw-shell</td><td>✅ proven</td><td><code>dw-shell</code></td><td class="dim">palette has freeform + system shapes (18); all 4 merge add-ons loaded; starter shapes + connectors drawn</td></tr>
 <tr class="ok"><td>dw-add</td><td>✅ proven</td><td><code>dw-add</code></td><td class="dim">shape added; correct type</td></tr>
 <tr class="ok"><td>dw-move</td><td>✅ proven</td><td><code>dw-move</code></td><td class="dim">position changed</td></tr>
 <tr class="ok"><td>dw-resize</td><td>✅ proven</td><td><code>dw-resize</code></td><td class="dim">width or height grew</td></tr>
@@ -391,6 +486,14 @@
 <tr class="ok"><td>dw-roundtrip</td><td>✅ proven</td><td><code>dw-roundtrip</code></td><td class="dim">counts preserved</td></tr>
 <tr class="ok"><td>dw-import-xml</td><td>✅ proven</td><td><code>dw-import-xml</code></td><td class="dim">3 shapes + 1 edge imported; styles mapped to types; fillColor imported; rendered on canvas</td></tr>
 <tr class="ok"><td>dw-label-safe</td><td>✅ proven</td><td><code>dw-label-safe</code></td><td class="dim">literal "List&lt;T&gt; item" preserved; real HTML tags stripped to "Hi there"</td></tr>
+<tr class="ok"><td>dw-sys-shape</td><td>✅ proven</td><td><code>dw-sys-shape</code></td><td class="dim">a typed shape was added; it carries archType=backend; rendered with the system glyph (&lt;use href=#ai-backend&gt;)</td></tr>
+<tr class="ok"><td>dw-magnet</td><td>✅ proven</td><td><code>dw-magnet</code></td><td class="dim">magnet ON: A→C connector does NOT cross B; magnetOn() reports true</td></tr>
+<tr class="ok"><td>dw-arch-export</td><td>✅ proven</td><td><code>dw-arch-export</code></td><td class="dim">.arch text has arch header; .arch text has typed component lines; .arch text has a connection</td></tr>
+<tr class="ok"><td>dw-arch-roundtrip</td><td>✅ proven</td><td><code>dw-arch-roundtrip</code></td><td class="dim">shape + edge counts preserved; archType survives the round-trip</td></tr>
+<tr class="ok"><td>dw-arch-import</td><td>✅ proven</td><td><code>dw-arch-import</code></td><td class="dim">4 typed shapes imported; 3 connections imported; types mapped (frontend/security/backend/database); rendered on canvas with glyphs</td></tr>
+<tr class="ok"><td>dw-autolayout</td><td>✅ proven</td><td><code>dw-autolayout</code></td><td class="dim">shapes repositioned by auto-layout; no overlapping shapes after layout</td></tr>
+<tr class="ok"><td>dw-edge-label</td><td>✅ proven</td><td><code>dw-edge-label</code></td><td class="dim">edge label editor opened; edge label stored in model; edge label rendered on canvas</td></tr>
+<tr class="ok"><td>dw-drawio-typed</td><td>✅ proven</td><td><code>dw-drawio-typed</code></td><td class="dim">archType preserved through .drawio export/import</td></tr>
 <tr class="ok"><td>dw-noerror</td><td>✅ proven</td><td><code>dw-noerror</code></td><td class="dim">zero uncaught page errors</td></tr></tbody>
   </table>
 </div></body></html>

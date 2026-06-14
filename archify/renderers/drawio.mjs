@@ -12,12 +12,19 @@ import { fileURLToPath } from 'node:url';
 import { applyTemplate } from './shared/utils.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const RUNTIME = fs.readFileSync(path.join(__dirname, 'drawio/drawio-runtime.js'), 'utf8')
-  // keep the inline <script> from being terminated early by source content
-  .replace(/<!--/g, '<\\!--').replace(/<\/script/gi, '<\\/script').replace(/<script/gi, '<\\script');
+// neutralize sequences that would terminate the inline <script> early
+const neutralize = (s) => s.replace(/<!--/g, '<\\!--').replace(/<\/script/gi, '<\\/script').replace(/<script/gi, '<\\script');
+const read = (rel) => neutralize(fs.readFileSync(path.join(__dirname, rel), 'utf8'));
+
+// Add-on modules (the merge of archify system-diagram power into the freeform
+// editor) MUST load BEFORE the runtime so window.DWAddon is populated when the
+// runtime IIFE runs. Order: types, magnet, archio, layout, then the runtime.
+const ADDONS = ['drawio/dw-addon-types.js', 'drawio/dw-addon-magnet.js', 'drawio/dw-addon-archio.js', 'drawio/dw-addon-layout.js'];
+const RUNTIME = read('drawio/drawio-runtime.js');
 
 function editorScript() {
-  return '\n      <script>\n' + RUNTIME + '\n      </script>';
+  const addons = ADDONS.map((f) => '\n      <script>\n' + read(f) + '\n      </script>').join('');
+  return addons + '\n      <script>\n' + RUNTIME + '\n      </script>';
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);

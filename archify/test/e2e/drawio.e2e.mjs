@@ -54,8 +54,9 @@ const reseed = () => ev(() => { window.__dw.fromXml('<mxGraphModel><root><mxCell
 async function run() {
   // 1. shell
   feature('dw-shell', 'Editor shell: palette + canvas + starter diagram');
-  { const s = await ev(() => ({ pal: document.querySelectorAll('.dw-pal button').length, shapes: document.querySelectorAll('.dw-shapes g[data-shape]').length, edges: document.querySelectorAll('path[data-edge]').length, dw: typeof window.__dw }));
-    check('11-shape palette present', s.pal === 11, 'palette=' + s.pal);
+  { const s = await ev(() => ({ pal: document.querySelectorAll('.dw-pal button').length, shapes: document.querySelectorAll('.dw-shapes g[data-shape]').length, edges: document.querySelectorAll('path[data-edge]').length, dw: typeof window.__dw, addons: Object.keys((window.__dw.addons && window.__dw.addons()) || {}) }));
+    check('palette has freeform + system shapes (18)', s.pal === 18, 'palette=' + s.pal);
+    check('all 4 merge add-ons loaded', s.addons.length === 4 && ['types', 'magnet', 'archio', 'layout'].every((k) => s.addons.indexOf(k) !== -1), s.addons.join(','));
     check('starter shapes + connectors drawn', s.shapes >= 3 && s.edges >= 2, JSON.stringify(s)); }
   await shot('dw-shell');
 
@@ -275,6 +276,116 @@ async function run() {
     check('literal "List<T> item" preserved', (mod.shapes.find((s) => s.id === 'p1') || {}).label === 'List<T> item', (mod.shapes.find((s) => s.id === 'p1') || {}).label);
     check('real HTML tags stripped to "Hi there"', (mod.shapes.find((s) => s.id === 'p2') || {}).label === 'Hi there', (mod.shapes.find((s) => s.id === 'p2') || {}).label); }
   await shot('dw-label-safe');
+
+  // ===== MERGE: archify system-diagram power in the freeform editor ==========
+  function segHitsRectStr() {
+    return `function(p1,p2,r,pad){pad=pad||3;var x1=r.x-pad,y1=r.y-pad,x2=r.x+r.w+pad,y2=r.y+r.h+pad;if(Math.abs(p1[0]-p2[0])<0.5){if(p1[0]<=x1||p1[0]>=x2)return false;var lo=Math.min(p1[1],p2[1]),hi=Math.max(p1[1],p2[1]);return lo<y2&&hi>y1;}if(Math.abs(p1[1]-p2[1])<0.5){if(p1[1]<=y1||p1[1]>=y2)return false;var lo2=Math.min(p1[0],p2[0]),hi2=Math.max(p1[0],p2[0]);return lo2<x2&&hi2>x1;}var lox=Math.min(p1[0],p2[0]),hix=Math.max(p1[0],p2[0]),loy=Math.min(p1[1],p2[1]),hiy=Math.max(p1[1],p2[1]);return lox<x2&&hix>x1&&loy<y2&&hiy>y1;}`;
+  }
+
+  // 28. typed system-component shape
+  feature('dw-sys-shape', 'Typed system-component shapes (archify types) with glyphs');
+  { reseed && await reseed(); await page.waitForTimeout(100); const before = (await m()).shapes.length;
+    await page.click('.dw-pal button:has-text("Backend")');
+    await page.waitForTimeout(150);
+    const mod = await m(); const added = mod.shapes[mod.shapes.length - 1];
+    check('a typed shape was added', mod.shapes.length === before + 1, '');
+    check('it carries archType=backend', added.archType === 'backend' && added.type === 'comp:backend', added.type + '/' + added.archType);
+    check('rendered with the system glyph (<use href=#ai-backend>)', await ev((id) => { const g = document.querySelector('g[data-shape="' + id + '"]'); return !!g && /href="#ai-backend"/.test(g.innerHTML); }, added.id), ''); }
+  await shot('dw-sys-shape');
+
+  // 29. magnet routing avoids an intervening box
+  feature('dw-magnet', 'Magnet routing makes a connector avoid an intervening shape');
+  { await ev(() => { var mo = window.__dw.model(); mo.shapes.length = 0; mo.edges.length = 0;
+      mo.shapes.push({ id: 'A', type: 'rect', x: 120, y: 320, w: 120, h: 60, label: 'A' });
+      mo.shapes.push({ id: 'B', type: 'rect', x: 380, y: 320, w: 120, h: 60, label: 'B' });
+      mo.shapes.push({ id: 'C', type: 'rect', x: 640, y: 320, w: 120, h: 60, label: 'C' });
+      mo.edges.push({ id: 'e1', from: 'A', to: 'C' }); window.__dw.render(); });
+    await ev(() => window.__dw.setMagnet(true)); await page.waitForTimeout(120);
+    const crosses = await page.evaluate((shf) => {
+      var hit = eval('(' + shf + ')');
+      var p = document.querySelector('path[data-edge="e1"]'); if (!p) return 'no-path';
+      var mm = (p.getAttribute('d') || '').match(/-?\d+(?:\.\d+)?/g); if (!mm) return 'no-nums';
+      var n = mm.map(Number); var pts = []; for (var i = 0; i + 1 < n.length; i += 2) pts.push([n[i], n[i + 1]]);
+      var B = { x: 380, y: 320, w: 120, h: 60 }; var bad = false;
+      for (var k = 0; k < pts.length - 1; k++) if (hit(pts[k], pts[k + 1], B, 2)) bad = true;
+      return bad ? 'crosses(' + pts.length + 'pts)' : 'clear(' + pts.length + 'pts)';
+    }, segHitsRectStr());
+    check('magnet ON: A→C connector does NOT cross B', crosses.indexOf('clear') === 0, 'result=' + crosses);
+    check('magnetOn() reports true', await ev(() => window.__dw.magnetOn()) === true, ''); }
+  await shot('dw-magnet');
+
+  // 30. export to .arch text
+  feature('dw-arch-export', 'Export the freeform model to .arch text');
+  { await ev(() => { var mo = window.__dw.model(); mo.shapes.length = 0; mo.edges.length = 0;
+      mo.shapes.push({ id: 'web', type: 'comp:frontend', archType: 'frontend', x: 120, y: 120, w: 150, h: 60, label: 'Web' });
+      mo.shapes.push({ id: 'api', type: 'comp:backend', archType: 'backend', x: 360, y: 120, w: 150, h: 60, label: 'API' });
+      mo.edges.push({ id: 'e1', from: 'web', to: 'api' }); window.__dw.render(); });
+    const txt = await ev(() => window.__dw.toArch());
+    check('.arch text has arch header', /^arch\s+"/m.test(txt || ''), (txt || '').slice(0, 40));
+    check('.arch text has typed component lines', /\b(frontend|backend)\s+\w+\s+"/.test(txt || ''), '');
+    check('.arch text has a connection', /-->/.test(txt || ''), ''); }
+  await shot('dw-arch-export');
+
+  // 31. .arch round-trip
+  feature('dw-arch-roundtrip', 'model -> .arch -> model preserves typed shapes + edges');
+  { const before = await m(); const txt = await ev(() => window.__dw.toArch());
+    const rt = await ev((t) => window.__dw.fromArch(t), txt);
+    check('shape + edge counts preserved', rt.shapes.length === before.shapes.length && rt.edges.length === before.edges.length, before.shapes.length + '/' + before.edges.length + ' -> ' + rt.shapes.length + '/' + rt.edges.length);
+    check('archType survives the round-trip', rt.shapes.every((s) => !!s.archType), ''); }
+  await shot('dw-arch-roundtrip');
+
+  // 32. import real .arch text
+  feature('dw-arch-import', 'Import .arch text builds typed shapes + connections');
+  { const arch = 'arch "Imported System" "demo"\n'
+      + 'group "EDGE" {\n  frontend ui "Web UI" (":3000")\n  security gw "Gateway"\n}\n'
+      + 'backend svc "Service" (":8080")\n'
+      + 'database db "Postgres"\n'
+      + 'ui --> gw : load\ngw --> svc : route\nsvc --> db : query';
+    await ev((t) => window.__dw.fromArch(t), arch); await page.waitForTimeout(150);
+    const mod = await m();
+    check('4 typed shapes imported', mod.shapes.length === 4 && mod.shapes.every((s) => !!s.archType), mod.shapes.length + ' shapes');
+    check('3 connections imported', mod.edges.length === 3, mod.edges.length + ' edges');
+    check('types mapped (frontend/security/backend/database)', ['frontend', 'security', 'backend', 'database'].every((t) => mod.shapes.some((s) => s.archType === t)), mod.shapes.map((s) => s.archType).join(','));
+    check('rendered on canvas with glyphs', await ev(() => document.querySelectorAll('.dw-shapes g[data-shape]').length) === 4, ''); }
+  await shot('dw-arch-import');
+
+  // 33. auto-layout arranges freeform shapes
+  feature('dw-autolayout', 'Auto-Layout (band engine) repositions the shapes');
+  { await ev(() => { var mo = window.__dw.model(); mo.shapes.forEach(function (s, i) { s.x = 50; s.y = 50 + i * 5; }); window.__dw.render(); });
+    const before = (await m()).shapes.map((s) => [s.x, s.y]);
+    await ev(() => window.__dw.autoLayout()); await page.waitForTimeout(150);
+    const after = (await m()).shapes.map((s) => [s.x, s.y]);
+    const moved = after.some((p, i) => p[0] !== before[i][0] || p[1] !== before[i][1]);
+    check('shapes repositioned by auto-layout', moved, '');
+    // no two shapes overlapping after layout
+    const ss = await m(); let overlap = false;
+    for (let i = 0; i < ss.shapes.length; i++) for (let j = i + 1; j < ss.shapes.length; j++) { const a = ss.shapes[i], b = ss.shapes[j]; if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) overlap = true; }
+    check('no overlapping shapes after layout', !overlap, ''); }
+  await shot('dw-autolayout');
+
+  // 34. edge label (double-click) — validator-found gap, now fixed
+  feature('dw-edge-label', 'Double-click an edge to add/edit a rendered label');
+  { await ev(() => window.__dw.zoomReset()); await ev(() => { var mo = window.__dw.model(); mo.shapes.length = 0; mo.edges.length = 0;
+      mo.shapes.push({ id: 'A', type: 'rect', x: 140, y: 300, w: 120, h: 60, label: 'A' });
+      mo.shapes.push({ id: 'B', type: 'rect', x: 480, y: 300, w: 120, h: 60, label: 'B' });
+      mo.edges.push({ id: 'e1', from: 'A', to: 'B' }); window.__dw.render(); });
+    const at = await page.evaluate(() => { var p = document.querySelector('path[data-edge="e1"]'); var L = p.getTotalLength(); var pt = p.getPointAtLength(L / 2); var s = pt.matrixTransform(p.getScreenCTM()); return { x: s.x, y: s.y }; });
+    await page.mouse.click(at.x, at.y); await page.waitForTimeout(90); await page.mouse.click(at.x, at.y); await page.waitForTimeout(180);
+    check('edge label editor opened', await ev(() => !!document.querySelector('input.dw-lbl')), '');
+    await page.fill('input.dw-lbl', 'calls'); await page.keyboard.press('Enter'); await page.waitForTimeout(120);
+    check('edge label stored in model', (await m()).edges[0].label === 'calls', '');
+    check('edge label rendered on canvas', await ev(() => { var t = document.querySelector('text[data-edge="e1"]'); return !!t && t.textContent === 'calls'; }), ''); }
+  await shot('dw-edge-label');
+
+  // 35. typed shapes survive .drawio round-trip — validator-found gap, now fixed
+  feature('dw-drawio-typed', 'Typed system shapes survive a .drawio round-trip');
+  { await ev(() => window.__dw.fromArch('arch "T"\nbackend a "A"\nfrontend b "B"\na --> b')); await page.waitForTimeout(100);
+    const before = (await m()).shapes.map((s) => s.archType).sort().join(',');
+    const xml = await ev(() => window.__dw.toXml());
+    const rt = await ev((x) => window.__dw.fromXml(x), xml);
+    const after = rt.shapes.map((s) => s.archType).sort().join(',');
+    check('archType preserved through .drawio export/import', before === after && before.indexOf('backend') !== -1, before + ' -> ' + after); }
+  await shot('dw-drawio-typed');
 
   feature('dw-noerror', 'No uncaught page errors across the whole session');
   check('zero uncaught page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "VDS — Bàn giao A2A (Tổng quan hệ thống)",
+    "subtitle": "Các dịch vụ và hạ tầng mà luồng bàn giao agent-sang-agent (A2A) đi qua. Sơ đồ chuỗi chi tiết: vds-a2a.seq. Đối chiếu mã nguồn 2026-06-14.",
+    "layout": "auto",
+    "output": "vds-a2a-overview.html"
+  },
+  "components": [
+    {
+      "id": "conv",
+      "type": "backend",
+      "label": "conversation-svc",
+      "sublabel": ":50067",
+      "bullets": [
+        "Đường nóng chat",
+        "Sổ bàn giao",
+        "Chặn khủng hoảng tại chỗ"
+      ]
+    },
+    {
+      "id": "agentA",
+      "type": "backend",
+      "label": "agent-runtime (A)",
+      "sublabel": ":50056 · agent gọi",
+      "bullets": [
+        "Vòng lặp ReAct",
+        "Quyết định ủy thác",
+        "Gộp kết quả của B"
+      ]
+    },
+    {
+      "id": "resolver",
+      "type": "backend",
+      "label": "Bộ phân giải A2A",
+      "sublabel": "phân giải ghim lockfile",
+      "bullets": [
+        "Cache-first Valkey",
+        "Dự phòng Postgres"
+      ]
+    },
+    {
+      "id": "agentB",
+      "type": "backend",
+      "label": "agent-runtime (B)",
+      "sublabel": ":50056 · bề mặt A2A nội bộ",
+      "bullets": [
+        "Chặn độ sâu + chu trình",
+        "DSL/công cụ riêng",
+        "Ngân sách riêng"
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "security",
+      "label": "llm-svc",
+      "sublabel": ":50081 · giữ chỗ ngân sách + proxy",
+      "bullets": [
+        "Giữ chỗ đa phạm vi",
+        "Fail-closed 503",
+        "Định tuyến Portkey"
+      ]
+    },
+    {
+      "id": "portkey",
+      "type": "external",
+      "label": "Portkey / vLLM",
+      "sublabel": "cổng tương thích OpenAI"
+    },
+    {
+      "id": "valkey",
+      "type": "database",
+      "label": "Valkey",
+      "sublabel": "cache lockfile + hash ngân sách"
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "phụ thuộc phiên bản agent · phiên · bàn giao"
+    },
+    {
+      "id": "kafka",
+      "type": "messagebus",
+      "label": "Kafka",
+      "sublabel": "conversation.handoff.v1 · llm.usage.v1"
+    },
+    {
+      "id": "bao",
+      "type": "security",
+      "label": "OpenBao",
+      "sublabel": "ký token S2S Ed25519"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Cụm k8s (ns vds-engine / vds-platform / vds-infra)",
+      "wraps": [
+        "conv",
+        "agentA",
+        "resolver",
+        "agentB",
+        "llm",
+        "valkey",
+        "pg",
+        "kafka",
+        "bao"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "conv",
+      "to": "agentA",
+      "label": "gọi (user JWT)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "agentA",
+      "to": "resolver",
+      "label": "phân giải ghim"
+    },
+    {
+      "from": "resolver",
+      "to": "valkey",
+      "label": "cache-first"
+    },
+    {
+      "from": "agentA",
+      "to": "agentB",
+      "label": "a2a/invoke (S2S)",
+      "variant": "security"
+    },
+    {
+      "from": "agentA",
+      "to": "llm",
+      "label": "giữ chỗ (phạm vi A)",
+      "variant": "security"
+    },
+    {
+      "from": "agentB",
+      "to": "llm",
+      "label": "giữ chỗ (phạm vi B)",
+      "variant": "security"
+    },
+    {
+      "from": "llm",
+      "to": "portkey",
+      "label": "completions",
+      "variant": "emphasis"
+    },
+    {
+      "from": "llm",
+      "to": "valkey",
+      "label": "hash ngân sách"
+    },
+    {
+      "from": "agentB",
+      "to": "agentA",
+      "label": "SSE a2a.forward",
+      "variant": "dashed"
+    },
+    {
+      "from": "agentA",
+      "to": "kafka",
+      "label": "handoff.v1 outbox",
+      "variant": "dashed"
+    },
+    {
+      "from": "agentA",
+      "to": "bao",
+      "label": "token S2S",
+      "variant": "security"
+    },
+    {
+      "from": "conv",
+      "to": "pg",
+      "label": "sổ bàn giao"
+    },
+    {
+      "from": "agentB",
+      "to": "pg",
+      "label": "dự phòng lockfile"
+    }
+  ],
+  "cards": [
+    {
+      "title": "Đọc kèm",
+      "items": [
+        "vds-a2a.seq — chuỗi từng endpoint của cùng luồng",
+        "Xanh lá liền = đường nóng đồng bộ (nhạy TTFT)",
+        "Hồng đứt nét = đọc auth/secret, ngoài luồng token",
+        "Biên A2A: a2a/invoke là mTLS S2S — chỉ peer vds-engine-*, không user JWT"
+      ],
+      "dot": "emerald"
+    },
+    {
+      "title": "Không hiển thị (ngoài đường nóng)",
+      "items": [
+        "Kiểm tra chéo topic-filter, relay outbox → Kafka, hash-chain audit",
+        "knowledge/memory/tool-exec — chỉ tham gia khi DSL agent dùng tới",
+        "ArgoCD GitOps + registry 10.41.0.20:5000 (mặt phẳng triển khai)"
+      ],
+      "dot": "rose"
+    }
+  ]
+}

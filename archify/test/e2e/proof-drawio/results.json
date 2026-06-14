@@ -1,10 +1,10 @@
 {
   "arch": "Diagram Canvas — draw.io-style editor (full feature proof)",
-  "generatedAt": "2026-06-13T15:49:50.350Z",
+  "generatedAt": "2026-06-14T00:59:47.004Z",
   "nodeVersion": "v23.6.0",
   "browserVersion": "Chromium (headless)",
-  "total": 43,
-  "passed": 43,
+  "total": 64,
+  "passed": 64,
   "failed": 0,
   "fatal": null,
   "features": [
@@ -13,17 +13,22 @@
       "name": "Editor shell: palette + canvas + starter diagram",
       "checks": [
         {
-          "name": "11-shape palette present",
+          "name": "palette has freeform + system shapes (18)",
           "ok": true,
-          "detail": "palette=11"
+          "detail": "palette=18"
+        },
+        {
+          "name": "all 4 merge add-ons loaded",
+          "ok": true,
+          "detail": "types,magnet,archio,layout"
         },
         {
           "name": "starter shapes + connectors drawn",
           "ok": true,
-          "detail": "{\"pal\":11,\"shapes\":3,\"edges\":2,\"dw\":\"object\"}"
+          "detail": "{\"pal\":18,\"shapes\":3,\"edges\":4,\"dw\":\"object\",\"addons\":[\"types\",\"magnet\",\"archio\",\"layout\"]}"
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-shell.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-shell.png"
     },
     {
       "key": "dw-add",
@@ -40,7 +45,7 @@
           "detail": "hexagon"
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-add.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-add.png"
     },
     {
       "key": "dw-move",
@@ -52,7 +57,7 @@
           "detail": "d=220,150"
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-move.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-move.png"
     },
     {
       "key": "dw-resize",
@@ -64,7 +69,7 @@
           "detail": "w=230 h=130"
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-resize.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-resize.png"
     },
     {
       "key": "dw-connect",
@@ -76,7 +81,7 @@
           "detail": "0->1"
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-connect.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-connect.png"
     },
     {
       "key": "dw-label",
@@ -93,7 +98,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-label.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-label.png"
     },
     {
       "key": "dw-delete-undo",
@@ -110,7 +115,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-delete-undo.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-delete-undo.png"
     },
     {
       "key": "dw-style",
@@ -122,7 +127,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-style.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-style.png"
     },
     {
       "key": "dw-zorder",
@@ -134,7 +139,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-zorder.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-zorder.png"
     },
     {
       "key": "dw-zstep",
@@ -146,7 +151,7 @@
           "detail": "idx=1"
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-zstep.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-zstep.png"
     },
     {
       "key": "dw-group",
@@ -163,7 +168,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-group.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-group.png"
     },
     {
       "key": "dw-guide",
@@ -180,7 +185,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-guide.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-guide.png"
     },
     {
       "key": "dw-zoom",
@@ -202,7 +207,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-zoom.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-zoom.png"
     },
     {
       "key": "dw-grid",
@@ -214,7 +219,7 @@
           "detail": "true->false"
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-grid.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-grid.png"
     },
     {
       "key": "dw-duplicate",
@@ -226,7 +231,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-duplicate.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-duplicate.png"
     },
     {
       "key": "dw-nudge",
@@ -238,7 +243,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-nudge.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-nudge.png"
     },
     {
       "key": "dw-selall",
@@ -250,7 +255,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-selall.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-selall.png"
     },
     {
       "key": "dw-clipboard",
@@ -262,7 +267,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-clipboard.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-clipboard.png"
     },
     {
       "key": "dw-align",
@@ -274,7 +279,7 @@
           "detail": "160,160,160"
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-align.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-align.png"
     },
     {
       "key": "dw-distribute",
@@ -286,7 +291,7 @@
           "detail": "gaps=300,300"
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-distribute.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-distribute.png"
     },
     {
       "key": "dw-rotate",
@@ -303,7 +308,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-rotate.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-rotate.png"
     },
     {
       "key": "dw-autosize",
@@ -315,7 +320,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-autosize.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-autosize.png"
     },
     {
       "key": "dw-context",
@@ -332,7 +337,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-context.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-context.png"
     },
     {
       "key": "dw-export-xml",
@@ -349,7 +354,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-export-xml.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-export-xml.png"
     },
     {
       "key": "dw-roundtrip",
@@ -361,7 +366,7 @@
           "detail": "4/0 -> 4/0"
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-roundtrip.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-roundtrip.png"
     },
     {
       "key": "dw-import-xml",
@@ -388,7 +393,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-import-xml.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-import-xml.png"
     },
     {
       "key": "dw-label-safe",
@@ -405,7 +410,163 @@
           "detail": "Hi there"
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-label-safe.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-label-safe.png"
+    },
+    {
+      "key": "dw-sys-shape",
+      "name": "Typed system-component shapes (archify types) with glyphs",
+      "checks": [
+        {
+          "name": "a typed shape was added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "it carries archType=backend",
+          "ok": true,
+          "detail": "comp:backend/backend"
+        },
+        {
+          "name": "rendered with the system glyph (<use href=#ai-backend>)",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-sys-shape.png"
+    },
+    {
+      "key": "dw-magnet",
+      "name": "Magnet routing makes a connector avoid an intervening shape",
+      "checks": [
+        {
+          "name": "magnet ON: A→C connector does NOT cross B",
+          "ok": true,
+          "detail": "result=clear(6pts)"
+        },
+        {
+          "name": "magnetOn() reports true",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-magnet.png"
+    },
+    {
+      "key": "dw-arch-export",
+      "name": "Export the freeform model to .arch text",
+      "checks": [
+        {
+          "name": ".arch text has arch header",
+          "ok": true,
+          "detail": "arch \"Diagram\"\n\nfrontend web \"Web\" @ 120"
+        },
+        {
+          "name": ".arch text has typed component lines",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": ".arch text has a connection",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-arch-export.png"
+    },
+    {
+      "key": "dw-arch-roundtrip",
+      "name": "model -> .arch -> model preserves typed shapes + edges",
+      "checks": [
+        {
+          "name": "shape + edge counts preserved",
+          "ok": true,
+          "detail": "2/1 -> 2/1"
+        },
+        {
+          "name": "archType survives the round-trip",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-arch-roundtrip.png"
+    },
+    {
+      "key": "dw-arch-import",
+      "name": "Import .arch text builds typed shapes + connections",
+      "checks": [
+        {
+          "name": "4 typed shapes imported",
+          "ok": true,
+          "detail": "4 shapes"
+        },
+        {
+          "name": "3 connections imported",
+          "ok": true,
+          "detail": "3 edges"
+        },
+        {
+          "name": "types mapped (frontend/security/backend/database)",
+          "ok": true,
+          "detail": "frontend,security,backend,database"
+        },
+        {
+          "name": "rendered on canvas with glyphs",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-arch-import.png"
+    },
+    {
+      "key": "dw-autolayout",
+      "name": "Auto-Layout (band engine) repositions the shapes",
+      "checks": [
+        {
+          "name": "shapes repositioned by auto-layout",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "no overlapping shapes after layout",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-autolayout.png"
+    },
+    {
+      "key": "dw-edge-label",
+      "name": "Double-click an edge to add/edit a rendered label",
+      "checks": [
+        {
+          "name": "edge label editor opened",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "edge label stored in model",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "edge label rendered on canvas",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-edge-label.png"
+    },
+    {
+      "key": "dw-drawio-typed",
+      "name": "Typed system shapes survive a .drawio round-trip",
+      "checks": [
+        {
+          "name": "archType preserved through .drawio export/import",
+          "ok": true,
+          "detail": "backend,frontend -> backend,frontend"
+        }
+      ],
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-drawio-typed.png"
     },
     {
       "key": "dw-noerror",
@@ -417,7 +578,7 @@
           "detail": ""
         }
       ],
-      "shot": "test/e2e/proof-drawio/shots/dw-noerror.png"
+      "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-noerror.png"
     }
   ]
 }
