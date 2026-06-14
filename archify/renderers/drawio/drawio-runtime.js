@@ -420,7 +420,17 @@
     commit();
   }
   function rotateSel() { sel.forEach(function (id) { var s = shape(id); if (s) s.rotation = ((s.rotation || 0) + 90) % 360; }); commit(); }
-  function autosize() { sel.forEach(function (id) { var s = shape(id); if (s && s.label) s.w = snap(Math.max(40, s.label.length * 8 + 24)); }); commit(); }
+  function autosize() {
+    sel.forEach(function (id) {
+      var s = shape(id); if (!s || !s.label) return;
+      // Bound width, then grow HEIGHT to fit however many lines the label wraps
+      // to at that width — so a long label gets a tidy box, never an overflow.
+      s.w = snap(Math.max(40, Math.min(280, s.label.length * 8 + 24)));
+      var lines = wrapLabel(s.label, Math.max(4, Math.floor((s.w - 14) / 7))).length;
+      s.h = snap(Math.max(40, lines * 15 + 18));
+    });
+    commit();
+  }
   function toggleGrid() { showGrid = !showGrid; render(); }
   function hit(evt) {
     var t = evt.target;

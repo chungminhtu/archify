@@ -45,11 +45,11 @@
   <p class="sub">Every result below was produced by driving the real editor UI in a headless browser. Screenshots are the actual frames captured during the run.</p>
 
   <div class="hero">
-    <div class="score pass">73/73</div>
+    <div class="score pass">75/75</div>
     <div class="meta">
       <div><b>ALL CHECKS PASSED</b> across <b>40</b> features</div>
       <div>source: <code>Diagram Canvas — draw.io-style editor (full feature proof)</code></div>
-      <div>generated: <b>2026-06-14T01:40:41.805Z</b></div>
+      <div>generated: <b>2026-06-14T02:01:26.085Z</b></div>
       <div>engine: <b>Chromium (headless)</b> · Node <b>v23.6.0</b></div>
       <div>reproduce: <code>ARCH=Diagram Canvas — draw.io-style editor (full feature proof) node test/e2e/editor.e2e.mjs &amp;&amp; node test/e2e/make-report.mjs</code></div>
     </div>
@@ -288,10 +288,12 @@
   <section class="card pass">
     <header>
       <span class="badge pass">PASS</span>
-      <h3>Autosize fits the shape width to its label</h3>
+      <h3>Autosize fits the shape box (width + height) to its label</h3>
       <span class="hkey">dw-autosize</span>
     </header>
-    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">width grew to fit label</span></li></ul>
+    <ul class="checks"><li class="ok"><span class="tick">✓</span><span class="cname">width grew to fit label</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">width capped (does not run off as one line)</span><span class="cdetail">w=280</span></li>
+<li class="ok"><span class="tick">✓</span><span class="cname">height grew to fit wrapped lines</span><span class="cdetail">40-&gt;90</span></li></ul>
     <a class="shot" href="shots/dw-autosize.png" target="_blank" title="open full size"><img loading="lazy" src="shots/dw-autosize.png" alt="dw-autosize screenshot"></a>
   </section>
 
@@ -525,7 +527,7 @@ frontend web "Web" @ 120</span></li>
 <tr class="ok"><td>dw-align</td><td>✅ proven</td><td><code>dw-align</code></td><td class="dim">all x equal after align-left</td></tr>
 <tr class="ok"><td>dw-distribute</td><td>✅ proven</td><td><code>dw-distribute</code></td><td class="dim">equal gaps after distribute</td></tr>
 <tr class="ok"><td>dw-rotate</td><td>✅ proven</td><td><code>dw-rotate</code></td><td class="dim">rotation stored; rotate transform rendered</td></tr>
-<tr class="ok"><td>dw-autosize</td><td>✅ proven</td><td><code>dw-autosize</code></td><td class="dim">width grew to fit label</td></tr>
+<tr class="ok"><td>dw-autosize</td><td>✅ proven</td><td><code>dw-autosize</code></td><td class="dim">width grew to fit label; width capped (does not run off as one line); height grew to fit wrapped lines</td></tr>
 <tr class="ok"><td>dw-context</td><td>✅ proven</td><td><code>dw-context</code></td><td class="dim">context menu shown; menu action (Duplicate) worked</td></tr>
 <tr class="ok"><td>dw-export-xml</td><td>✅ proven</td><td><code>dw-export-xml</code></td><td class="dim">mxfile/mxGraphModel document; has vertex mxCells with geometry</td></tr>
 <tr class="ok"><td>dw-roundtrip</td><td>✅ proven</td><td><code>dw-roundtrip</code></td><td class="dim">counts preserved</td></tr>

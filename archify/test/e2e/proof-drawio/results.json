@@ -1,10 +1,10 @@
 {
   "arch": "Diagram Canvas — draw.io-style editor (full feature proof)",
-  "generatedAt": "2026-06-14T01:40:41.805Z",
+  "generatedAt": "2026-06-14T02:01:26.085Z",
   "nodeVersion": "v23.6.0",
   "browserVersion": "Chromium (headless)",
-  "total": 73,
-  "passed": 73,
+  "total": 75,
+  "passed": 75,
   "failed": 0,
   "fatal": null,
   "features": [
@@ -312,12 +312,22 @@
     },
     {
       "key": "dw-autosize",
-      "name": "Autosize fits the shape width to its label",
+      "name": "Autosize fits the shape box (width + height) to its label",
       "checks": [
         {
           "name": "width grew to fit label",
           "ok": true,
           "detail": ""
+        },
+        {
+          "name": "width capped (does not run off as one line)",
+          "ok": true,
+          "detail": "w=280"
+        },
+        {
+          "name": "height grew to fit wrapped lines",
+          "ok": true,
+          "detail": "40->90"
         }
       ],
       "shot": "/Volumes/DATA/AHT/archify/archify/test/e2e/proof-drawio/shots/dw-autosize.png"

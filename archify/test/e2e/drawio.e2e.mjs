@@ -219,11 +219,18 @@ async function run() {
   await shot('dw-rotate');
 
   // 22. autosize
-  feature('dw-autosize', 'Autosize fits the shape width to its label');
+  feature('dw-autosize', 'Autosize fits the shape box (width + height) to its label');
   { reseed && await reseed(); await page.waitForTimeout(100); const id = (await m()).shapes[0].id;
     await ev((i) => { var s = window.__dw.model().shapes.find((x) => x.id === i); s.label = 'A very long label here'; window.__dw.setSel([i]); }, id);
     const w0 = (await m()).shapes.find((x) => x.id === id).w; await ev(() => window.__dw.autosize()); await page.waitForTimeout(80);
-    check('width grew to fit label', (await m()).shapes.find((x) => x.id === id).w > w0, ''); }
+    check('width grew to fit label', (await m()).shapes.find((x) => x.id === id).w > w0, '');
+    // a long label that wraps to many lines grows the box HEIGHT (no overflow below)
+    const id2 = (await m()).shapes[1].id;
+    await ev((i) => { var s = window.__dw.model().shapes.find((x) => x.id === i); s.h = 40; s.label = 'This is a deliberately long multi-sentence label that has to wrap onto a good number of separate lines so the box must grow taller to contain every line'; window.__dw.setSel([i]); }, id2);
+    await ev(() => window.__dw.autosize()); await page.waitForTimeout(80);
+    const s2 = (await m()).shapes.find((x) => x.id === id2);
+    check('width capped (does not run off as one line)', s2.w <= 280, 'w=' + s2.w);
+    check('height grew to fit wrapped lines', s2.h > 40, '40->' + s2.h); }
   await shot('dw-autosize');
 
   // 23. context menu
