@@ -16,6 +16,29 @@ export function textUnits(text) {
   return units;
 }
 
+// Greedy word-wrap to a max unit-width per line; never splits a token so
+// endpoints/paths (POST /v1/...) stay intact. Returns at least one line.
+export function wrapText(text, maxUnits) {
+  const lines = [];
+  let cur = '';
+  for (const word of String(text == null ? '' : text).split(/\s+/).filter(Boolean)) {
+    if (!cur) cur = word;
+    else if (textUnits(cur) + 1 + textUnits(word) <= maxUnits) cur += ' ' + word;
+    else { lines.push(cur); cur = word; }
+  }
+  if (cur) lines.push(cur);
+  return lines.length ? lines : [''];
+}
+
+// Type sizes (px) + mono advance factor. VN diacritics count as 1 unit (the
+// fullwidth test only catches CJK), so a unit is about one mono glyph (font*0.6 px).
+const FS = {
+  msgLabel: 13.5, msgLabelLH: 17, msgLabelCW: 13.5 * 0.6,
+  msgSub: 11, msgSubLH: 14, msgSubCW: 11 * 0.6,
+  partLabel: 13, partSub: 9.5, partSubLH: 12, partSubCW: 9.5 * 0.6,
+};
+const WRAP = { colTarget: 250, selfUsable: 230, partMaxW: 320 };
+
 // ============================ PARSER =========================================
 // Grammar follows sequencediagram.org (see docs/sequencediagram-org-grammar.md,
 // reverse-engineered from all.min.js). Clean-room reimplementation of the public
@@ -172,13 +195,29 @@ const L = {
   fragHeadGap: 26, fragLabelH: 22, fragInnerTop: 16, fragEndPad: 12, fragPadX: 12,
   barW: 10, barNest: 6, bottomPad: 40,
 };
-function participantWidth(p) { return Math.max(78, Math.ceil(textUnits(p.label) * 7.2) + 26); }
+function participantWidth(p) {
+  // Box must fit the (non-wrapping) label; cap only guards pathological widths.
+  const labW = Math.ceil(textUnits(p.label) * (FS.partLabel * 0.62)) + 24;
+  return Math.min(WRAP.partMaxW, Math.max(96, labW));
+}
 
 export function layoutSequence(ir) {
-  const parts = (ir.participants || []).map((p) => ({ ...p, w: participantWidth(p) }));
+  // Wrap participant sublabels first so the head band height fits the tallest.
+  const parts = (ir.participants || []).map((p) => {
+    const w = participantWidth(p);
+    const subLines = p.sublabel
+      ? wrapText(p.sublabel, Math.max(6, Math.floor((w - 14) / FS.partSubCW)))
+      : [];
+    return { ...p, w, subLines };
+  });
+  const maxSub = parts.reduce((mx, p) => Math.max(mx, p.subLines.length), 0);
+  const partH = 26 + (maxSub ? maxSub * FS.partSubLH + 6 : 6);
   const index = new Map(parts.map((p, i) => [p.id, i]));
   const events = ir.events || [];
 
+  // Widen columns toward WRAP.colTarget when a message between two adjacent
+  // participants carries a long label/sublabel — the text then wraps to fit
+  // that span instead of overrunning into neighbouring columns.
   const gap = new Array(Math.max(0, parts.length - 1)).fill(74);
   for (const ev of events) {
     if (ev.kind !== 'message' || ev.self || !ev.label) continue;
@@ -186,8 +225,11 @@ export function layoutSequence(ir) {
     if (a == null || b == null) continue;
     const lo = Math.min(a, b); const hi = Math.max(a, b);
     if (hi - lo !== 1) continue;
-    const need = Math.ceil(textUnits(ev.label) * 6.4) + 24 - (parts[lo].w / 2 + parts[hi].w / 2);
-    if (need > gap[lo]) gap[lo] = Math.min(need, 360);
+    const lblPx = textUnits(ev.label) * FS.msgLabelCW;
+    const subPx = ev.sublabel ? textUnits(ev.sublabel) * FS.msgSubCW : 0;
+    const want = Math.min(Math.max(lblPx, subPx) + 20, WRAP.colTarget);
+    const need = want - (parts[lo].w / 2 + parts[hi].w / 2);
+    if (need > gap[lo]) gap[lo] = Math.min(Math.max(need, 74), 360);
   }
   let cx = L.marginX + (parts[0] ? parts[0].w / 2 : 0);
   parts.forEach((p, i) => {
@@ -195,7 +237,7 @@ export function layoutSequence(ir) {
     p.cx = cx; p.x = cx - p.w / 2;
   });
 
-  const lifelineTop = L.partTop + L.partH;
+  const lifelineTop = L.partTop + partH;
   let y = lifelineTop + L.gapBelowHead;
   const open = {};
   const activations = [];
@@ -219,9 +261,9 @@ export function layoutSequence(ir) {
     const half = L.barW / 2 + lvl * L.barNest;
     return parts[i].cx + (otherI > i ? half : -half);
   };
-  const openAct = (id) => {
+  const openAct = (id, atY) => {
     if (!index.has(id)) return;
-    (open[id] = open[id] || []).push({ y1: y, level: open[id] ? open[id].length : 0 });
+    (open[id] = open[id] || []).push({ y1: atY != null ? atY : y, level: open[id] ? open[id].length : 0 });
   };
   const closeAct = (id, atY) => {
     const st = open[id];
@@ -240,28 +282,45 @@ export function layoutSequence(ir) {
       const fi = index.get(ev.from); const ti = index.get(ev.to);
       if (fi == null || ti == null) continue;
       touch(fi); touch(ti);
-      const my = parActive ? parY : y;
+      const top = parActive ? parY : y;
+      const num0 = ir.meta && ir.meta.autonumber ? num++ : null;
       if (ev.self) {
+        const labelLines = wrapText(ev.label, Math.max(6, Math.floor(WRAP.selfUsable / FS.msgLabelCW)));
+        const subLines = ev.sublabel ? wrapText(ev.sublabel, Math.max(8, Math.floor(WRAP.selfUsable / FS.msgSubCW))) : [];
+        const textH = labelLines.length * FS.msgLabelLH + subLines.length * FS.msgSubLH;
+        const blockH = Math.max(L.selfH, textH + 6);
         const baseX = edge(ev.from, fi, fi + 1);
-        messages.push({ self: true, x1: baseX, y1: my, w: L.selfW, h: L.selfH, line: ev.line, head: ev.head, label: ev.label, number: ir.meta && ir.meta.autonumber ? num++ : null, _line: ev._line, from: ev.from, to: ev.to });
-        if (ev.activate) openAct(ev.to);
-        if (ev.deactivate) closeAct(ev.from, my + L.selfH);
-        if (!parActive) y += L.selfH + 10;
+        messages.push({ self: true, x1: baseX, y1: top, w: L.selfW, h: L.selfH, line: ev.line, head: ev.head, variant: ev.variant || 'default', labelLines, subLines, number: num0, _line: ev._line, from: ev.from, to: ev.to });
+        if (ev.activate) openAct(ev.to, top);
+        if (ev.deactivate) closeAct(ev.from, top + L.selfH);
+        if (!parActive) y = top + blockH + 12;
       } else {
-        if (ev.activate) openAct(ev.to);
         const dir = ti > fi ? 1 : -1;
+        const span = Math.abs(parts[ti].cx - parts[fi].cx);
+        // Cap the wrap width so a message spanning many columns gets a compact
+        // centred text block over its long arrow, not one stretched line.
+        const usable = Math.max(Math.min(span - 24, WRAP.colTarget + 90), 130);
+        const labelLines = wrapText(ev.label, Math.max(6, Math.floor(usable / FS.msgLabelCW)));
+        const subLines = ev.sublabel ? wrapText(ev.sublabel, Math.max(8, Math.floor(usable / FS.msgSubCW))) : [];
+        const textH = labelLines.length * FS.msgLabelLH + subLines.length * FS.msgSubLH;
+        const arrowY = top + textH + 10;
+        if (ev.activate) openAct(ev.to, arrowY);
         const x1 = edge(ev.from, fi, ti);
         const x2 = ev.lost ? x1 + dir * 72 : edge(ev.to, ti, fi);
-        messages.push({ self: false, x1, y1: my, x2, y2: my, line: ev.line, head: ev.head, label: ev.label, dir, lost: !!ev.lost, number: ir.meta && ir.meta.autonumber ? num++ : null, _line: ev._line, from: ev.from, to: ev.to });
-        if (ev.deactivate) closeAct(ev.from, my);
-        if (!parActive) y += L.msgGap;
+        messages.push({ self: false, x1, y1: arrowY, x2, y2: arrowY, textTop: top, line: ev.line, head: ev.head, variant: ev.variant || 'default', labelLines, subLines, dir, lost: !!ev.lost, number: num0, _line: ev._line, from: ev.from, to: ev.to });
+        if (ev.deactivate) closeAct(ev.from, arrowY);
+        if (!parActive) y = arrowY + 18;
       }
     } else if (ev.kind === 'activate') openAct(ev.id);
     else if (ev.kind === 'deactivate') closeAct(ev.id, y);
     else if (ev.kind === 'parallel') { if (ev.on) { parActive = true; parY = y; } else { parActive = false; y = parY + L.msgGap; } }
     else if (ev.kind === 'create') { if (index.has(ev.id)) { createY[ev.id] = y; touch(index.get(ev.id)); } y += 10; }
     else if (ev.kind === 'destroy') { if (index.has(ev.id)) { destroyY[ev.id] = y; touch(index.get(ev.id)); } y += 14; }
-    else if (ev.kind === 'divider') { y += 16; dividers.push({ y, text: ev.text, _line: ev._line }); y += 24; }
+    else if (ev.kind === 'divider') {
+      const span = parts.length > 1 ? parts[parts.length - 1].cx - parts[0].cx : 360;
+      const lines = wrapText(ev.text, Math.max(24, Math.floor((span - 40) / (9.5 * 0.6))));
+      y += 14; dividers.push({ y, lines, _line: ev._line }); y += lines.length * 14 + 12;
+    }
     else if (ev.kind === 'note') {
       const ids = ev.ids.map((id) => index.get(id)).filter((i) => i != null);
       if (!ids.length) continue;
@@ -307,32 +366,35 @@ export function layoutSequence(ir) {
   const noteRight = notes.length ? Math.max(...notes.map((n) => n.x + n.w)) : 0;
   const noteLeft = notes.length ? Math.min(...notes.map((n) => n.x)) : L.marginX;
   const W = Math.ceil(Math.max(rightX, fragRight, noteRight) + L.marginX);
-  const H = Math.ceil(lifelineBottom + L.bottomPad);
+  // Foot participant boxes sit below the lifelines and are partH tall — the
+  // viewBox must clear the whole box (incl. its wrapped sublabel) plus margin.
+  const H = Math.ceil(lifelineBottom + partH + 20);
   const minX = Math.min(L.marginX, noteLeft - 8);
 
   const participantsScene = parts.map((p) => {
     const cre = createY[p.id];
     const des = destroyY[p.id];
     return {
-      id: p.id, label: p.label, type: p.type, cx: p.cx, x: p.x, w: p.w,
-      headY: cre != null ? cre : L.partTop, h: L.partH,
+      id: p.id, label: p.label, type: p.type, subLines: p.subLines, cx: p.cx, x: p.x, w: p.w,
+      headY: cre != null ? cre : L.partTop, h: partH,
       created: cre != null, destroyed: des != null, destroyY: des != null ? des : null,
     };
   });
   const lifelinesScene = parts.map((p) => {
     const cre = createY[p.id]; const des = destroyY[p.id];
-    return { cx: p.cx, top: cre != null ? cre + L.partH : lifelineTop, bottom: des != null ? des : lifelineBottom };
+    return { cx: p.cx, top: cre != null ? cre + partH : lifelineTop, bottom: des != null ? des : lifelineBottom };
   });
   const groupsScene = (ir.participantGroups || []).map((g) => {
     const cols = g.ids.map((id) => index.get(id)).filter((i) => i != null).map((i) => parts[i]);
     if (!cols.length) return null;
     const left = Math.min(...cols.map((c) => c.x)) - 12;
     const right = Math.max(...cols.map((c) => c.x + c.w)) + 12;
-    return { label: g.label, x: left, y: L.partTop - 22, w: right - left, h: L.partH + 36 };
+    return { label: g.label, x: left, y: L.partTop - 22, w: right - left, h: partH + 36 };
   }).filter(Boolean);
 
   return {
     title: (ir.meta && ir.meta.title) || '',
+    subtitle: (ir.meta && ir.meta.subtitle) || '',
     participants: participantsScene,
     lifelines: lifelinesScene,
     participantGroups: groupsScene,
@@ -345,18 +407,42 @@ export function layoutSequence(ir) {
 
 // ============================ RENDER (SVG string) ============================
 const componentFill = { frontend: 'c-frontend', backend: 'c-backend', database: 'c-database', cloud: 'c-cloud', security: 'c-security', messagebus: 'c-messagebus', external: 'c-external' };
+// DSL stereotypes (participant/actor/...) map to a semantic fill; VDS specs pass
+// the semantic type (frontend/backend/security/...) straight through.
 const TYPE_FILL = { participant: 'backend', actor: 'external', database: 'database', boundary: 'frontend', control: 'security', entity: 'cloud' };
 const FRAG_TITLE = { alt: 'alt', opt: 'opt', loop: 'loop', par: 'par', break: 'break', critical: 'critical', group: 'group' };
-const fillClass = (type) => componentFill[TYPE_FILL[type] || 'backend'] || 'c-backend';
+const fillClass = (type) => componentFill[type] || componentFill[TYPE_FILL[type]] || 'c-backend';
+// variant → [arrow line class, marker id, label accent class]
+const VARIANT_ARROW = {
+  emphasis: ['a-emphasis', 'arrowhead-emphasis'],
+  security: ['a-security', 'arrowhead-security'],
+  dashed: ['a-dashed', 'arrowhead-dashed'],
+  return: ['a-default', 'arrowhead'],
+  default: ['a-default', 'arrowhead'],
+};
+const VARIANT_ACCENT = { emphasis: 't-frontend', security: 't-security', dashed: 't-messagebus', return: 't-muted', default: 't-primary' };
 
 export function DEFS() {
   return `        <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" class="m-default"/></marker>
+          <marker id="arrowhead-emphasis" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" class="m-emphasis"/></marker>
+          <marker id="arrowhead-security" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" class="m-security"/></marker>
+          <marker id="arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" class="m-dashed"/></marker>
           <marker id="seq-open" markerWidth="13" markerHeight="10" refX="10" refY="5" orient="auto"><path d="M1 1 L11 5 L1 9" fill="none" stroke="#64748b" stroke-width="1.4"/></marker>
           <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" class="c-grid" stroke-width="0.5"/></pattern>
         </defs>`;
 }
 
+// Box label (font 13, bold) plus wrapped sublabel lines (font 9.5, dim),
+// shared by the top and bottom participant boxes.
+function headLabels(p, topY) {
+  const hasSub = p.subLines && p.subLines.length;
+  const labY = hasSub ? topY + 17 : topY + p.h / 2 + 4;
+  const lab = `        <text x="${p.cx}" y="${labY}" class="t-primary" font-size="${FS.partLabel}" font-weight="700" text-anchor="middle">${esc(p.label)}</text>`;
+  const subs = (p.subLines || []).map((ln, i) =>
+    `        <text x="${p.cx}" y="${topY + 31 + i * FS.partSubLH}" class="t-muted" font-size="${FS.partSub}" text-anchor="middle">${esc(ln)}</text>`).join('\n');
+  return subs ? lab + '\n' + subs : lab;
+}
 function rParticipant(p) {
   const cls = fillClass(p.type);
   const ty = p.headY;
@@ -367,7 +453,7 @@ function rParticipant(p) {
   return `        <g data-participant="${esc(p.id)}">
         <rect x="${p.x}" y="${ty}" width="${p.w}" height="${p.h}" rx="6" class="c-mask"/>
         <rect x="${p.x}" y="${ty}" width="${p.w}" height="${p.h}" rx="6" class="${cls}" stroke-width="1.5"/>
-        <text x="${p.cx}" y="${ty + p.h / 2 + 4}" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">${esc(p.label)}</text>
+${headLabels(p, ty)}
 ${head}
         </g>`;
 }
@@ -383,7 +469,7 @@ function rFoot(p, bottom) {
   const cls = fillClass(p.type);
   return `        <rect x="${p.x}" y="${bottom}" width="${p.w}" height="${p.h}" rx="6" class="c-mask"/>
         <rect x="${p.x}" y="${bottom}" width="${p.w}" height="${p.h}" rx="6" class="${cls}" stroke-width="1.5"/>
-        <text x="${p.cx}" y="${bottom + p.h / 2 + 4}" class="t-primary" font-size="11.5" font-weight="600" text-anchor="middle">${esc(p.label)}</text>`;
+${headLabels(p, bottom)}`;
 }
 function rLifeline(l) { return `        <path d="M ${l.cx} ${l.top} L ${l.cx} ${l.bottom}" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>`; }
 function rActivation(a) {
@@ -409,31 +495,52 @@ function gEvt(kind, o, inner) {
 ${inner}
         </g>`;
 }
+// Stacked multi-line message text (bold label lines, then dim sublabel lines)
+// over a single mask so it stays readable across lifelines/arrows. anchor is
+// 'middle' (over an arrow) or 'start' (beside a self-loop).
+function textBlock(anchorX, top, labelLines, subLines, accent, anchor) {
+  const labW = labelLines.length ? Math.max(...labelLines.map((l) => textUnits(l) * FS.msgLabelCW)) : 0;
+  const subW = subLines.length ? Math.max(...subLines.map((l) => textUnits(l) * FS.msgSubCW)) : 0;
+  const wpx = Math.max(labW, subW) + 12;
+  const totalH = labelLines.length * FS.msgLabelLH + subLines.length * FS.msgSubLH;
+  const mx = anchor === 'middle' ? anchorX - wpx / 2 : anchorX - 4;
+  const out = [`        <rect x="${mx.toFixed(1)}" y="${top.toFixed(1)}" width="${wpx.toFixed(1)}" height="${(totalH + 4).toFixed(1)}" rx="3" class="c-mask"/>`];
+  let yy = top;
+  for (const ln of labelLines) {
+    yy += FS.msgLabelLH;
+    out.push(`        <text x="${anchorX}" y="${(yy - 4).toFixed(1)}" class="${accent}" font-size="${FS.msgLabel}" font-weight="700" text-anchor="${anchor}">${esc(ln)}</text>`);
+  }
+  for (const ln of subLines) {
+    yy += FS.msgSubLH;
+    out.push(`        <text x="${anchorX}" y="${(yy - 4).toFixed(1)}" class="t-dim" font-size="${FS.msgSub}" text-anchor="${anchor}">${esc(ln)}</text>`);
+  }
+  return out.join('\n');
+}
 function rMessage(m) {
   const dash = m.line === 'dashed' ? ' stroke-dasharray="5,4"' : '';
-  const marker = m.head === 'open' ? 'seq-open' : 'arrowhead';
+  const [acls, marker0] = VARIANT_ARROW[m.variant] || VARIANT_ARROW.default;
+  const marker = m.head === 'open' ? 'seq-open' : marker0;
+  const accent = VARIANT_ACCENT[m.variant] || 't-primary';
+  const sw = (m.variant === 'emphasis' || m.variant === 'security') ? 1.9 : 1.4;
   if (m.self) {
     const x = m.x1; const w = m.w; const y = m.y1; const h = m.h;
     const num = m.number != null ? rNumber(m, x - 12) : '';
-    return gEvt('message', m, `        <path d="M ${x} ${y} L ${x + w} ${y} L ${x + w} ${y + h} L ${x + 1} ${y + h}" class="a-default" fill="none" stroke-width="1.3"${dash} marker-end="url(#${marker})"/>
-        <text x="${x + w + 8}" y="${y + h / 2 + 3}" class="t-primary" font-size="10">${esc(m.label)}</text>${num}`);
+    const txt = textBlock(x + w + 8, y - 2, m.labelLines || [], m.subLines || [], accent, 'start');
+    return gEvt('message', m, `        <path d="M ${x} ${y} L ${x + w} ${y} L ${x + w} ${y + h} L ${x + 1} ${y + h}" class="${acls}" fill="none" stroke-width="${sw}"${dash} marker-end="url(#${marker})"/>
+${txt}${num}`);
   }
   const cx = (m.x1 + m.x2) / 2;
-  const labelW = Math.max(20, Math.ceil(textUnits(m.label) * 6.0) + 12);
   const num = rNumber(m, m.dir > 0 ? m.x1 + 12 : m.x1 - 12);
-  const labelBox = m.label
-    ? `        <rect x="${cx - labelW / 2}" y="${m.y1 - 20}" width="${labelW}" height="15" rx="3" class="c-mask"/>
-        <text x="${cx}" y="${m.y1 - 9}" class="t-primary" font-size="10" text-anchor="middle">${esc(m.label)}</text>`
-    : '';
+  const txt = textBlock(cx, m.textTop, m.labelLines || [], m.subLines || [], accent, 'middle');
   if (m.lost) {
     // lost message: arrow stops short, ending in a failure X (no target anchor)
     const ex = m.x2; const s = 6;
-    return gEvt('message', m, `        <path d="M ${m.x1} ${m.y1} L ${ex} ${m.y2}" class="a-default" stroke-width="1.4"${dash}/>
+    return gEvt('message', m, `        <path d="M ${m.x1} ${m.y1} L ${ex} ${m.y2}" class="${acls}" stroke-width="${sw}"${dash}/>
         <path d="M ${ex - s} ${m.y2 - s} L ${ex + s} ${m.y2 + s} M ${ex + s} ${m.y2 - s} L ${ex - s} ${m.y2 + s}" class="a-default" stroke-width="2"/>
-${labelBox}${num}`);
+${txt}${num}`);
   }
-  return gEvt('message', m, `        <path d="M ${m.x1} ${m.y1} L ${m.x2} ${m.y2}" class="a-default" stroke-width="1.4"${dash} marker-end="url(#${marker})"/>
-${labelBox}${num}`);
+  return gEvt('message', m, `        <path d="M ${m.x1} ${m.y1} L ${m.x2} ${m.y2}" class="${acls}" stroke-width="${sw}"${dash} marker-end="url(#${marker})"/>
+${txt}${num}`);
 }
 function rNote(n) {
   const fold = 9; const x = n.x; const y = n.y; const w = n.w; const h = n.h;
@@ -471,12 +578,16 @@ ${branchLabels}`;
 }
 
 function rDivider(d, left, right) {
-  const tw = Math.ceil(textUnits(d.text) * 6.2) + 18;
+  const lines = d.lines || [d.text || ''];
+  const tw = Math.ceil(Math.max(...lines.map((l) => textUnits(l))) * 6.2) + 18;
   const cx = (left + right) / 2;
+  const boxH = lines.length * 14 + 6;
+  const txt = lines.map((ln, i) =>
+    `        <text x="${cx}" y="${d.y + 4 + i * 14}" class="t-dim" font-size="9.5" font-weight="600" text-anchor="middle">${esc(ln)}</text>`).join('\n');
   return gEvt('divider', d, `        <path d="M ${left} ${d.y} L ${right} ${d.y}" class="a-default" stroke-width="0.8" stroke-dasharray="2,4"/>
-        <rect x="${cx - tw / 2}" y="${d.y - 9}" width="${tw}" height="18" rx="3" class="c-mask"/>
-        <rect x="${cx - tw / 2}" y="${d.y - 9}" width="${tw}" height="18" rx="3" class="c-lane" stroke-width="1"/>
-        <text x="${cx}" y="${d.y + 4}" class="t-dim" font-size="9.5" font-weight="600" text-anchor="middle">${esc(d.text)}</text>`);
+        <rect x="${cx - tw / 2}" y="${d.y - 9}" width="${tw}" height="${boxH}" rx="3" class="c-mask"/>
+        <rect x="${cx - tw / 2}" y="${d.y - 9}" width="${tw}" height="${boxH}" rx="3" class="c-lane" stroke-width="1"/>
+${txt}`);
 }
 
 export function renderSvg(scene) {
@@ -485,13 +596,18 @@ export function renderSvg(scene) {
   const H = scene.viewBox[1];
   const left = (scene.contentLeft || 40) - 6;
   const right = (scene.contentRight || W) + 6;
+  const midX = (vbx + W) / 2;
   const title = scene.title
-    ? `        <text x="${(vbx + W) / 2}" y="34" class="t-primary" font-size="15" font-weight="700" text-anchor="middle">${esc(scene.title)}</text>`
+    ? `        <text x="${midX}" y="32" class="t-primary" font-size="17" font-weight="700" text-anchor="middle">${esc(scene.title)}</text>`
+    : '';
+  const subtitle = scene.subtitle
+    ? `        <text x="${midX}" y="52" class="t-dim" font-size="11" text-anchor="middle">${esc(scene.subtitle)}</text>`
     : '';
   return `      <svg viewBox="${vbx} 0 ${W} ${H}" role="img" aria-label="${esc((scene.title || 'Sequence') + ' (sequence diagram)')}">
 ${DEFS()}
         <rect x="${vbx}" width="${W}" height="${H}" fill="url(#grid)"/>
 ${title}
+${subtitle}
 ${(scene.participantGroups || []).map(rGroup).join('\n\n')}
 ${scene.fragments.map(rFragBox).join('\n\n')}
 ${scene.lifelines.map(rLifeline).join('\n')}

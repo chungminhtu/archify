@@ -5,7 +5,9 @@
     "title": "VDS — Bàn giao A2A (Tổng quan hệ thống)",
     "subtitle": "Các dịch vụ và hạ tầng mà luồng bàn giao agent-sang-agent (A2A) đi qua. Sơ đồ chuỗi chi tiết: vds-a2a.seq. Đối chiếu mã nguồn 2026-06-14.",
     "layout": "auto",
-    "output": "vds-a2a-overview.html"
+    "output": "vds-a2a-overview.html",
+    "spacing": 1.3,
+    "aspect": 2.0
   },
   "components": [
     {
@@ -28,16 +30,6 @@
         "Vòng lặp ReAct",
         "Quyết định ủy thác",
         "Gộp kết quả của B"
-      ]
-    },
-    {
-      "id": "resolver",
-      "type": "backend",
-      "label": "Bộ phân giải A2A",
-      "sublabel": "phân giải ghim lockfile",
-      "bullets": [
-        "Cache-first Valkey",
-        "Dự phòng Postgres"
       ]
     },
     {
@@ -69,6 +61,16 @@
       "sublabel": "cổng tương thích OpenAI"
     },
     {
+      "id": "resolver",
+      "type": "backend",
+      "label": "Bộ phân giải A2A",
+      "sublabel": "phân giải ghim lockfile",
+      "bullets": [
+        "Cache-first Valkey",
+        "Dự phòng Postgres"
+      ]
+    },
+    {
       "id": "valkey",
       "type": "database",
       "label": "Valkey",
@@ -79,18 +81,6 @@
       "type": "database",
       "label": "PostgreSQL",
       "sublabel": "phụ thuộc phiên bản agent · phiên · bàn giao"
-    },
-    {
-      "id": "kafka",
-      "type": "messagebus",
-      "label": "Kafka",
-      "sublabel": "conversation.handoff.v1 · llm.usage.v1"
-    },
-    {
-      "id": "bao",
-      "type": "security",
-      "label": "OpenBao",
-      "sublabel": "ký token S2S Ed25519"
     }
   ],
   "boundaries": [
@@ -104,9 +94,7 @@
         "agentB",
         "llm",
         "valkey",
-        "pg",
-        "kafka",
-        "bao"
+        "pg"
       ]
     }
   ],
@@ -136,13 +124,7 @@
     {
       "from": "agentA",
       "to": "llm",
-      "label": "giữ chỗ (phạm vi A)",
-      "variant": "security"
-    },
-    {
-      "from": "agentB",
-      "to": "llm",
-      "label": "giữ chỗ (phạm vi B)",
+      "label": "giữ chỗ (mỗi agent 1 phạm vi)",
       "variant": "security"
     },
     {
@@ -157,24 +139,6 @@
       "label": "hash ngân sách"
     },
     {
-      "from": "agentB",
-      "to": "agentA",
-      "label": "SSE a2a.forward",
-      "variant": "dashed"
-    },
-    {
-      "from": "agentA",
-      "to": "kafka",
-      "label": "handoff.v1 outbox",
-      "variant": "dashed"
-    },
-    {
-      "from": "agentA",
-      "to": "bao",
-      "label": "token S2S",
-      "variant": "security"
-    },
-    {
       "from": "conv",
       "to": "pg",
       "label": "sổ bàn giao"
@@ -183,6 +147,12 @@
       "from": "agentB",
       "to": "pg",
       "label": "dự phòng lockfile"
+    },
+    {
+      "from": "agentB",
+      "to": "llm",
+      "label": "giữ chỗ (phạm vi B)",
+      "variant": "security"
     }
   ],
   "cards": [
@@ -192,7 +162,8 @@
         "vds-a2a.seq — chuỗi từng endpoint của cùng luồng",
         "Xanh lá liền = đường nóng đồng bộ (nhạy TTFT)",
         "Hồng đứt nét = đọc auth/secret, ngoài luồng token",
-        "Biên A2A: a2a/invoke là mTLS S2S — chỉ peer vds-engine-*, không user JWT"
+        "Biên A2A: a2a/invoke là mTLS S2S — chỉ peer vds-engine-*, không user JWT",
+        "Đường phụ (xem sơ đồ chuỗi): B→A SSE a2a.forward · A→Kafka handoff.v1 outbox · A→OpenBao token S2S Ed25519"
       ],
       "dot": "emerald"
     },

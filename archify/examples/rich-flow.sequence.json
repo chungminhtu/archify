@@ -1,0 +1,34 @@
+{
+  "meta": {
+    "title": "Checkout — place an order",
+    "subtitle": "Full endpoints + auth/header detail on every hop. Rendered by render-sequence-json.mjs (seq-core engine)."
+  },
+  "participants": [
+    { "id": "web",  "type": "frontend",   "label": "Web App",        "sublabel": "React SPA · browser session" },
+    { "id": "api",  "type": "backend",    "label": "Orders API",     "sublabel": ":8080 · order orchestration" },
+    { "id": "auth", "type": "security",   "label": "Auth Service",   "sublabel": ":4000 · verifies JWT + scopes" },
+    { "id": "pay",  "type": "external",   "label": "Payment Gateway","sublabel": "Stripe · charges the card" },
+    { "id": "bus",  "type": "messagebus", "label": "Event Bus",      "sublabel": "Kafka · order.placed.v1" },
+    { "id": "db",   "type": "database",   "label": "Postgres",       "sublabel": ":5432 · orders + outbox" }
+  ],
+  "phases": [
+    { "from": 150, "to": 360, "label": "STEP 1 — Authenticate the request and validate the cart" },
+    { "from": 370, "to": 640, "label": "STEP 2 — Reserve funds, then persist the order in one transaction" },
+    { "from": 650, "to": 860, "label": "STEP 3 — Publish the event so downstream services react" }
+  ],
+  "messages": [
+    { "y": 185, "from": "web", "to": "api", "variant": "emphasis", "label": "POST /v1/orders", "sublabel": "Bearer JWT + Idempotency-Key · body holds the cart items and a shipping address" },
+    { "y": 250, "from": "api", "to": "auth", "variant": "security", "label": "POST /v1/introspect", "sublabel": "Checks the token is live and carries the orders:write scope · returns 401 when expired" },
+    { "y": 315, "from": "auth", "to": "api", "variant": "return", "label": "200 {active: true, scope: \"orders:write\", sub: user_42}" },
+    { "y": 430, "from": "api", "to": "pay", "variant": "emphasis", "label": "POST /v1/payment_intents", "sublabel": "Authorizes (holds) the amount before any order row is written · returns 402 on a declined card" },
+    { "y": 495, "from": "pay", "to": "api", "variant": "return", "label": "200 {id: pi_8f2, status: requires_capture, amount: 4990}" },
+    { "y": 560, "from": "api", "to": "db", "variant": "security", "label": "Persist order + outbox row in ONE transaction", "sublabel": "Writes the orders row and an order.placed outbox row together — never publishes straight from code" },
+    { "y": 705, "from": "api", "to": "bus", "variant": "dashed", "label": "order.placed.v1 → Kafka (via the outbox relay)", "sublabel": "Debezium tails the outbox table and publishes · at-least-once, consumers dedupe by event_id" },
+    { "y": 790, "from": "api", "to": "web", "variant": "return", "label": "201 {id: ord_31a, status: confirmed, payment: captured}", "sublabel": "The client polls or subscribes for fulfilment updates after this point" }
+  ],
+  "activations": [
+    { "participant": "api", "from": 195, "to": 800 },
+    { "participant": "auth", "from": 250, "to": 320 },
+    { "participant": "pay", "from": 430, "to": 500 }
+  ]
+}

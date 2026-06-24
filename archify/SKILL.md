@@ -105,6 +105,13 @@ Schema violations exit non-zero with path-prefixed messages like `/nodes/3 (id/l
 
 **Layout budget**: participants sit at x = 62 + index×108, so a 920-wide viewBox fits at most 8. Message `y` must stay within `[160, viewBox_height − 83]`; messages that share horizontal space need ≥28px vertical separation; arrows need ≥60px horizontal span. `segments[].from/to` and `activations[].from/to` are **y pixel coordinates**, not participant ids. A taller `meta.viewBox` (default `[920, 760]`) buys more timeline room. Keep labels short: "GET /path", "verify JWT", "cache miss", "200 JSON".
 
+> **Long endpoints / header detail per arrow?** This grid renderer keeps labels
+> short and **truncates** anything longer. For flows where every arrow needs the
+> full endpoint plus an auth/header sublabel (integration contracts), use the
+> rich JSON renderer instead — see **Best flow doc** below. It auto-widens
+> columns and wraps `label` + `sublabel` to multiple lines that fit between the
+> lifelines, with variant colours, phase dividers and activation bars.
+
 ### Dataflow
 
 ```json
@@ -236,6 +243,63 @@ Typography inherits JetBrains Mono from the SVG root. Sizes: 11–12px component
 4. Compute max(y + height) over all SVG elements: viewBox height must exceed it by ≥20px; same for x/width.
 5. Legend y is below every boundary's y + height.
 6. The `.toolbar`, `<script>` blocks, and `:root` / `[data-theme]` CSS are untouched — they ARE the theme toggle and export menu.
+
+## Best flow doc: overview + sequence in one file
+
+The strongest way to document a flow is a pair — a **system overview** ("what
+talks to what") plus a **detailed sequence** ("every hop with its real
+endpoint") — shipped as ONE self-contained file. Two extra renderers make this
+the default for integration docs:
+
+**1. Rich sequence — `renderers/sequence/render-sequence-json.mjs`.** The
+"best sequence" path. Build the seq-core IR directly from a rich JSON spec so it
+gets auto-widening columns, **multi-line wrapped `label` + `sublabel` that fit
+between the lifelines**, variant colours (`emphasis` green / `security` rose /
+`dashed` violet / `return` grey), `phases[]` (or `segments[]`) drawn as divider
+banners, and `activations[]` as ownership bars. Long endpoints
+(`POST /v1/...`) never split across lines.
+
+```bash
+node renderers/sequence/render-sequence-json.mjs <spec>.sequence.json <out>.html
+```
+Spec shape — all `y`/`from`/`to` share one vertical pixel space:
+```json
+{
+  "meta": { "title": "...", "subtitle": "..." },
+  "participants": [ { "id", "type", "label", "sublabel" } ],
+  "messages":     [ { "y", "from", "to", "label", "sublabel?", "variant?" } ],
+  "phases":       [ { "from", "to", "label" } ],
+  "activations":  [ { "participant", "from", "to" } ]
+}
+```
+`type` ∈ frontend|backend|database|cloud|security|messagebus|external ·
+`variant` ∈ emphasis|security|dashed|return|default. Worked example:
+`examples/rich-flow.sequence.json` (+ its overview companion
+`examples/rich-flow.architecture.json`).
+
+**2. Combine — `renderers/combine.mjs`.** Merge a rendered overview + a rendered
+sequence into one file (overview on top, sequence below, under section
+headings, one title). The sequence file is the shell; the overview SVG's ids are
+namespaced `ov-` so the two SVGs' markers/patterns never collide.
+
+```bash
+node renderers/architecture/render-architecture.mjs flow.architecture.json /tmp/ov.html
+node renderers/sequence/render-sequence-json.mjs   flow.sequence.json     /tmp/sq.html
+node renderers/combine.mjs /tmp/ov.html /tmp/sq.html flow.html "My Flow" "System overview" "Sequence — step by step"
+```
+
+**Per-diagram export.** When a file holds more than one `.diagram-container`
+(i.e. after combine), `assets/template.html` automatically adds a **⤓ Export
+this** button with its own menu (PNG / SVG / Copy) anchored at each diagram, and
+suffixes downloads `-overview` / `-sequence`. Single-diagram files are
+unchanged. So the bottom (sequence) diagram is exportable on its own — you never
+have to reach the top toolbar.
+
+**Overview tips for the pair:** keep the architecture overview to the core
+"what-talks-to-what" edges (~8–12) and set `meta.layout: "auto"` so ELK routes
+them orthogonally (no tangle). Components may carry `bullets` (≤3) rendered in
+the box. Cross-reference: the overview is the map, the sequence carries the
+endpoints.
 
 ## Output
 

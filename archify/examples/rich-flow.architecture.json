@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Checkout — services involved",
+    "subtitle": "The companion overview for rich-flow.sequence.json. See the sequence for endpoints.",
+    "layout": "auto",
+    "spacing": 1.25,
+    "aspect": 1.9
+  },
+  "components": [
+    { "id": "web",  "type": "frontend",   "label": "Web App",         "sublabel": "React SPA" },
+    { "id": "api",  "type": "backend",    "label": "Orders API",      "sublabel": ":8080", "bullets": ["Orchestrates checkout", "Writes order + outbox in one txn", "Publishes order.placed"] },
+    { "id": "auth", "type": "security",   "label": "Auth Service",    "sublabel": "verifies JWT + scopes" },
+    { "id": "pay",  "type": "external",   "label": "Payment Gateway", "sublabel": "Stripe" },
+    { "id": "bus",  "type": "messagebus", "label": "Event Bus",       "sublabel": "Kafka · order.placed.v1" },
+    { "id": "db",   "type": "database",   "label": "Postgres",        "sublabel": "orders + outbox" }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Order domain", "wraps": ["api", "db"] }
+  ],
+  "connections": [
+    { "from": "web",  "to": "api",  "label": "place order", "variant": "emphasis" },
+    { "from": "api",  "to": "auth", "label": "introspect",  "variant": "security" },
+    { "from": "api",  "to": "pay",  "label": "authorize",   "variant": "emphasis" },
+    { "from": "api",  "to": "db",   "label": "order + outbox", "variant": "security" },
+    { "from": "api",  "to": "bus",  "label": "order.placed", "variant": "dashed" }
+  ],
+  "cards": []
+}

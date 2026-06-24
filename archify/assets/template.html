@@ -706,6 +706,14 @@
        ============================================================ */
     var Archify = {};
 
+    // The diagram targeted by export. When a page holds more than one diagram
+    // (e.g. an overview + a sequence merged into one file) the multi-diagram
+    // selector below sets _activeContainer on click; otherwise the first wins.
+    Archify.activeSvg = function () {
+      var c = Archify._activeContainer;
+      return (c && c.querySelector('svg')) || document.querySelector('.diagram-container svg');
+    };
+
     Archify.theme = (function () {
       var STORAGE_KEY = 'archify-theme';
       var html = document.documentElement;
@@ -789,9 +797,11 @@
           .replace(/\s+Architecture(\s+Diagram)?$/i, '')
           .replace(/\s+Diagram$/i, '')
           .trim();
-        return title.replace(/[^a-z0-9_\-]+/gi, '-')
+        var base = title.replace(/[^a-z0-9_\-]+/gi, '-')
                     .toLowerCase()
                     .replace(/^-+|-+$/g, '') || 'diagram';
+        var c = Archify._activeContainer;
+        return base + ((c && c.dataset.exportSuffix) || '');
       }
 
       function currentBg() {
@@ -819,7 +829,7 @@
         opts = opts || {};
         var autoTheme = opts.autoTheme === true;
 
-        var svg = document.querySelector('.diagram-container svg');
+        var svg = Archify.activeSvg();
         var clone = svg.cloneNode(true);
 
         var vb = svg.viewBox.baseVal;
@@ -981,7 +991,7 @@
         // resulting canvas would exceed MAX_CANVAS_PIXELS). The SVG itself is
         // rasterized at target resolution natively; drawImage draws at natural
         // size — no upsampling blur.
-        var svg = document.querySelector('.diagram-container svg');
+        var svg = Archify.activeSvg();
         var vb = svg.viewBox.baseVal;
         var scale = pickSafeScale(vb.width, vb.height);
         var data = serializeSvg(scale);
@@ -1187,7 +1197,7 @@
         if (formatBtn && !formatBtn.disabled) { runExport(formatBtn.dataset.format); }
       });
 
-      Archify.exportMenu = { open: open, close: close, isOpen: isOpen, run: runExport };
+      Archify.exportMenu = { open: open, close: close, isOpen: isOpen, run: runExport, copy: runCopy };
 
       // Auto-open on page load for demo/screenshot purposes: ?openExport=1
       // Wait for fonts (so the menu doesn't flash before typography lands)
@@ -1205,6 +1215,92 @@
           }
         }
       } catch (_) {}
+    })();
+
+    /* ============================================================
+       Multi-diagram export — when a page holds >1 diagram (e.g. an overview +
+       a sequence merged into one file), give EACH diagram its own ⤓ export
+       button with a menu anchored right at the diagram (PNG / SVG / Copy), so
+       you never have to hunt for the far-away top toolbar. Single-diagram pages
+       are untouched (no badge; the lone svg stays the export target).
+       ============================================================ */
+    (function () {
+      var containers = Array.prototype.slice.call(document.querySelectorAll('.diagram-container'));
+      if (containers.length < 2) return;
+
+      var css = document.createElement('style');
+      css.textContent =
+        '.diagram-container{position:relative;}' +
+        '.diagram-container.active-export{outline:2px solid var(--accent-emphasis,#34d399);outline-offset:4px;border-radius:12px;}' +
+        '.diagram-xport{position:absolute;top:10px;right:10px;z-index:6;}' +
+        '.diagram-xport>button{font:600 12px/1 inherit;padding:7px 11px;border-radius:8px;cursor:pointer;' +
+        'background:var(--toolbar-bg);color:var(--toolbar-text);border:1px solid var(--toolbar-border);' +
+        'box-shadow:0 1px 4px rgba(0,0,0,0.18);}' +
+        '.diagram-xport>button:hover{background:var(--toolbar-hover);}' +
+        '.diagram-xport .xmenu{display:none;position:absolute;top:calc(100% + 6px);right:0;flex-direction:column;' +
+        'gap:2px;background:var(--toolbar-menu-bg);border:1px solid var(--toolbar-border);border-radius:8px;' +
+        'padding:6px;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,0.28);}' +
+        '.diagram-xport .xmenu.open{display:flex;}' +
+        '.diagram-xport .xmenu button{font:500 12px/1 inherit;text-align:left;padding:8px 10px;border:0;' +
+        'border-radius:6px;background:transparent;color:var(--toolbar-text);cursor:pointer;white-space:nowrap;}' +
+        '.diagram-xport .xmenu button:hover{background:var(--toolbar-hover);}';
+      document.head.appendChild(css);
+
+      function suffixFor(c, idx) {
+        var h = c.previousElementSibling;
+        while (h && h.tagName !== 'H2') h = h.previousElementSibling;
+        var t = (h ? h.textContent : '').toLowerCase();
+        if (t.indexOf('overview') >= 0 || t.indexOf('tổng quan') >= 0) return '-overview';
+        if (t.indexOf('sequence') >= 0 || t.indexOf('chi tiết') >= 0 || t.indexOf('chuỗi') >= 0) return '-sequence';
+        return '-' + (idx + 1);
+      }
+      function setActive(c) {
+        containers.forEach(function (x) { x.classList.toggle('active-export', x === c); });
+        Archify._activeContainer = c;
+      }
+      var allMenus = [];
+      function closeAll() { allMenus.forEach(function (m) { m.classList.remove('open'); }); }
+
+      containers.forEach(function (c, i) {
+        c.dataset.exportSuffix = suffixFor(c, i);
+        var wrap = document.createElement('div');
+        wrap.className = 'diagram-xport no-print';
+        var badge = document.createElement('button');
+        badge.type = 'button';
+        badge.textContent = '⤓ Export this';
+        badge.title = 'Export / download just this diagram';
+        var menu = document.createElement('div');
+        menu.className = 'xmenu';
+        allMenus.push(menu);
+        [['png', 'Download PNG'], ['svg', 'Download SVG (vector)'], ['copy', 'Copy PNG to clipboard']].forEach(function (pair) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = pair[1];
+          b.addEventListener('click', function (e) {
+            e.stopPropagation();
+            setActive(c);
+            closeAll();
+            if (pair[0] === 'copy') Archify.exportMenu.copy();
+            else Archify.exportMenu.run(pair[0]);
+          });
+          menu.appendChild(b);
+        });
+        badge.addEventListener('click', function (e) {
+          e.stopPropagation();
+          setActive(c);
+          var wasOpen = menu.classList.contains('open');
+          closeAll();
+          if (!wasOpen) menu.classList.add('open');
+        });
+        wrap.appendChild(badge);
+        wrap.appendChild(menu);
+        c.appendChild(wrap);
+        c.addEventListener('click', function () { setActive(c); });
+      });
+      document.addEventListener('click', function (e) {
+        if (!e.target.closest('.diagram-xport')) closeAll();
+      });
+      setActive(containers[0]);
     })();
 
     /* ============================================================
